@@ -25,9 +25,9 @@ within polynomial bounds. -/
 theorem unary_of_polyTime {α : Type} {encIn : α ↪ List Bool} {f B : α → ℕ}
     (hf : ComputableInPolyTime f encIn encNat) (hB : PolyBounded (fun x => (encIn x).length) B)
     (hfB : ∀ x, f x ≤ B x) :
-    ∃ T, PolyBounded (fun x => (encIn x).length) T ∧ ComputableTidilyInO f encIn encUnary T T := by
+    ∃ T, PolyBounded (fun x => (encIn x).length) T ∧ ComputableInO f encIn encUnary T T := by
   obtain ⟨T, S, hT, hS, h⟩ := hf.exists_computableInO
-  have h₂ := ComputableInO.natToUnary.tidy.comp h.tidy
+  have h₂ := ComputableInO.natToUnary.comp h
   refine ⟨fun x => T x + S x + (f x + 1) ^ 2, ?_, ?_⟩
   · exact (hT.add hS).add (((hB.add (.const 1)).pow 2).mono fun x =>
       Nat.pow_le_pow_left (Nat.add_le_add_right (hfB x) 1) 2)
@@ -40,7 +40,7 @@ theorem count_inO {α : Type} {encIn : α ↪ List Bool} {a b k B : α → ℕ}
     (hk : ComputableInPolyTime k encIn encNat) (hB : PolyBounded (fun x => (encIn x).length) B)
     (habk : ∀ x, a x + b x + k x ≤ B x) :
     ∃ T, PolyBounded (fun x => (encIn x).length) T ∧
-      ComputableTidilyInO (fun x => a x * b x ^ k x) encIn encUnary
+      ComputableInO (fun x => a x * b x ^ k x) encIn encUnary
         (fun x => T x + (k x + 1) * ((a x * b x ^ k x + a x + 1) * (b x + 1)))
         (fun x => T x + (k x + 1) * ((a x * b x ^ k x + a x + 1) * (b x + 1))) := by
   obtain ⟨Ta, hTa, ha'⟩ := unary_of_polyTime ha hB fun x => by have := habk x; omega

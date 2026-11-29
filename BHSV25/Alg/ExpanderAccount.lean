@@ -57,7 +57,7 @@ theorem isIndepSet_part_sdiff {G : Graph} (χ : Fin G.1 → Fin k) (S : Finset (
 theorem sub_sum_max_le_alpha (hπ : ∀ a, 0 < π a) (n : ℕ) (s : Fin k → ℝ)
     (hs : ∑ a, s a = n) {C δ : ℝ} (hCδ : 0 ≤ C * δ)
     (hclose : ∀ a, |s a / n - π a| ≤ C * δ) (hn : 0 < n) :
-    (n : ℝ) - ∑ i : Reps M π, max 0 (2 * s i.1 - ∑ a ∈ rowGroup M i.1, s a) ≤
+    (n : ℝ) - ∑ i : Reps M π, max 0 (2 * s i.val - ∑ a ∈ rowGroup M i.val, s a) ≤
       (alpha M π + Fintype.card (Reps M π) * ((2 * k + 2) * (C * δ))) * n := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hclose' : ∀ a, |s a - n * π a| ≤ C * δ * n := by
@@ -68,36 +68,37 @@ theorem sub_sum_max_le_alpha (hπ : ∀ a, 0 < π a) (n : ℕ) (s : Fin k → �
     rw [mul_comm (n : ℝ)]
     exact h
   have halpha : alpha M π = ∑ i : Reps M π,
-      ((∑ b ∈ rowGroup M i.1, π b) - max 0 (2 * π i.1 - ∑ b ∈ rowGroup M i.1, π b)) := by
+      ((∑ b ∈ rowGroup M i.val, π b) - max 0 (2 * π i.val - ∑ b ∈ rowGroup M i.val, π b)) := by
     rw [alpha_eq_sum_rowRep hπ]
     exact Finset.sum_subtype _ (fun a ↦ by simp) _
-  have hn' : (n : ℝ) = ∑ i : Reps M π, ∑ a ∈ rowGroup M i.1, s a := by
+  have hn' : (n : ℝ) = ∑ i : Reps M π, ∑ a ∈ rowGroup M i.val, s a := by
     rw [sum_reps_rowGroup, hs]
   have hgroupsum : ∀ i : Reps M π,
-      |∑ a ∈ rowGroup M i.1, s a - n * ∑ a ∈ rowGroup M i.1, π a| ≤ k * (C * δ * n) := by
+      |∑ a ∈ rowGroup M i.val, s a - n * ∑ a ∈ rowGroup M i.val, π a| ≤ k * (C * δ * n) := by
     intro i
     rw [mul_sum, ← sum_sub_distrib]
     refine (abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ a ∈ rowGroup M i.1, |s a - n * π a| ≤ ∑ _a ∈ rowGroup M i.1, C * δ * n :=
+    calc ∑ a ∈ rowGroup M i.val, |s a - n * π a| ≤ ∑ _a ∈ rowGroup M i.val, C * δ * n :=
           sum_le_sum fun a _ ↦ hclose' a
       _ ≤ ∑ _a : Fin k, C * δ * n :=
           sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ by positivity
       _ = k * (C * δ * n) := by simp
   have hterm : ∀ i : Reps M π,
-      (∑ a ∈ rowGroup M i.1, s a) - max 0 (2 * s i.1 - ∑ a ∈ rowGroup M i.1, s a) ≤
-        n * ((∑ b ∈ rowGroup M i.1, π b) - max 0 (2 * π i.1 - ∑ b ∈ rowGroup M i.1, π b)) +
+      (∑ a ∈ rowGroup M i.val, s a) - max 0 (2 * s i.val - ∑ a ∈ rowGroup M i.val, s a) ≤
+        n * ((∑ b ∈ rowGroup M i.val, π b) - max 0 (2 * π i.val - ∑ b ∈ rowGroup M i.val, π b)) +
           (2 * k + 2) * (C * δ) * n := by
     intro i
-    set s' := ∑ a ∈ rowGroup M i.1, s a
-    set p' := ∑ b ∈ rowGroup M i.1, π b
+    set s' := ∑ a ∈ rowGroup M i.val, s a
+    set p' := ∑ b ∈ rowGroup M i.val, π b
     have h1 := hgroupsum i
-    have h2 := hclose' i.1
-    have h3 := max_zero_le_add_abs (2 * s i.1 - s') (n * (2 * π i.1 - p'))
-    have h4 : n * max 0 (2 * π i.1 - p') = max 0 (n * (2 * π i.1 - p')) := by
+    have h2 := hclose' i.val
+    have h3 := max_zero_le_add_abs (2 * s i.val - s') (n * (2 * π i.val - p'))
+    have h4 : n * max 0 (2 * π i.val - p') = max 0 (n * (2 * π i.val - p')) := by
       rw [mul_max_of_nonneg _ _ hnR.le, mul_zero]
-    have h5 : |n * (2 * π i.1 - p') - (2 * s i.1 - s')| ≤ 2 * (C * δ * n) + k * (C * δ * n) := by
-      have e : n * (2 * π i.1 - p') - (2 * s i.1 - s') =
-          -2 * (s i.1 - n * π i.1) + (s' - n * p') := by ring
+    have h5 : |n * (2 * π i.val - p') - (2 * s i.val - s')| ≤
+        2 * (C * δ * n) + k * (C * δ * n) := by
+      have e : n * (2 * π i.val - p') - (2 * s i.val - s') =
+          -2 * (s i.val - n * π i.val) + (s' - n * p') := by ring
       rw [e]
       refine (abs_add_le _ _).trans ?_
       rw [abs_mul, abs_neg, abs_two]
@@ -105,12 +106,12 @@ theorem sub_sum_max_le_alpha (hπ : ∀ a, 0 < π a) (n : ℕ) (s : Fin k → �
     have h6 := neg_abs_le (s' - n * p')
     have h7 : s' ≤ n * p' + k * (C * δ * n) := by linarith [le_abs_self (s' - n * p')]
     nlinarith
-  calc (n : ℝ) - ∑ i : Reps M π, max 0 (2 * s i.1 - ∑ a ∈ rowGroup M i.1, s a)
-      = ∑ i : Reps M π, ((∑ a ∈ rowGroup M i.1, s a) -
-          max 0 (2 * s i.1 - ∑ a ∈ rowGroup M i.1, s a)) := by
+  calc (n : ℝ) - ∑ i : Reps M π, max 0 (2 * s i.val - ∑ a ∈ rowGroup M i.val, s a)
+      = ∑ i : Reps M π, ((∑ a ∈ rowGroup M i.val, s a) -
+          max 0 (2 * s i.val - ∑ a ∈ rowGroup M i.val, s a)) := by
         rw [sum_sub_distrib, ← hn']
-    _ ≤ ∑ i : Reps M π, (n * ((∑ b ∈ rowGroup M i.1, π b) -
-          max 0 (2 * π i.1 - ∑ b ∈ rowGroup M i.1, π b)) + (2 * k + 2) * (C * δ) * n) :=
+    _ ≤ ∑ i : Reps M π, (n * ((∑ b ∈ rowGroup M i.val, π b) -
+          max 0 (2 * π i.val - ∑ b ∈ rowGroup M i.val, π b)) + (2 * k + 2) * (C * δ) * n) :=
         sum_le_sum fun i _ ↦ hterm i
     _ = (alpha M π + Fintype.card (Reps M π) * ((2 * k + 2) * (C * δ))) * n := by
         rw [sum_add_distrib, ← mul_sum, ← halpha, sum_const, card_univ, nsmul_eq_mul]

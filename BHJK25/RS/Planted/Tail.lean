@@ -91,7 +91,7 @@ theorem clean_tail {t : ℕ} {Z H ρ N x L : ℝ} (ht : (t : ℝ) ≤ 3 * H + 2)
       _ = ρ * (x / 2) / 2 := by ring
       _ ≤ ρ * N / 2 := by gcongr
   have h2pow : (2 : ℝ) ^ (3 * t) = exp ((3 * t : ℕ) * log 2) := by
-    rw [exp_nat_mul, exp_log two_pos]
+    rw [exp_natCast_mul, exp_log two_pos]
   rw [h2pow, ← exp_add, ← exp_log (two_pos : (0 : ℝ) < 2), ← exp_sub, exp_log two_pos]
   apply exp_le_exp.2
   push_cast
@@ -164,7 +164,7 @@ theorem dup_tail {t N n q : ℕ} {Z : ℝ} (hNn : N ≤ n) (htq : 12 * n ^ 2 ≤
     have h14 : (1 : ℝ) / 4 = exp (-(2 * log 2)) := by
       rw [exp_neg, two_mul, exp_add, exp_log two_pos]
       norm_num
-    rw [h14, ← exp_nat_mul, ← exp_log (two_pos : (0 : ℝ) < 2), ← exp_sub, exp_log two_pos]
+    rw [h14, ← exp_natCast_mul, ← exp_log (two_pos : (0 : ℝ) < 2), ← exp_sub, exp_log two_pos]
     apply exp_le_exp.2
     nlinarith
   calc _ ≤ a ^ t / t.factorial := h1

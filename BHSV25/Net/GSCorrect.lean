@@ -319,7 +319,7 @@ theorem exists_cand_near_of_resid {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHer
     simp only [mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     rw [hcolPe v]
-    simp only [evec, v.2, dite_true, mulVec_single_one]
+    simp only [evec, v.isLt, dite_true, mulVec_single_one]
     simp [mul_comm]
   -- the residual of the target
   have hres : ∀ y, resid (colsL colP S) y = resid (colsL col S) y := fun y ↦ by
@@ -337,7 +337,7 @@ theorem exists_cand_near_of_resid {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHer
         (x v • resid (colsL colP S) (colP v))) ≤ |x v| * ρ := by
       intro v
       rw [sqrt_dot_smul]
-      exact mul_le_mul_of_nonneg_left (Real.sqrt_le_iff.2 ⟨hρ, hgreedy v v.2⟩) (abs_nonneg _)
+      exact mul_le_mul_of_nonneg_left (Real.sqrt_le_iff.2 ⟨hρ, hgreedy v v.isLt⟩) (abs_nonneg _)
     refine (Finset.sum_le_sum fun v _ ↦ h1 v).trans ?_
     rw [← Finset.sum_mul]
     have h2 := sum_abs_le x
@@ -379,25 +379,25 @@ theorem exists_cand_near_of_resid {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHer
     rw [hq]
     simp only [smul_dotProduct, dotProduct_smul]
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with h | h
-    · rw [gsR_orth col S hpos h j.2]; simp
-    · rw [dotProduct_comm, gsR_orth col S hpos h i.2]; simp
+    · rw [gsR_orth col S hpos h j.isLt]; simp
+    · rw [dotProduct_comm, gsR_orth col S hpos h i.isLt]; simp
   have hqq : ∀ l : Fin k, q l ⬝ᵥ q l =
       ((deltaZ G S (l + 1) * deltaZ G S l).toNat : ℝ) / (σ l : ℝ) ^ 2 := by
     intro l
-    rw [hX l l.2, hq]
+    rw [hX l l.isLt, hq]
     simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul]
-    rw [gsR_dot_self col S l.2 (hpos l l.2.le)]
-    have h1 := hpos l l.2.le
-    have h2 : (0 : ℝ) < σ l := by exact_mod_cast hσpos l l.2
+    rw [gsR_dot_self col S l.isLt (hpos l l.isLt.le)]
+    have h1 := hpos l l.isLt.le
+    have h2 : (0 : ℝ) < σ l := by exact_mod_cast hσpos l l.isLt
     field_simp
   have hqb : ∀ l : Fin k, 1 ≤ q l ⬝ᵥ q l ∧ q l ⬝ᵥ q l ≤ 4 := by
     intro l
     rw [hqq l]
     set X := (deltaZ G S (l + 1) * deltaZ G S l).toNat with hXdef
-    have h2 : (0 : ℝ) < σ l := by exact_mod_cast hσpos l l.2
+    have h2 : (0 : ℝ) < σ l := by exact_mod_cast hσpos l l.isLt
     have hs1 : σ l ^ 2 ≤ X := Nat.sqrt_le' X
     have hs2 : X < (σ l + 1) ^ 2 := Nat.lt_succ_sqrt' X
-    have hs3 : 1 ≤ σ l := hσpos l l.2
+    have hs3 : 1 ≤ σ l := hσpos l l.isLt
     constructor
     · rw [le_div_iff₀ (by positivity), one_mul]; exact_mod_cast hs1
     · rw [div_le_iff₀ (by positivity)]
@@ -411,8 +411,8 @@ theorem exists_cand_near_of_resid {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHer
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [ha, hq, smul_smul]
     congr 1
-    have h1 := (hpos l l.2.le).ne'
-    have h2 : (σ l : ℝ) ≠ 0 := by exact_mod_cast (hσpos l l.2).ne'
+    have h1 := (hpos l l.isLt.le).ne'
+    have h2 : (σ l : ℝ) ≠ 0 := by exact_mod_cast (hσpos l l.isLt).ne'
     field_simp
   have hz : (∑ l, a l • q l) ⬝ᵥ (∑ l, a l • q l) ≤ 1 := by
     rw [← hproj]
@@ -446,17 +446,17 @@ theorem exists_cand_near_of_resid {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHer
       rw [ratVec_candGS, hrtslen, Finset.sum_range]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       have hrow : (fun u : Fin n ↦ (rowEntry rts l u : ℝ)) = deltaR col S l • gsR col S l :=
-        rtZ_eq Q G hG S l.2 (hpos l l.2.le).ne'
+        rtZ_eq Q G hG S l.isLt (hpos l l.isLt.le).ne'
       have hmsl : ((ms.getD l 0 : ℕ) : ℝ) - N = m l := by
         rw [hms, List.getD_eq_getElem _ _ (by simp), List.getElem_ofFn]
         simp only [hf, Fin.eta]
         rw [← Int.cast_natCast, Int.toNat_of_nonneg (hm' l)]
         push_cast
         ring
-      have hsigl : sig.getD l 0 = σ l := by rw [hsig, getD_map_range k _ _ l.2]
+      have hsigl : sig.getD l 0 = σ l := by rw [hsig, getD_map_range k _ _ l.isLt]
       rw [hrow, hmsl, hsigl, hq, smul_smul, smul_smul]
       congr 1
-      have h2 : (σ l : ℝ) ≠ 0 := by exact_mod_cast (hσpos l l.2).ne'
+      have h2 : (σ l : ℝ) ≠ 0 := by exact_mod_cast (hσpos l l.isLt).ne'
       have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
       field_simp
     rw [hcand]
@@ -627,7 +627,7 @@ theorem netGS_bottom_correct (G : Graph) (hreg : G.IsRegular) {θ' θ : ℝ} (h�
     rw [hc0, sub_zero, dotProduct_zero, Real.sqrt_zero]
     exact hbound
   rcases Nat.eq_zero_or_pos G.1 with hn | hn
-  · exact hwzero (funext fun i ↦ absurd i.2 (by omega))
+  · exact hwzero (funext fun i ↦ absurd i.isLt (by omega))
   have hdeg : deg G.1 (adjTable G) = d := by rw [deg_graph G hn]; exact hregd _
   rcases Nat.eq_zero_or_pos d with hd | hd
   · subst hd
@@ -701,7 +701,7 @@ theorem netGS_abs_correct (G : Graph) (hreg : G.IsRegular) {θ' θ : ℝ} (hθ' 
     rw [hc0, sub_zero, dotProduct_zero, Real.sqrt_zero]
     exact hbound
   rcases Nat.eq_zero_or_pos G.1 with hn | hn
-  · exact hwzero (funext fun i ↦ absurd i.2 (by omega))
+  · exact hwzero (funext fun i ↦ absurd i.isLt (by omega))
   have hdeg : deg G.1 (adjTable G) = d := by rw [deg_graph G hn]; exact hregd _
   rcases Nat.eq_zero_or_pos d with hd | hd
   · subst hd

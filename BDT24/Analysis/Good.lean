@@ -64,7 +64,7 @@ theorem inv_two_pow_le (s : ℕ) : 1 / (2 : ℝ) ^ s ≤ Real.exp (-(s : ℝ) / 
   calc 1 / (2 : ℝ) ^ s = (1 / 2) ^ s := by rw [one_div_pow]
     _ ≤ Real.exp (-1 / 4) ^ s := pow_le_pow_left₀ (by norm_num) h s
     _ = Real.exp (-(s : ℝ) / 4) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         ring_nf
 
 /-- `e^{-R²/4} ≤ e^{-R/4}` for `R ≥ 1`. -/

@@ -138,12 +138,12 @@ theorem skStein_std (m : ι) (q : MvPolynomial ι ℝ) :
 
 /-- The linear change of variables `X_j ↦ ∑_l A_{jl} X_l` by a matrix `A`. -/
 noncomputable def skLin (A : Matrix ι ι ℝ) : MvPolynomial ι ℝ →ₐ[ℝ] MvPolynomial ι ℝ :=
-  bind₁ fun j ↦ ∑ l, C (A j l) * X l
+  aeval fun j ↦ ∑ l, C (A j l) * X l
 
 /-- Evaluating after the change of variables is evaluating at `A g`. -/
 theorem skEval_lin (A : Matrix ι ι ℝ) (g : ι → ℝ) (p : MvPolynomial ι ℝ) :
     eval g (skLin A p) = eval (A *ᵥ g) p := by
-  rw [← aeval_eq_eval, ← aeval_eq_eval, skLin, aeval_bind₁]
+  rw [← aeval_eq_eval, ← aeval_eq_eval, skLin, comp_aeval_apply]
   congr 2
   funext j
   simp [mulVec, dotProduct]

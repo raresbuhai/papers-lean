@@ -400,33 +400,33 @@ private theorem exists_swaps (r : ℕ) : ∀ {S : List ℕ}, LSInv I.m I.k S →
     obtain ⟨a, ha⟩ : (T \ I.centers S).Nonempty := Finset.card_pos.1 (by omega)
     have hdT := (Finset.mem_sdiff.1 hd).2
     have haT := (Finset.mem_sdiff.1 ha).1
-    have hdS : d.1 ∈ S := Instance.mem_centers.1 (Finset.mem_sdiff.1 hd).1
-    have haS : a.1 ∉ S := fun h ↦ (Finset.mem_sdiff.1 ha).2 (Instance.mem_centers.2 h)
-    have hpos : S.idxOf d.1 < S.length := List.idxOf_lt_length_of_mem hdS
-    have hSpos : S[S.idxOf d.1] = d.1 := List.getElem_idxOf hpos
-    have hm0 : 0 < I.m := (Nat.zero_le _).trans_lt a.2
-    have hxmod : (I.m * S.idxOf d.1 + a.1) % I.m = a.1 := by
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt a.2]
-    have hxdiv : (I.m * S.idxOf d.1 + a.1) / I.m = S.idxOf d.1 := by
-      rw [Nat.mul_add_div hm0, Nat.div_eq_of_lt a.2, add_zero]
-    have hxlt : I.m * S.idxOf d.1 + a.1 < I.k * I.m := by
-      have h1 : S.idxOf d.1 + 1 ≤ I.k := by rw [← hS.2.1]; omega
-      calc I.m * S.idxOf d.1 + a.1 < I.m * S.idxOf d.1 + I.m := by have := a.2; omega
-        _ = I.m * (S.idxOf d.1 + 1) := by ring
+    have hdS : d.val ∈ S := Instance.mem_centers.1 (Finset.mem_sdiff.1 hd).1
+    have haS : a.val ∉ S := fun h ↦ (Finset.mem_sdiff.1 ha).2 (Instance.mem_centers.2 h)
+    have hpos : S.idxOf d.val < S.length := List.idxOf_lt_length_of_mem hdS
+    have hSpos : S[S.idxOf d.val] = d.val := List.getElem_idxOf hpos
+    have hm0 : 0 < I.m := (Nat.zero_le _).trans_lt a.isLt
+    have hxmod : (I.m * S.idxOf d.val + a.val) % I.m = a.val := by
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt a.isLt]
+    have hxdiv : (I.m * S.idxOf d.val + a.val) / I.m = S.idxOf d.val := by
+      rw [Nat.mul_add_div hm0, Nat.div_eq_of_lt a.isLt, add_zero]
+    have hxlt : I.m * S.idxOf d.val + a.val < I.k * I.m := by
+      have h1 : S.idxOf d.val + 1 ≤ I.k := by rw [← hS.2.1]; omega
+      calc I.m * S.idxOf d.val + a.val < I.m * S.idxOf d.val + I.m := by have := a.isLt; omega
+        _ = I.m * (S.idxOf d.val + 1) := by ring
         _ ≤ I.m * I.k := Nat.mul_le_mul_left _ h1
         _ = I.k * I.m := mul_comm _ _
-    have hstep : (if (I.m * S.idxOf d.1 + a.1) % I.m ∈ S then S else
-        S.set ((I.m * S.idxOf d.1 + a.1) / I.m) ((I.m * S.idxOf d.1 + a.1) % I.m)) =
-        S.set (S.idxOf d.1) a.1 := by
+    have hstep : (if (I.m * S.idxOf d.val + a.val) % I.m ∈ S then S else
+        S.set ((I.m * S.idxOf d.val + a.val) / I.m) ((I.m * S.idxOf d.val + a.val) % I.m)) =
+        S.set (S.idxOf d.val) a.val := by
       rw [hxmod, hxdiv, ite_eq_right haS]
-    have hS' : LSInv I.m I.k (S.set (S.idxOf d.1) a.1) := hstep ▸ lsInv_step hS
-    have hcS' : I.centers (S.set (S.idxOf d.1) a.1) = insert a ((I.centers S).erase d) := by
+    have hS' : LSInv I.m I.k (S.set (S.idxOf d.val) a.val) := hstep ▸ lsInv_step hS
+    have hcS' : I.centers (S.set (S.idxOf d.val) a.val) = insert a ((I.centers S).erase d) := by
       ext i
       rw [Instance.mem_centers, mem_set_iff_of_nodup hS.1 hpos, hSpos, Finset.mem_insert,
         Finset.mem_erase, Instance.mem_centers]
       simp only [Fin.ext_iff, Ne]
       tauto
-    have hr' : (I.centers (S.set (S.idxOf d.1) a.1) \ T).card = r := by
+    have hr' : (I.centers (S.set (S.idxOf d.val) a.val) \ T).card = r := by
       have : insert a ((I.centers S).erase d) \ T = (I.centers S \ T).erase d := by
         ext i
         simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase]
@@ -438,7 +438,7 @@ private theorem exists_swaps (r : ℕ) : ∀ {S : List ℕ}, LSInv I.m I.k S →
           exact ⟨.inr ⟨h1, h2⟩, h3⟩
       rw [hcS', this, Finset.card_erase_of_mem hd, hr, Nat.add_sub_cancel]
     obtain ⟨w, hwl, hwx, hwT⟩ := ih hS' hT hr'
-    refine ⟨(I.m * S.idxOf d.1 + a.1) :: w, by simp [hwl], ?_, ?_⟩
+    refine ⟨(I.m * S.idxOf d.val + a.val) :: w, by simp [hwl], ?_, ?_⟩
     · intro y hy
       rcases List.mem_cons.1 hy with rfl | hy
       · exact hxlt

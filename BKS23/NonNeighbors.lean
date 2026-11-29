@@ -48,7 +48,7 @@ theorem blockLaw_tails_le (q : I) :
     (blockLaw V U q).real {x | ∑ w : {w // w ∈ U}, tails (x w) ≤ (1 - q) * U.card / 2} ≤
       exp (-((1 - q) * U.card / 8)) := by
   set β : ℝ := 1 - q with hβ
-  have hβ0 : 0 ≤ β := by have := q.2.2; linarith
+  have hβ0 : 0 ≤ β := by have := q.property.2; linarith
   set t : ℝ := -Real.log 2 with ht
   have ht0 : t ≤ 0 := by have := Real.log_pos (by norm_num : (1 : ℝ) < 2); linarith
   have hind : iIndepFun (fun (w : {w // w ∈ U}) (x : {w // w ∈ U} → Prop) ↦ tails (x w))
@@ -84,10 +84,10 @@ theorem blockLaw_tails_le (q : I) :
   refine hch.trans ?_
   -- `2^(βk/2) (1 - β/2)^k ≤ exp(βk log 2 / 2 - βk/2) ≤ exp(-βk/8)`.
   have h1 : (1 - β / 2) ^ U.card ≤ exp (-(β / 2)) ^ U.card := by
-    have : 0 ≤ 1 - β / 2 := by have := q.2.1; linarith
+    have : 0 ≤ 1 - β / 2 := by have := q.property.1; linarith
     exact pow_le_pow_left₀ this (by linarith [Real.add_one_le_exp (-(β / 2))]) _
   have h2 : exp (-(β / 2)) ^ U.card = exp (-(β * U.card / 2)) := by
-    rw [← Real.exp_nat_mul]; ring_nf
+    rw [← Real.exp_natCast_mul]; ring_nf
   have hlog : Real.log 2 ≤ 3 / 4 := by
     have := Real.log_two_lt_d9; linarith
   have hk0 : (0 : ℝ) ≤ U.card := Nat.cast_nonneg _

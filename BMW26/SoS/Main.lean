@@ -864,7 +864,7 @@ theorem cS_nonneg (S : Finset (Fin m)) : 0 ≤ cS S := by
   unfold cS
   by_cases h0 : S = ∅
   · subst h0; simp
-  · have h1 : 1 ≤ S.card := Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 h0)
+  · have h1 : 1 ≤ S.card := Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 h0)
     by_cases h2 : S.card = 1
     · simp [h0, h2]; norm_num
     · have h3 : (2 : ℝ) ≤ S.card := by exact_mod_cast (by omega : 2 ≤ S.card)

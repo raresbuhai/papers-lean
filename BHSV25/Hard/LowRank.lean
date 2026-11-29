@@ -167,14 +167,14 @@ theorem yes_coloring {m a : ℕ} (hm : 1 ≤ m) (G : Graph) {εB ε : ℝ}
     intro p
     unfold Graph.color
     rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
-    simp only [p.2, ↓reduceDIte, Option.getD_some, Fin.eta]
+    simp only [p.isLt, ↓reduceDIte, Option.getD_some, Fin.eta]
   refine ⟨c, fun p q hpq hp ↦ ?_, fun col hcol3 ↦ ?_⟩
   · rw [hcol] at hp ⊢
     rw [hcol]
     have hpS : p ∉ S := by intro h; rw [ite_eq_left h] at hp; exact lt_irrefl _ hp
     rw [ite_eq_right hpS]
     by_cases hqS : q ∈ S
-    · rw [ite_eq_left hqS]; exact (L.chi J p).2.ne
+    · rw [ite_eq_left hqS]; exact (L.chi J p).isLt.ne
     · rw [ite_eq_right hqS]
       intro heq
       rcases L.mono_cover J hL hI hJ hpq (Fin.ext heq) with h | h
@@ -298,7 +298,7 @@ theorem exists_equal_classes (H : Graph) {k : ℕ} {c : List ℕ} (hc : H.IsPart
     intro v
     unfold Graph.color
     rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
-    simp only [v.2, ↓reduceDIte, Option.getD_some, Fin.eta]
+    simp only [v.isLt, ↓reduceDIte, Option.getD_some, Fin.eta]
     rfl
   have hclass : ∀ a < k, univ.filter (H.color k c' · = a) = T a := by
     intro a ha

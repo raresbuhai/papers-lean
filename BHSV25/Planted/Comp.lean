@@ -91,10 +91,10 @@ theorem card_stuck_le (hk : 0 < k) (S : Finset (Fin H.1)) :
     intro χ hχ
     rw [mem_filter] at hχ
     have hst := hχ.2
-    set a : {v // v ∈ S} → Fin k := fun v ↦ Classical.choose (hst v.1 v.2)
+    set a : {v // v ∈ S} → Fin k := fun v ↦ Classical.choose (hst v.val v.property)
     have ha : ∀ v : {v // v ∈ S}, a v ≠ χ v ∧
         ∀ y : Fin H.1, H.2.Adj v y → y ∉ S → χ y ≠ a v := fun v ↦
-      Classical.choose_spec (hst v.1 v.2)
+      Classical.choose_spec (hst v.val v.property)
     rw [mem_biUnion]
     refine ⟨a, mem_univ _, mem_filter.2 ⟨mem_univ _, fun y hy ↦ ?_⟩⟩
     rcases mem_union.1 hy with hyS | hyD

@@ -497,9 +497,9 @@ theorem trace_spec (I : RoundInput) : DRTraceSpec I (algorithmTrace I) := by
 theorem step_polytime : ComputableInPolyTime code.step
     (encPair (encPair encRoundArgs encUnary) encPoints) (encOption encVector) := by
   unfold code RoundProgram.code
-  exact .of_tidy (ComputableTidilyInPolyTime.getElem? (encL := encList encVector)
-    (plan_polytime.comp (fst _ _)).tidy
-    ((length_list encVector).comp (snd _ _)).tidy)
+  exact ComputableInPolyTime.getElem? (encL := encList encVector)
+    (plan_polytime.comp (fst _ _))
+    ((length_list encVector).comp (snd _ _))
 
 /-- The public iterate certificate follows from the proved encoded-basis invariant. -/
 theorem loop_polytime : ComputableInPolyTime (roundL code)

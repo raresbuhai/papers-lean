@@ -210,7 +210,7 @@ theorem cost_le_term {Dg : Finset (Fin n)} (hne : Dg.Nonempty) {istar : Fin m}
           · exact h
         rw [hW] at hYW ⊢
         have h0 : bid Z Y = 0 := bid_eq_zero_of_le ((le_max_left _ _).trans hYW.le) hY0
-        have hfz := (R.freezing hD (k := (R.kl hne).val) (R.kl hne).2 hop hgt hc).1
+        have hfz := (R.freezing hD (k := (R.kl hne).val) (R.kl hne).property hop hgt hc).1
         rw [← hθl] at hfz
         have htri := R.X.d_le_d_add_dF j.val a.fac istar
         have hδθ : R.P.δ * R.θl hne ≤ R.θl hne / 100 := by

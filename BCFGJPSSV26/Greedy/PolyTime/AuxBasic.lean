@@ -45,21 +45,21 @@ theorem toBin {f : α → ℕ} (h : ComputableInPolyTime f input encUnary) :
 theorem binAdd {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_add' hf hg)
 
 theorem binDiv {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a / g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_div' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_div' hf hg)
 
 theorem binMod {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a % g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_mod' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_mod' hf hg)
 
 theorem unDiv2 {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime (fun a ↦ f a / 2) input encUnary :=
-  .of_tidy ((ComputableTidilyInPolyTime.unary_div_const 2).comp hf.tidy)
+  ((ComputableInPolyTime.unary_div_const 2).comp hf)
 
 /-- A case distinction on a decidable proposition. -/
 theorem itep {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]

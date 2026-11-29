@@ -292,7 +292,7 @@ theorem ballC_toPoly (n : ℕ) :
   rw [list_sum_range, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [Function.comp_apply]
-  rw [toFinsupp_pairExp i.2 i.2, X, sq, monomial_mul_monomial, mul_one]
+  rw [toFinsupp_pairExp i.isLt i.isLt, X, sq, monomial_mul_monomial, mul_one]
   simp only [Fin.eta]
   push_cast
   rw [show (-1 : ℝ) = -(1 : ℝ) from rfl, map_neg]
@@ -649,7 +649,7 @@ theorem correct_spec {I : Instance} (hI : Valid I) {η γ : ℚ} (hη : 0 < η) 
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [PseudoExpectation.map_C_mul, hm i.2 j.2]
+    rw [PseudoExpectation.map_C_mul, hm i.isLt j.isLt]
   · -- The diagonal, from the equality `xᵢ² - 1 = 0`.
     intro i hi
     have h := happ.2 _ (eq_mem_system (sqC_mem hi)) 1 (by
@@ -714,7 +714,7 @@ pseudo-expectation in no variables is the evaluation at the empty point. -/
 theorem correct_zero {I : Instance} (hn : I.1 = 0) {η γ : ℚ} (hη : 0 ≤ η) (hγ : 0 ≤ γ) :
     Correct (problem I) η γ (some [([], 1)]) := by
   have : IsEmpty (Fin (problem I).numVars) := ⟨fun l ↦ by
-    have := l.2
+    have := l.isLt
     simp only [problem, Problem.numVars, hn] at this
     omega⟩
   -- Every pseudo-expectation takes each polynomial to its constant coefficient.

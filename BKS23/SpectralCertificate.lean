@@ -283,7 +283,7 @@ theorem isSumSq_spectral (hnorm : NormLE q U Λ R) :
   · intro y
     let y' : Fin n → ℝ := fun i ↦ if hi : i ∈ Uᶜ then y ⟨i, hi⟩ else 0
     have hy : ∀ v : (Uᶜ : Finset (Fin n)), y' v = y v := fun v ↦ by
-      simp [y', Finset.mem_compl.1 v.2]
+      simp [y', Finset.mem_compl.1 v.property]
     have := hnorm y'
     simpa only [← sum_coe_sort Uᶜ, hy] using this
 

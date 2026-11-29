@@ -32,7 +32,7 @@ theorem cum_zero : cum ρ 0 = 0 := by simp [cum]
 
 theorem cum_of_le {j : ℕ} (hj : k ≤ j) : cum ρ j = ∑ c, ρ c := by
   unfold cum
-  rw [filter_true_of_mem fun c _ ↦ lt_of_lt_of_le c.2 hj]
+  rw [filter_true_of_mem fun c _ ↦ lt_of_lt_of_le c.isLt hj]
 
 theorem cum_succ {j : ℕ} (hj : j < k) : cum ρ (j + 1) = cum ρ j + ρ ⟨j, hj⟩ := by
   unfold cum
@@ -105,7 +105,7 @@ variable {ρ}
 /-- **The color of a unit**: its point is in the interval of its color. -/
 theorem col_spec (h1 : ∑ c, ρ c = 1) (d : Fin k) {L : ℕ} (u : Fin L) :
     cum ρ (col ρ d L u) ≤ pt L u ∧ pt L u < cum ρ (col ρ d L u) + ρ (col ρ d L u) := by
-  obtain ⟨hk, hl, hu⟩ := colN_spec h1 u.2
+  obtain ⟨hk, hl, hu⟩ := colN_spec h1 u.isLt
   have : col ρ d L u = ⟨colN ρ L u, hk⟩ := dite_eq_left hk
   rw [this]
   exact ⟨hl, by rw [← cum_succ ρ hk]; exact hu⟩
@@ -129,7 +129,7 @@ theorem card_pt_le (L : ℕ) (x ℓ : ℝ) :
   have hle : ((S.min' hS : Fin L) : ℕ) ≤ (S.max' hS : Fin L) :=
     Fin.le_iff_val_le_val.1 (S.min'_le _ (S.max'_mem hS))
   have hL : (0 : ℝ) < L := by
-    have := (S.min' hS).2
+    have := (S.min' hS).isLt
     exact_mod_cast (lt_of_le_of_lt (Nat.zero_le _) this)
   have hcard' : (S.card : ℝ) ≤ ((S.max' hS : Fin L) : ℝ) - (S.min' hS : Fin L) + 1 := by
     have : S.card ≤ ((S.max' hS : Fin L) : ℕ) - (S.min' hS : Fin L) + 1 := by omega
@@ -198,7 +198,7 @@ theorem abs_card_col_sub_le (h0 : ∀ c, 0 ≤ ρ c) (h1 : ∑ c, ρ c = 1) (d :
 
 /-- The shift by `H` modulo `2H`. -/
 def sh (H : ℕ) (u : Fin (2 * H)) : Fin (2 * H) :=
-  ⟨(u + H) % (2 * H), Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) u.2)⟩
+  ⟨(u + H) % (2 * H), Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) u.isLt)⟩
 
 theorem sh_val_lt {H : ℕ} {u : Fin (2 * H)} (h : (u : ℕ) < H) : (sh H u : ℕ) = u + H := by
   simp only [sh]
@@ -206,7 +206,7 @@ theorem sh_val_lt {H : ℕ} {u : Fin (2 * H)} (h : (u : ℕ) < H) : (sh H u : �
 
 theorem sh_val_ge {H : ℕ} {u : Fin (2 * H)} (h : H ≤ (u : ℕ)) : (sh H u : ℕ) = u - H := by
   simp only [sh]
-  have hu := u.2
+  have hu := u.isLt
   rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
   omega
 
@@ -214,7 +214,7 @@ theorem sh_sh (H : ℕ) (u : Fin (2 * H)) : sh H (sh H u) = u := by
   ext
   rcases lt_or_ge (u : ℕ) H with h | h
   · rw [sh_val_ge (by rw [sh_val_lt h]; omega), sh_val_lt h]; omega
-  · have h' : ((sh H u : Fin (2 * H)) : ℕ) < H := by rw [sh_val_ge h]; have := u.2; omega
+  · have h' : ((sh H u : Fin (2 * H)) : ℕ) < H := by rw [sh_val_ge h]; have := u.isLt; omega
     rw [sh_val_lt h', sh_val_ge h]; omega
 
 theorem pt_sh_lt {H : ℕ} {u : Fin (2 * H)} (h : (u : ℕ) < H) :
@@ -229,7 +229,7 @@ theorem pt_sh_lt {H : ℕ} {u : Fin (2 * H)} (h : (u : ℕ) < H) :
 theorem pt_sh_ge {H : ℕ} {u : Fin (2 * H)} (h : H ≤ (u : ℕ)) :
     pt (2 * H) (sh H u) = pt (2 * H) u - 1 / 2 := by
   have hH : (0 : ℝ) < H := by
-    have := u.2; exact_mod_cast (show 0 < H by omega)
+    have := u.isLt; exact_mod_cast (show 0 < H by omega)
   unfold pt
   rw [sh_val_ge h, Nat.cast_sub h]
   push_cast

@@ -79,11 +79,11 @@ theorem empMargL_eq {M : ℕ} (X : Fin M → Config n) (A : Finset ℕ) (z : Con
     simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_range, hP]
     constructor
     · rintro ⟨i, hi, rfl⟩
-      refine ⟨i.2, fun a ha h ↦ ?_⟩
-      exact (bitAt_sampleList X i.2 h).trans (hi ⟨a, h⟩ (by simpa using ha))
+      refine ⟨i.isLt, fun a ha h ↦ ?_⟩
+      exact (bitAt_sampleList X i.isLt h).trans (hi ⟨a, h⟩ (by simpa using ha))
     · rintro ⟨hk, hp⟩
       refine ⟨⟨k, hk⟩, fun j hj ↦ ?_, rfl⟩
-      exact (bitAt_sampleList X hk j.2).symm.trans (hp j (mem_toFin.1 hj) j.2)
+      exact (bitAt_sampleList X hk j.isLt).symm.trans (hp j (mem_toFin.1 hj) j.isLt)
   unfold empMargL empMarg
   rw [length_sampleList, h1, ← h2]
   push_cast

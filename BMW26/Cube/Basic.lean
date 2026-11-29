@@ -201,7 +201,7 @@ theorem Cube.sum_chi (U : Finset (Fin m)) :
   simp_rw [h]
   split_ifs with hU
   · subst hU; simp
-  · obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.2 hU
+  · obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.1 hU
     exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj])
 
 /-- **Orthogonality of characters.** -/

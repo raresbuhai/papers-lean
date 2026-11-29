@@ -153,7 +153,7 @@ theorem quad_le_of_numEigGT_le_one {d : ℕ} (h : G.2.IsRegularOfDegree d) (hd :
   set hA := G.normAdj_isHermitian
   set one : Fin G.1 → ℝ := fun _ ↦ 1 with hone
   rcases Nat.eq_zero_or_pos G.1 with hn | hn
-  · have hx : x = 0 := funext fun i ↦ absurd i.2 (by omega)
+  · have hx : x = 0 := funext fun i ↦ absurd i.isLt (by omega)
     simp [hx]
   have h1 : G.normAdj *ᵥ one = one := normAdj_mulVec_one G h hd
   have hc1 : ∀ i, hA.eigenvalues i ≠ 1 → coeff hA i one = 0 := by

@@ -50,12 +50,12 @@ theorem iterate_inTime {α σ β : Type} {encIn : α ↪ List Bool} {encS : σ �
   -- the unary round count, and the pair of the initial state with it
   obtain ⟨Tc, hTc, hc⟩ := count_inO ha hb hk hB habk
   obtain ⟨Ti, Si, hTi, hSi, hi⟩ := hinit.exists_computableInO
-  have hpair := hi.tidy.prod hc
+  have hpair := hi.prod hc
   -- the loop, charged on every state by `g`
   obtain ⟨Ts, Ss, hTs, hSs, hs⟩ := hstep.exists_computableInO
   obtain ⟨Tf, Sf, hTf, hSf, hf⟩ := hfinish.exists_computableInO
-  obtain ⟨cs, hs', -⟩ := hs.tidy
-  obtain ⟨cf, hf', -⟩ := hf.tidy
+  obtain ⟨cs, hs', -⟩ := hs
+  obtain ⟨cf, hf', -⟩ := hf
   let g : σ → ℕ := fun s ↦ cs * (Ts s + 1) + cs * (Ss s + 1) + cf * (Tf s + 1) +
     cf * (Sf s + 1) + (encS s).length
   have hg : PolyBounded (fun s ↦ (encS s).length) g :=
@@ -89,7 +89,7 @@ theorem iterate_inTime {α σ β : Type} {encIn : α ↪ List Bool} {encS : σ �
     (T' := fun x ↦ 5 * ((a x * b x ^ k x + 1) * P x))
     (S' := fun x ↦ 5 * ((a x * b x ^ k x + 1) * P x)) ?_ ?_
   · obtain ⟨c, hc', -⟩ := hall
-    refine ⟨5 * c * cP + c + dP, hc'.computableInTimeAndSpace.mono (fun x ↦ ?_) (fun x ↦ ?_)⟩ <;>
+    refine ⟨5 * c * cP + c + dP, hc'.mono (fun x ↦ ?_) (fun x ↦ ?_)⟩ <;>
     · beta_reduce
       have h₁ : ((encIn x).length + 1) ^ dP ≤ ((encIn x).length + 2) ^ (5 * c * cP + c + dP) :=
         (Nat.pow_le_pow_left (by omega) dP).trans

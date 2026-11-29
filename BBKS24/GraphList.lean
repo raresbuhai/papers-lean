@@ -196,7 +196,7 @@ theorem map_vertexSet {n : ℕ} (S : List ℕ) :
     List.mem_toFinset]
   constructor
   · rintro ⟨j, hj, rfl⟩
-    exact ⟨hj, j.2⟩
+    exact ⟨hj, j.isLt⟩
   · rintro ⟨hi, hin⟩
     exact ⟨⟨i, hin⟩, hi, rfl⟩
 

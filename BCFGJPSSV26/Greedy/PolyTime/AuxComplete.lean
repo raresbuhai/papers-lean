@@ -184,7 +184,7 @@ theorem lenL {β : Type} {e : β ↪ List Bool} {l : α → List β}
 
 theorem flattenS {H : α → List (List AAtom)} (hH : ComputableInPolyTime H input encSl) :
     ComputableInPolyTime (fun a ↦ (H a).flatten) input encSq :=
-  .of_tidy ((ComputableTidilyInPolyTime.flatten encAt).comp hH.tidy)
+  ((ComputableInPolyTime.flatten encAt).comp hH)
 
 theorem completeL {f : α → ℚ} {H : α → List (List AAtom)}
     (hX : ComputableInPolyTime X input encCI) (hf : ComputableInPolyTime f input encRat)

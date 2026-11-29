@@ -200,7 +200,7 @@ theorem factorial_le_doubleFactorial (t : ℕ) : t ! ≤ (2 * t - 1)‼ := by
 theorem pow_le_three_pow_mul_factorial (t : ℕ) : (t : ℝ) ^ t ≤ 3 ^ t * t ! := by
   have h := Real.pow_div_factorial_le_exp (t : ℝ) (Nat.cast_nonneg t) t
   have he : Real.exp t ≤ 3 ^ t := by
-    rw [show (t : ℝ) = t * 1 by ring, Real.exp_nat_mul]
+    rw [show (t : ℝ) = t * 1 by ring, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le t
   have hf : (0 : ℝ) < t ! := by exact_mod_cast Nat.factorial_pos t
   rw [div_le_iff₀ hf] at h

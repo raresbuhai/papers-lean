@@ -102,7 +102,7 @@ theorem card_exp_rpowZ {d τ : ℝ} (hd : 0 < d) :
 (copied from `BDT24.Prob.T.mgf_sq_gaussianReal`). -/
 theorem mgf_sq_gaussZ {v : ℝ≥0} (hv : v ≠ 0) {t : ℝ} (ht : t * v < 1 / 2) :
     mgf (fun x : ℝ ↦ x ^ 2) (gaussianReal 0 v) t = (√(1 - 2 * t * v))⁻¹ := by
-  have hv0 : (0 : ℝ) < v := lt_of_le_of_ne v.2 (Ne.symm (NNReal.coe_ne_zero.mpr hv))
+  have hv0 : (0 : ℝ) < v := lt_of_le_of_ne v.property (Ne.symm (NNReal.coe_ne_zero.mpr hv))
   rw [mgf, integral_gaussianReal_eq_integral_smul hv]
   have h : ∀ x : ℝ, gaussianPDFReal 0 v x • Real.exp (t * x ^ 2) =
       (√(2 * Real.pi * v))⁻¹ * Real.exp (-(1 / (2 * v) - t) * x ^ 2) := by
@@ -261,12 +261,12 @@ theorem noise_norm_tail (n : ℕ) (σ : ℝ) :
           (Measure.pi fun _ ↦ gaussianReal 0 v) t :=
         measure_ge_le_exp_mul_mgf _ (by positivity) (mgf_pos_iff.1 hpos)
     _ = (Real.exp (-(3 / 2)) * 2) ^ n := by
-        rw [mgf_sumsq_piZ, hM, mul_pow, ← Real.exp_nat_mul]
+        rw [mgf_sumsq_piZ, hM, mul_pow, ← Real.exp_natCast_mul]
         congr 2
         linear_combination (-4 * (n : ℝ)) * htv
     _ ≤ Real.exp (-(1 / 4)) ^ n := pow_le_pow_left₀ (by positivity) chi_factorZ n
     _ = Real.exp (-(n / 4 : ℝ)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         ring_nf
 
 end B25

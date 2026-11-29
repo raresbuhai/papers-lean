@@ -15,7 +15,7 @@ public import CslibFrontier.Foundations.Data.List.Fold
 
 The machine computes the initial state from the input, copying the coins, in time polynomial in
 `|x|` plus linear in `|r|`, and then folds the coins into the state with cslib-frontier's streaming
-fold (`Turing.MultiTapeTM.ComputableTidilyInTimeAndSpace.foldl_bits_pair_stream_sum`), whose time
+fold (`Turing.MultiTapeTM.ComputableInTimeAndSpace.foldl_bits_pair_stream_sum`), whose time
 is the sum of the costs of the steps. While a round is running the state has length polynomial
 in `|x|`, and so has the cost of a step; there are at most `rounds δ n · lenBlk` such steps, with
 `rounds δ n ≤ ⌊√⌈1/δ⌉⌋` and `lenBlk` polynomial in `|x|`. Once the last round is done the state
@@ -34,23 +34,23 @@ open Finset
 
 /-! ### Polynomial-time certificates -/
 
-/-- A polynomial-time map is tidily computable within `O(c (|a| + 1)^d)`. -/
+/-- A polynomial-time map is computable within `O(c (|a| + 1)^d)`. -/
 theorem exists_inO_pow {β γ : Type} {f : β → γ} {encB : β ↪ List Bool}
     {encC : γ ↪ List Bool} (h : ComputableInPolyTime f encB encC) :
-    ∃ c d : ℕ, ComputableTidilyInO f encB encC (fun b ↦ c * ((encB b).length + 1) ^ d)
+    ∃ c d : ℕ, ComputableInO f encB encC (fun b ↦ c * ((encB b).length + 1) ^ d)
       (fun b ↦ c * ((encB b).length + 1) ^ d) := by
   obtain ⟨T, S, hT, hS, hO⟩ := h.exists_computableInO
   obtain ⟨cT, dT, hT'⟩ := hT.exists_le
   obtain ⟨cS, dS, hS'⟩ := hS.exists_le
-  refine ⟨cT + cS, dT + dS, hO.tidy.mono_le (fun a ↦ (hT' a).trans ?_)
+  refine ⟨cT + cS, dT + dS, hO.mono_le (fun a ↦ (hT' a).trans ?_)
     (fun a ↦ (hS' a).trans ?_)⟩
   · exact Nat.mul_le_mul (by omega) (Nat.pow_le_pow_right (by omega) (by omega))
   · exact Nat.mul_le_mul (by omega) (Nat.pow_le_pow_right (by omega) (by omega))
 
-/-- A polynomial-time map is tidily computable within `C (|a| + 1)^d` steps and cells. -/
-theorem exists_tidy_pow {β γ : Type} {f : β → γ} {encB : β ↪ List Bool}
+/-- A polynomial-time map is computable within `C (|a| + 1)^d` steps and cells. -/
+theorem exists_pow {β γ : Type} {f : β → γ} {encB : β ↪ List Bool}
     {encC : γ ↪ List Bool} (h : ComputableInPolyTime f encB encC) :
-    ∃ C d : ℕ, ComputableTidilyInTimeAndSpace f encB encC
+    ∃ C d : ℕ, ComputableInTimeAndSpace f encB encC
       (fun b ↦ C * ((encB b).length + 1) ^ d) (fun b ↦ C * ((encB b).length + 1) ^ d) := by
   obtain ⟨c, d, k, hk, -⟩ := exists_inO_pow h
   refine ⟨k * c + k, d, hk.mono (fun b ↦ ?_) (fun b ↦ ?_)⟩ <;>
@@ -267,14 +267,14 @@ theorem costR_eq (A : SLRInput × List Bool → Estimate) (e C d : ℕ) (p : St 
 
 /-- **The fold over the coins**, within the sum of the costs of its steps. -/
 theorem fold_inO {A : SLRInput × List Bool → Estimate} {e C d : ℕ}
-    (hT : ComputableTidilyInTimeAndSpace (fun s : St × Bool ↦ stepSt A e s.1 s.2)
+    (hT : ComputableInTimeAndSpace (fun s : St × Bool ↦ stepSt A e s.1 s.2)
       (encPair encSt encBool) encSt (fun b ↦ C * ((encPair encSt encBool b).length + 1) ^ d)
       (fun b ↦ C * ((encPair encSt encBool b).length + 1) ^ d)) :
-    ComputableTidilyInO (fun p : St × List Bool ↦ p.2.foldl (stepSt A e) p.1)
+    ComputableInO (fun p : St × List Bool ↦ p.2.foldl (stepSt A e) p.1)
       (encPair encSt encBits) encSt
       (fun p ↦ (∑ i ∈ range p.2.length, costR A e C d p i) + maxB A e p)
       (fun p ↦ spQ A e C d p + maxB A e p) := by
-  obtain ⟨cF, hF⟩ := ComputableTidilyInTimeAndSpace.foldl_bits_pair_stream_sum
+  obtain ⟨cF, hF⟩ := ComputableInTimeAndSpace.foldl_bits_pair_stream_sum
     (step := stepSt A e) hT (R := costR A e C d) (Q := spQ A e C d) (B := maxB A e)
     (fun p i hi ↦ by
       simp only [costR, stI, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi,
@@ -286,7 +286,7 @@ theorem fold_inO {A : SLRInput × List Bool → Estimate} {e C d : ℕ}
       simp only [spQ, length_encPair, encBool_apply, List.length_singleton]
       exact Nat.mul_le_mul_left C (Nat.pow_le_pow_left (by omega) d))
     (fun p i hi ↦ len_le_maxB A e p i hi)
-  refine ComputableTidilyInO.of_bounds hF (cF + 1) (fun p ↦ ?_) (fun p ↦ ?_) (fun p ↦ ?_)
+  refine ComputableInO.of_bounds hF (cF + 1) (fun p ↦ ?_) (fun p ↦ ?_) (fun p ↦ ?_)
   · exact Nat.mul_le_mul_right _ (Nat.le_succ _)
   · exact Nat.mul_le_mul_right _ (Nat.le_succ _)
   · have h := len_le_maxB A e p p.2.length le_rfl
@@ -294,25 +294,25 @@ theorem fold_inO {A : SLRInput × List Bool → Estimate} {e C d : ℕ}
     exact h.trans (le_trans (by omega) (Nat.le_mul_of_pos_left _ (Nat.succ_pos _)))
 
 /-- The answer of a state, read off its encoding. -/
-theorem acc_inO : ComputableTidilyInO St.acc encSt encBool (fun s ↦ (encSt s).length)
+theorem acc_inO : ComputableInO St.acc encSt encBool (fun s ↦ (encSt s).length)
     (fun s ↦ (encSt s).length) :=
-  (ComputableTidilyInO.snd' (ComputableTidilyInO.snd' (ComputableTidilyInO.snd'
-    (ComputableTidilyInO.snd encSPCAInput
+  (ComputableInO.snd' (ComputableInO.snd' (ComputableInO.snd'
+    (ComputableInO.snd encSPCAInput
       (encPair encNat (encPair encNat (encPair encBits encBool))))))).of_encIn_eq
     (fun s : St ↦ (s.x, s.j, s.M, s.buf, s.acc)) (fun _ ↦ rfl)
 
 /-- The initial state, with the coins. -/
-theorem pre_inO {c₁ d₁ : ℕ} (h : ComputableTidilyInO initSt encSPCAInput encSt
+theorem pre_inO {c₁ d₁ : ℕ} (h : ComputableInO initSt encSPCAInput encSt
       (fun x ↦ c₁ * ((encSPCAInput x).length + 1) ^ d₁)
       (fun x ↦ c₁ * ((encSPCAInput x).length + 1) ^ d₁)) :
-    ComputableTidilyInO (fun a : SPCAInput × List Bool ↦ (initSt a.1, a.2))
+    ComputableInO (fun a : SPCAInput × List Bool ↦ (initSt a.1, a.2))
       (encPair encSPCAInput encBits) (encPair encSt encBits)
       (fun a ↦ (encPair encSPCAInput encBits a).length +
         c₁ * ((encSPCAInput a.1).length + 1) ^ d₁ + (encPair encSPCAInput encBits a).length)
       (fun a ↦ (encPair encSPCAInput encBits a).length +
         c₁ * ((encSPCAInput a.1).length + 1) ^ d₁ + (encPair encSPCAInput encBits a).length) :=
-  (h.comp (ComputableTidilyInO.fst encSPCAInput encBits)).prod
-    (ComputableTidilyInO.snd encSPCAInput encBits)
+  (h.comp (ComputableInO.fst encSPCAInput encBits)).prod
+    (ComputableInO.snd encSPCAInput encBits)
 
 /-! ### The costs of the steps -/
 
@@ -587,12 +587,12 @@ theorem algB_runsInTime {A : SLRInput × List Bool → Estimate} {e : ℕ}
     ∃ e' : ℕ, RunsInTime encSPCAInput Encoding.encBool (algB A e) (spcaTime e') ∧
       ∀ x : SPCAInput, rounds x.δ (nOf x.points) * lenBlk e x ≤ spcaTime e' x := by
   -- One step of the fold, and the initial state, in polynomial time.
-  obtain ⟨C, d, hT⟩ := exists_tidy_pow (stepSt_polytime (polytime_of_runsInTime hA) e)
+  obtain ⟨C, d, hT⟩ := exists_pow (stepSt_polytime (polytime_of_runsInTime hA) e)
   obtain ⟨c₁, d₁, hI⟩ := exists_inO_pow initSt_polytime
   -- The initial state with the coins, the fold, and the answer.
   obtain ⟨c, hc, -⟩ := acc_inO.comp_linear ((fold_inO hT).comp (pre_inO hI))
   refine ⟨eExp e d d₁, ⟨c * (kConst C d c₁ + 1),
-    hc.computableInTimeAndSpace.mono (fun a ↦ ?_) (fun a ↦ ?_)⟩, coins_le e d d₁⟩
+    hc.mono (fun a ↦ ?_) (fun a ↦ ?_)⟩, coins_le e d d₁⟩
   · exact scale (time_le A e C d c₁ d₁ a) (by omega)
   · exact scale (space_le A e C d c₁ d₁ a) (by omega)
 

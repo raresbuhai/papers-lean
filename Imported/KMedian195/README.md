@@ -38,8 +38,8 @@ giving its source and its changes. In short:
   the source's `Challenge.lean` and `Solution.lean`.
 * Changes for our Lean and Mathlib:
   * Deprecated and renamed lemmas: `if_pos`, `if_neg`, `dif_pos`, `dif_neg`, `if_true`,
-    `Set.mem_setOf_eq`, `continuous_finset_sum` and similar. The case of `Nat.strong_induction_on`
-    is now called `ind`.
+    `Set.mem_setOf_eq`, `Finset.nonempty_iff_ne_empty`, `continuous_finset_sum` and similar. The
+    case of `Nat.strong_induction_on` is now called `ind`.
   * In 69 places, `simpa ... using e` is changed to `simpa ... using! e`. Our Lean's
     `simpa using` compares the simplified `e` with the goal up to reducible unfolding only.
     `using!` compares them the way it did before.

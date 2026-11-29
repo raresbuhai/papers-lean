@@ -35,7 +35,7 @@ theorem card_small_subsets_le (I : Finset (Fin n)) (M : ℕ) :
     obtain ⟨hI'I, hne, hc⟩ := hI'
     have hk : 0 < I'.card := card_pos.mpr hne
     let e := I'.orderEmbOfFin rfl
-    refine mem_image.mpr ⟨fun t ↦ e ⟨min t.1 (I'.card - 1), by omega⟩, ?_, ?_⟩
+    refine mem_image.mpr ⟨fun t ↦ e ⟨min t.val (I'.card - 1), by omega⟩, ?_, ?_⟩
     · rw [Fintype.mem_piFinset]
       exact fun t ↦ hI'I (I'.orderEmbOfFin_mem rfl _)
     · ext y
@@ -48,7 +48,7 @@ theorem card_small_subsets_le (I : Finset (Fin n)) (M : ℕ) :
           rw [Finset.range_orderEmbOfFin]
           exact hy
         obtain ⟨t, rfl⟩ := this
-        refine ⟨⟨t.1, by omega⟩, ?_⟩
+        refine ⟨⟨t.val, by omega⟩, ?_⟩
         congr 1
         ext
         simp only

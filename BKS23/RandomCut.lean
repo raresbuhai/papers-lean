@@ -154,7 +154,7 @@ theorem prob_pair_le {p : I} (hp : 0 < (p : ℝ)) (hp1 : (p : ℝ) < 1) {S T : F
     change (ε ≤ _) ↔ (ε ≤ _)
     rw [sum_subtype Uᶜ (p := (· ∉ U)) (fun v ↦ mem_compl)]
     refine iff_of_eq (congrArg _ (sum_congr rfl fun v _ ↦ ?_))
-    rw [charSet_eq_blockChar U R hS v.2, charSet_eq_blockChar U R hT v.2]
+    rw [charSet_eq_blockChar U R hS v.property, charSet_eq_blockChar U R hT v.property]
   rw [hset, measureReal_def, binomialRandom_cut_preimage U p MeasurableSet.of_discrete,
     ← measureReal_def]
   exact cutLaw_pair_le U hp hp1 hS hT hST hcard hε
@@ -289,8 +289,8 @@ theorem integral_centred (p : I) : ∫ b, centred p b ∂Ber(True, False, p) = 0
   ring
 
 theorem abs_centred_le (p : I) (b : Prop) : |centred (p : ℝ) b| ≤ 1 := by
-  have h0 := p.2.1
-  have h1 := p.2.2
+  have h0 := p.property.1
+  have h1 := p.property.2
   unfold centred
   split_ifs <;> rw [abs_le] <;> constructor <;> linarith
 

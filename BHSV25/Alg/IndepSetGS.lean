@@ -217,7 +217,7 @@ theorem filter_error_le {n T K a : ℕ} (hn : 0 < n) (hK : 0 < K) {cc θ' : ℝ}
     linarith
   have hpow : r ^ (a * n ^ 5) ≤ Real.exp (-(cc * a * n / 8)) := by
     refine (pow_le_pow_left₀ hr0 hrexp _).trans (le_of_eq ?_)
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     push_cast
     field_simp
@@ -238,7 +238,7 @@ theorem filter_error_le {n T K a : ℕ} (hn : 0 < n) (hK : 0 < K) {cc θ' : ℝ}
     have h := Real.add_one_le_exp 1
     calc (2 : ℝ) ^ (T + 1) ≤ Real.exp 1 ^ (T + 1) :=
           pow_le_pow_left₀ (by norm_num) (by linarith) _
-      _ = Real.exp (T + 1) := by rw [← Real.exp_nat_mul, mul_one]; push_cast; ring_nf
+      _ = Real.exp (T + 1) := by rw [← Real.exp_natCast_mul, mul_one]; push_cast; ring_nf
   calc Real.sqrt n * 2 ^ (T + 1) * r ^ (a * n ^ 5)
       ≤ Real.exp n * Real.exp (T + 1) * Real.exp (-(cc * a * n / 8)) := by
         gcongr

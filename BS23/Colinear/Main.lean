@@ -74,7 +74,7 @@ theorem two_pow_logInv_le {wmin : ℚ} (hw : 0 < wmin) (hw1 : wmin ≤ 1) :
   rcases Nat.lt_or_ge 1 ⌈wmin⁻¹⌉₊ with hN1 | hN1
   · have hpos : 0 < logInv wmin := Nat.clog_pos (by norm_num) hN1
     have hlt : 2 ^ (logInv wmin - 1) < ⌈wmin⁻¹⌉₊ := by
-      have := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) hN1
+      have := Nat.pow_pred_clog_lt_self 2 hN1
       rwa [Nat.pred_eq_sub_one] at this
     have hceil : (⌈wmin⁻¹⌉₊ : ℚ) < wmin⁻¹ + 1 := Nat.ceil_lt_add_one (by positivity)
     have h1 : 2 ^ logInv wmin < 2 * ⌈wmin⁻¹⌉₊ := by

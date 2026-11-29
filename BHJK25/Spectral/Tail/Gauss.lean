@@ -148,7 +148,7 @@ theorem gaussVec_norm_lt (n : ℕ) :
   refine (measure_mono hsub).trans ((measure_le_of_mul_le (Real.exp_pos _) hM).trans
     (le_of_eq ?_))
   congr 1
-  rw [Real.exp_neg, div_inv_eq_mul, div_pow, div_pow, one_pow, ← Real.exp_nat_mul]
+  rw [Real.exp_neg, div_inv_eq_mul, div_pow, div_pow, one_pow, ← Real.exp_natCast_mul]
   ring_nf
 
 end BHJK25.Spectral.TailAux

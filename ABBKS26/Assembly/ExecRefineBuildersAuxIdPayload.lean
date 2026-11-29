@@ -74,8 +74,8 @@ theorem magnitude_polytime : ComputableInPolyTime magnitude encArgs encRat :=
     (unary_mul' (const 4) IdInput.degree_polytime))
 
 theorem exponent_polytime : ComputableInPolyTime exponent encArgs encUnary :=
-  .of_tidy ((ComputableTidilyInPolyTime.encoding_length encRat).comp
-    magnitude_polytime.tidy)
+  ((ComputableInPolyTime.encoding_length encRat).comp
+    magnitude_polytime)
 
 def moment (MC : MomentCode) (a : Args) (q : ℕ) : RawPoly :=
   IdRound.run a.1.1 q a.2 (precision a) (exponent a) ((IdInput.run MC a).getD q [])

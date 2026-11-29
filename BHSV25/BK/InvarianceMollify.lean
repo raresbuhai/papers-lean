@@ -52,7 +52,7 @@ lemma continuous_npdf : Continuous npdf :=
 lemma one_add_abs_pow_le (M : ℕ) (s : ℝ) : (1 + |s|) ^ M ≤ rexp (M * |s|) := by
   calc (1 + |s|) ^ M ≤ (rexp |s|) ^ M := by
         gcongr; linarith [Real.add_one_le_exp |s|]
-    _ = rexp (M * |s|) := by rw [← Real.exp_nat_mul]
+    _ = rexp (M * |s|) := by rw [← Real.exp_natCast_mul]
 
 lemma poly_exp_le (M : ℕ) (s : ℝ) :
     (1 + |s|) ^ M * rexp (-s ^ 2 / 4) ≤ rexp (2 * M ^ 2) * rexp (-(1/8) * s ^ 2) := by

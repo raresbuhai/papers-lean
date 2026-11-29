@@ -268,7 +268,7 @@ theorem greedy_spec {d : ℕ} (w : Fin d → List Bool)
   choose c hc using hc
   have key : ∀ k k' : Fin G.length, k < k' → c k = c k' → False := by
     intro k k' hlt heq
-    have hp := List.pairwise_iff_getElem.1 hG2 k k' k.2 k'.2 hlt
+    have hp := List.pairwise_iff_getElem.1 hG2 k k' k.isLt k'.isLt hlt
     have t1 := hammPM_triangle (hGlen k') (hw (c k)) (hGlen k)
     rw [hammPM_comm (hw (c k)) (hGlen k)] at t1
     have h1 := hc k
@@ -630,7 +630,7 @@ theorem outVec_roundOut (n d c : ℕ) (Mt : List (List ℚ)) (edges : List (ℕ 
       ((Round.greedy n (n / d ^ (c + 2)) (edges.length / (4 * d))
         (edges.map (Round.edgeVec n Mt))).getD i []).getD v false := by
   simp only [outVec, Round.roundOut, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range hv, Option.map_some, Option.getD_some, List.getElem?_take, i.2, ite_true]
+    List.getElem?_range hv, Option.map_some, Option.getD_some, List.getElem?_take, i.isLt, ite_true]
   generalize (Round.greedy n (n / d ^ (c + 2)) (edges.length / (4 * d))
     (edges.map (Round.edgeVec n Mt)))[(i : ℕ)]? = o
   cases o <;> rfl
@@ -841,7 +841,7 @@ theorem roundOut_recovers (c : ℕ) :
     apply hv
     funext i
     simp only [cubeAut]
-    rw [outVec_roundOut (2 ^ d) d c Mt E v.2 (σ.symm i)]
+    rw [outVec_roundOut (2 ^ d) d c Mt E v.isLt (σ.symm i)]
     have h1 := hcon (σ.symm i)
     rw [Equiv.apply_symm_apply] at h1
     change xor _ (bitF (2 ^ d) ((Round.greedy (2 ^ d) T mth vs).getD (σ.symm i) []) v) = _

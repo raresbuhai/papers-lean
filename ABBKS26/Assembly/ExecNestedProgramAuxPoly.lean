@@ -181,7 +181,7 @@ private theorem plainStart_time {α : Type} {enc : α ↪ List Bool}
   apply unary_add' (d_time hq)
   apply unary_sum_time.comp
   apply mapWithInput
-    (.of_tidy (ComputableTidilyInPolyTime.listTakeWithInput (plainBases_time hq).tidy hj.tidy))
+    (ComputableInPolyTime.listTakeWithInput (plainBases_time hq) hj)
   have hl := (length_list (encList encNat)).comp (snd enc encRows)
   exact (unary_mul' hl hl).of_enc_eq fun a ↦ by congr 1; simp [pow_two]
 
@@ -194,13 +194,13 @@ private theorem slotStart_time {α : Type} {enc : α ↪ List Bool}
   apply unary_add' (plainStart_time hq ((length_list encRows).comp (plainBases_time hq)))
   apply unary_sum_time.comp
   apply mapWithInput
-    (.of_tidy (ComputableTidilyInPolyTime.listTakeWithInput (slots_time hq).tidy hj.tidy))
+    (ComputableInPolyTime.listTakeWithInput (slots_time hq) hj)
   have hrows : ComputableInPolyTime (fun a : α × ℕ ↦
       ((familyBases (nestedInput (q a.1))).getD a.2 []).length)
       (encPair enc encNat) encUnary := by
     exact (length_list (encList encNat)).comp
-      (.of_tidy (ComputableTidilyInPolyTime.listGetD_binary []
-        (familyBases_time (hq.comp (fst _ _))).tidy (by fun_prop)))
+      (ComputableInPolyTime.listGetD_binary []
+        (familyBases_time (hq.comp (fst _ _))) (by fun_prop))
   have hd := d_time (hq.comp (fst enc encNat))
   exact (unary_add' (unary_mul' hrows hrows) (unary_mul' hd hd)).of_enc_eq
     fun a ↦ by congr 1; simp [pow_two]
@@ -259,7 +259,7 @@ private theorem family_rows_time {α : Type} {enc : α ↪ List Bool}
     (ha : ComputableInPolyTime a enc encNat) :
     ComputableInPolyTime (fun x ↦ (familyBases (nestedInput (q x))).getD (a x) [])
       enc encRows :=
-  .of_tidy (ComputableTidilyInPolyTime.listGetD_binary [] (familyBases_time hq).tidy ha.tidy)
+  (ComputableInPolyTime.listGetD_binary [] (familyBases_time hq) ha)
 
 @[local fun_prop]
 private theorem replacement_time {α : Type} {enc : α ↪ List Bool}
@@ -344,8 +344,8 @@ private theorem templateRaw_time {α : Type} {enc : α ↪ List Bool} {q : α �
       (gramRaw_time hq' (slotStart_time hq' ha)
         (family_rows_time hq' ((fst _ _).comp (snd _ _))))
       (substitute_time hq' ha
-        (.of_tidy (ComputableTidilyInPolyTime.listGetD_binary [] (families_time hq').tidy
-          (by fun_prop))))
+        (ComputableInPolyTime.listGetD_binary [] (families_time hq')
+          (by fun_prop)))
 
 @[local fun_prop]
 private theorem residual_time {α : Type} {enc : α ↪ List Bool} {q : α → Args}

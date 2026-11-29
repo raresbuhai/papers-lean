@@ -137,7 +137,7 @@ abbrev encSel : (ℕ × ℕ) × List (List ℤ) ↪ List Bool :=
 
 theorem someU' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime (fun a ↦ some (f a)) input (encOption encUnary) :=
-  .of_tidy ((ComputableTidilyInPolyTime.optionSome encUnary).comp hf.tidy)
+  ((ComputableInPolyTime.optionSome encUnary).comp hf)
 
 theorem ltZ' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
@@ -150,18 +150,18 @@ theorem optElim' {β γ : Type} {encB : β ↪ List Bool} {encC : γ ↪ List Bo
     (hf : ComputableInPolyTime fallback input encC)
     (hb : ComputableInPolyTime (fun p : α × β ↦ body p.1 p.2) (encPair input encB) encC) :
     ComputableInPolyTime (fun a ↦ (value a).elim (fallback a) (body a)) input encC :=
-  .of_tidy (ComputableTidilyInPolyTime.optionElimWithInput hv.tidy hf.tidy hb.tidy)
+  (ComputableInPolyTime.optionElimWithInput hv hf hb)
 
 theorem takeU' {f : α → List ℕ} {g : α → ℕ} (hf : ComputableInPolyTime f input encVs)
     (hg : ComputableInPolyTime g input encUnary) :
     ComputableInPolyTime (fun a ↦ (f a).take (g a)) input encVs :=
-  .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hf.tidy hg.tidy)
+  (ComputableInPolyTime.listTakeWithInput hf hg)
 
 theorem appendOne' {f : α → List ℕ} {g : α → ℕ} (hf : ComputableInPolyTime f input encVs)
     (hg : ComputableInPolyTime g input encUnary) :
     ComputableInPolyTime (fun a ↦ f a ++ [g a]) input encVs :=
-  .of_tidy (ComputableTidilyInPolyTime.listAppend' hf.tidy
-    (ComputableTidilyInPolyTime.cons' hg.tidy (ComputableTidilyInPolyTime.const [])))
+  (ComputableInPolyTime.listAppend' hf
+    (ComputableInPolyTime.cons' hg (ComputableInPolyTime.const [])))
 
 /-! ### The search for the first maximizer -/
 

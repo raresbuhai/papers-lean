@@ -3,7 +3,9 @@ module
 public import BHSV25.Model
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Append
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Comp
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.TidyNormalForm
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.TidyZeroSpace
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Basic
 public import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial
@@ -49,6 +51,21 @@ theorem length_frame (w : List Bool) : (Encoding.frame w).length = 2 * w.length 
       List.length_nil] at ih ⊢
     omega
 
+/-- A polynomial-time map has a tidy machine within time and space polynomial in the length of
+the encoded input. -/
+theorem exists_tidy_of_polyTime {α β : Type} {encIn : α ↪ List Bool} {encOut : β ↪ List Bool}
+    {U : α → β} (hU : ComputableInPolyTime U encIn encOut) :
+    ∃ t s : α → ℕ, PolyBounded (fun a ↦ (encIn a).length) t ∧
+      PolyBounded (fun a ↦ (encIn a).length) s ∧
+      ComputableTidilyInTimeAndSpace U encIn encOut t s := by
+  obtain ⟨T, S, hT, hS, c, hc, -⟩ := hU.exists_computableInO
+  obtain ⟨k, hk⟩ := hc.exists_computableTidilyInTimeAndSpace
+  have hT' := (PolyBounded.const c).mul (hT.add (.const 1))
+  have hS' := (PolyBounded.const c).mul (hS.add (.const 1))
+  exact ⟨_, _,
+    (((PolyBounded.const 2).mul hT').add ((PolyBounded.const 3).mul hS')).add (.const k),
+    (PolyBounded.const k).mul (hS'.add (.const 1)), hk⟩
+
 /-- The arithmetic behind the factor of `BHSV25.runsInTime_fix`: linear terms in `L` and `m`,
 and a power of `2 L + 2 + m`, are at most a multiple of `(L + 1)^(C+1) (m + 1)^(C+1)`. -/
 theorem linear_add_pow_le (A B C L m : ℕ) :
@@ -83,7 +100,7 @@ theorem runsInTime_fix {P α β : Type} {encP : P ↪ List Bool} {encIn : α ↪
     (hU : ComputableInPolyTime U (Encoding.encPair encP encIn) encOut) :
     ∃ c C : ℕ, ∀ p : P,
       RunsInTime (fun a ↦ U (p, a)) encIn encOut (c * ((encP p).length + 1) ^ C) C := by
-  obtain ⟨tU, sU, htU, hsU, hTU⟩ := computableInPolyTime_iff_computableTidilyInPolyTime.mp hU
+  obtain ⟨tU, sU, htU, hsU, hTU⟩ := exists_tidy_of_polyTime hU
   obtain ⟨c₀, C₀, hc₀⟩ := htU.exists_le
   obtain ⟨c₁, C₁, hc₁⟩ := hsU.exists_le
   refine ⟨(25 + c₀) * 2 ^ (C₀ + 1), C₀ + 1, fun p ↦ ?_⟩

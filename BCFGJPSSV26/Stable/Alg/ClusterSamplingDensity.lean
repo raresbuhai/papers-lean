@@ -112,15 +112,15 @@ theorem card_good_tag1 {ph j : ℕ} {del : List ℕ} {D : List DumQ} {l : ℕ} {
       rw [LSp, hc]
       simp [Instance.centers]
     exact hns (K.cc_of_empty (subset_empty.1 (he ▸ K.GoodL_subset hg)))
-  have hA : ∀ c ∈ K.GoodL ph del D, c.1 ∈ K.cand del := fun c hc ↦
+  have hA : ∀ c ∈ K.GoodL ph del D, c.val ∈ K.cand del := fun c hc ↦
     Instance.mem_centers.1 (K.GoodL_subset hg hc)
   have h := card_sample_ge (b := K.X.b) (K.cand_nodup del) (fun i hi ↦ K.cand_lt hi)
     (K.wq ph del D) (K.wt ph del D) (fun c _ ↦ K.wq_eq hD hne c)
     (fun c _ ↦ K.wt_nonneg ph del D c) (K.GoodL ph del D) hA hpos
   rw [← K.ksWeights_eq] at h
-  have hW : ∑ c ∈ (univ.filter fun c : Fin K.X.I.m ↦ c.1 ∈ K.cand del), K.wt ph del D c ≤
+  have hW : ∑ c ∈ (univ.filter fun c : Fin K.X.I.m ↦ c.val ∈ K.cand del), K.wt ph del D c ≤
       6 * K.X.opt := hb.sum_wt_le hD hg ph
-  have hWpos : 0 < ∑ c ∈ (univ.filter fun c : Fin K.X.I.m ↦ c.1 ∈ K.cand del),
+  have hWpos : 0 < ∑ c ∈ (univ.filter fun c : Fin K.X.I.m ↦ c.val ∈ K.cand del),
       K.wt ph del D c :=
     lt_of_lt_of_le hpos (sum_le_sum_of_subset_of_nonneg (fun c hc ↦ mem_filter.2
       ⟨mem_univ _, hA c hc⟩) fun c _ _ ↦ K.wt_nonneg ph del D c)
@@ -132,21 +132,21 @@ theorem card_good_tag1 {ph j : ℕ} {del : List ℕ} {D : List DumQ} {l : ℕ} {
     exact_mod_cast h1.trans h2
   -- the sampled center is good
   have hsub : ((univ : Finset (Fin (2 ^ K.X.b))).filter fun u : Fin (2 ^ K.X.b) ↦
-      ∃ c ∈ K.GoodL ph del D, c.1 = (K.cand del).getD (wsample K.X.b
-        (ksWeights (toRaw K.X.I) K.LS K.Λ₁ ph del D (K.cand del)) u.1) 0) ⊆
+      ∃ c ∈ K.GoodL ph del D, c.val = (K.cand del).getD (wsample K.X.b
+        (ksWeights (toRaw K.X.I) K.LS K.Λ₁ ph del D (K.cand del)) u.val) 0) ⊆
       (univ.filter fun u ↦ K.Good (ph, j, del, D, 1, l, r₀) u) := by
     intro u hu
     rw [mem_filter] at hu ⊢
     obtain ⟨c, hc, hce⟩ := hu.2
     refine ⟨mem_univ _, (K.good_tag1 hph).2 ?_⟩
     change K.fac ((K.cand del).getD (wsample K.X.b (ksWeights (toRaw K.X.I) K.LS K.Λ₁ ph del D
-      (K.cand del)) u.1) 0) ∈ _
+      (K.cand del)) u.val) 0) ∈ _
     rw [← hce, K.fac_fin]
     exact hc
   refine le_trans ?_ (le_trans h (by exact_mod_cast card_le_card hsub))
   -- arithmetic: `2^b ε³/6 - m ≥ 2^b ε³/12 = q₂ 2^b`
   rw [K.card_fin_b]
-  set W := ∑ c ∈ (univ.filter fun c : Fin K.X.I.m ↦ c.1 ∈ K.cand del), K.wt ph del D c
+  set W := ∑ c ∈ (univ.filter fun c : Fin K.X.I.m ↦ c.val ∈ K.cand del), K.wt ph del D c
   set A := ∑ c ∈ K.GoodL ph del D, K.wt ph del D c
   have hK : (12 : ℝ) * (K.X.P.N : ℝ) ^ 3 * K.X.I.m ≤ 2 ^ K.X.b := by
     exact_mod_cast K.twoPow_b_ge

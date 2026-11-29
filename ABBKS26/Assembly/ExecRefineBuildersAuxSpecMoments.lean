@@ -60,9 +60,9 @@ def run (F : FrameCode) (M : MomentCode) (a : Args) : SoS.Solver.RawPoly :=
 theorem run_polytime (F : FrameCode) (hF : FrameSpec F)
     (M : MomentCode) (hM : MomentSpec M) :
     ComputableInPolyTime (run F M) encArgs SoS.Solver.encRawPoly := by
-  exact .of_tidy (ComputableTidilyInPolyTime.listGetD_binary
+  exact ComputableInPolyTime.listGetD_binary
     (encL := encList SoS.Solver.encRawPoly) []
-    ((moment_polytime M hM).comp (input_polytime F hF)).tidy (const 4).tidy)
+    ((moment_polytime M hM).comp (input_polytime F hF)) (const 4)
 
 theorem points_agrees (F : FrameCode) (ps : ℕ → StepParams)
     (x : Fin n → Fin d → ℚ) (fuel h : ℕ) (P : Finset (Fin n)) (hh : h < k) :

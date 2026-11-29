@@ -31,8 +31,8 @@ theorem callArgs_polytime : ComputableInPolyTime callArgs encArgs
       (fun a : Args ↦ a.1.2.2.2.2.2.map (fun i ↦ a.1.2.2.2.1.getD i []))
       encArgs encPoints := by
     apply mapWithInput (encB := encVector) hn
-    exact .of_tidy (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector)
-      [] (hp.comp (fst _ _)).tidy (snd _ _).tidy)
+    exact ComputableInPolyTime.listGetD_binary (encL := encList encVector)
+      [] (hp.comp (fst _ _)) (snd _ _)
   have hd : ComputableInPolyTime (fun a : Args ↦ a.1.1) encArgs encUnary := by fun_prop
   exact (hd.prod (hs.prod ((rat_div' (field_polytime 0) (const 2)).prod
     ((rat_abs' (field_polytime 8)).prod (field_polytime 13))))).prod (by fun_prop)

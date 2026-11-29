@@ -184,8 +184,8 @@ theorem costQ_polytime {n : α → ℕ} {T : α → List (List ℚ)} {S : α →
     listGetDWithInput (hT.comp ((fst _ _).comp (fst _ _))) ((snd _ _).comp (fst _ _)) []
   have hidx : ComputableInPolyTime (fun p : (α × ℕ) × ℕ ↦ n p.1.1 + p.2)
       (encPair (encPair input encUnary) encNat) encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_add'
-      (hn.comp ((fst _ _).comp (fst _ _))).tidy (snd _ _).tidy)
+    (ComputableInPolyTime.binary_add'
+      (hn.comp ((fst _ _).comp (fst _ _))) (snd _ _))
   have hentry := listGetD_binary (encA := encRat) (0 : ℚ) hrow hidx
   have hlist : ComputableInPolyTime
       (fun p : α × ℕ ↦ (S p.1).map fun i ↦ (T p.1).getD p.2 [] |>.getD (n p.1 + i) 0)

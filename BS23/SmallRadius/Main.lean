@@ -62,7 +62,7 @@ theorem clustersWithin_mono {n k : ℕ} {ε ε' : ℝ} (h : ε ≤ ε') {ℓ : F
 theorem clustersWithin_replicate_zero {n : ℕ} (hn : 0 < n) (ℓ : Fin n → Fin 1) {ε : ℝ}
     (hε : 0 ≤ ε) : ClustersWithin ε ℓ (List.replicate n 0) := by
   have hout : ∀ j : Fin n, outCluster (List.replicate n 0) j = 0 := fun j => by
-    simp [outCluster, List.getD_eq_getElem?_getD, j.2]
+    simp [outCluster, List.getD_eq_getElem?_getD, j.isLt]
   refine ⟨List.length_replicate, fun j => by rw [hout]; omega, 1, ?_⟩
   have hfull : ((Finset.univ.filter fun j : Fin n => outCluster (List.replicate n 0) j =
       ((0 : Fin 1) : ℕ)) ∩ cluster ℓ ((1 : Equiv.Perm (Fin 1)) 0)) = Finset.univ := by

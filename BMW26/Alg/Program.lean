@@ -157,13 +157,13 @@ theorem length_expo2 (n u v : ℕ) : (expo2 n u v).length = n := by
 theorem prod_expo1 {n u : ℕ} (hu : u < n) :
     ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ (expo1 n u).getD i 0 = X ⟨u, hu⟩ := by
   rw [← prod_pow_ite hu]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [getD_expo1 i.2]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [getD_expo1 i.isLt]
 
 theorem prod_expo2 {n u v : ℕ} (hu : u < n) (hv : v < n) :
     ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ (expo2 n u v).getD i 0 =
       X ⟨u, hu⟩ * X ⟨v, hv⟩ := by
   rw [← prod_pow_ite hu, ← prod_pow_ite hv, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [getD_expo2 i.2, pow_add]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [getD_expo2 i.isLt, pow_add]
 
 /-! ### The edge list -/
 
@@ -251,8 +251,8 @@ theorem length_edgeList {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] 
     | _ a b =>
       rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at he
       rcases lt_or_gt_of_ne he.ne with h | h
-      · exact ⟨((a : ℕ), (b : ℕ)), List.mem_toFinset.2 ((hmem _ _).2 ⟨a.2, b.2, h, he⟩), rfl⟩
-      · exact ⟨((b : ℕ), (a : ℕ)), List.mem_toFinset.2 ((hmem _ _).2 ⟨b.2, a.2, h, he.symm⟩),
+      · exact ⟨((a : ℕ), (b : ℕ)), List.mem_toFinset.2 ((hmem _ _).2 ⟨a.isLt, b.isLt, h, he⟩), rfl⟩
+      · exact ⟨((b : ℕ), (a : ℕ)), List.mem_toFinset.2 ((hmem _ _).2 ⟨b.isLt, a.isLt, h, he.symm⟩),
           Sym2.eq_swap⟩
 
 theorem toPoly_boundC (n : ℕ) : (boundC n).toPoly n = C (n : ℝ) - ∑ v, X v ^ 2 := by
@@ -260,7 +260,7 @@ theorem toPoly_boundC (n : ℕ) : (boundC n).toPoly n = C (n : ℝ) - ∑ v, X v
     ← Finset.sum_neg_distrib]
   congr 1
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [prod_expo2 u.2 u.2]
+  rw [prod_expo2 u.isLt u.isLt]
   simp [sq]
 
 theorem toPoly_boolC {n u : ℕ} (hu : u < n) :
@@ -272,7 +272,7 @@ theorem toPoly_boolC {n u : ℕ} (hu : u < n) :
 theorem toPoly_balC (n : ℕ) : RawPoly.toPoly n (balC n) = ∑ v, X v := by
   rw [balC, toPoly_map, sum_range_map]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [prod_expo1 u.2]
+  rw [prod_expo1 u.isLt]
   simp
 
 theorem toPoly_cutTerm {n d u v : ℕ} (hu : u < n) (hv : v < n) :
@@ -298,10 +298,10 @@ theorem toPoly_cutC {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n)) :
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   have hc : (decide ((u : ℕ) < v) && (adjTable ⟨n, G⟩).getD (u * n + v) false) = true ↔
       u < v ∧ G.Adj u v := by
-    rw [Bool.and_eq_true, decide_eq_true_eq, getD_adjTable_iff G u.2 v.2, Fin.lt_def]
+    rw [Bool.and_eq_true, decide_eq_true_eq, getD_adjTable_iff G u.isLt v.isLt, Fin.lt_def]
   by_cases h : u < v ∧ G.Adj u v
   · simp only [hc.2 h, h, ↓reduceIte, and_self]
-    rw [toPoly_cutTerm u.2 v.2]
+    rw [toPoly_cutTerm u.isLt v.isLt]
   · have h' : ¬ (decide ((u : ℕ) < v) && (adjTable ⟨n, G⟩).getD (u * n + v) false) = true :=
       mt hc.1 h
     simp only [h', h, ↓reduceIte, Bool.false_eq_true, mul_zero, neg_zero]
@@ -350,7 +350,7 @@ theorem mem_eq_iff {n d : ℕ} (δ : ℚ) (E : List (ℕ × ℕ)) (f : MvPolynom
     · exact Or.inl ⟨⟨u, hu⟩, toPoly_boolC hu⟩
     · exact Or.inr (toPoly_balC n)
   · rintro (⟨v, rfl⟩ | rfl)
-    · exact ⟨_, mem_eqs.2 (Or.inl ⟨v, v.2, rfl⟩), toPoly_boolC v.2⟩
+    · exact ⟨_, mem_eqs.2 (Or.inl ⟨v, v.isLt, rfl⟩), toPoly_boolC v.isLt⟩
     · exact ⟨_, mem_eqs.2 (Or.inr rfl), toPoly_balC n⟩
 
 namespace Prog
@@ -364,7 +364,7 @@ theorem objective_aux (n : ℕ) {ℓ : ℕ} (E : PseudoExpectation (Fin n) ℓ) 
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [List.map_map, sum_range_map]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  simp only [Function.comp_apply, toPoly_cons, toPoly_nil, prod_expo2 u.2 v.2, Rat.cast_one,
+  simp only [Function.comp_apply, toPoly_cons, toPoly_nil, prod_expo2 u.isLt v.isLt, Rat.cast_one,
     map_one, one_mul, add_zero]
 
 end Prog
@@ -441,7 +441,7 @@ theorem entry_momentTable {n : ℕ} (P : RawPoly) (u v : Fin n) :
     simp [momentTable, List.getD_eq_getElem?_getD]
   have hs : Finsupp.single u 1 + Finsupp.single v 1 = Mono.toFinsupp n (expo2 n u v) := by
     ext i
-    rw [Finsupp.add_apply, Mono.toFinsupp_apply, getD_expo2 i.2]
+    rw [Finsupp.add_apply, Mono.toFinsupp_apply, getD_expo2 i.isLt]
     simp [Finsupp.single_apply, Fin.ext_iff, eq_comm]
   rw [hm, hs, Poly.coeff_toPoly P (length_expo2 n u v), Poly.coeff, coeffAt]
   congr 3

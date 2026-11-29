@@ -42,7 +42,7 @@ theorem pow_le_mul_exp {x y κ : ℝ} (hx : 0 ≤ x) (hy1 : y ≤ 1) (hκ : 0 �
     linarith only [hxy, h3, h4]
   calc x ^ E ≤ (y * Real.exp (-κ)) ^ E := pow_le_pow_left₀ hx h1 E
     _ = y ^ E * Real.exp (-(κ * E)) := by
-      rw [mul_pow, ← Real.exp_nat_mul]
+      rw [mul_pow, ← Real.exp_natCast_mul]
       congr 2
       ring
 
@@ -75,7 +75,7 @@ theorem stopB_two_pow_mul_exp_le {n : ℕ} (hn : 0 < n) {κ : ℝ} (hκ : 3 * (n
     have h := Real.add_one_le_exp 1
     calc (2 : ℝ) ^ (n + 1) ≤ Real.exp 1 ^ (n + 1) :=
           pow_le_pow_left₀ (by norm_num) (by linarith only [h]) _
-      _ = Real.exp (n + 1) := by rw [← Real.exp_nat_mul, mul_one]; push_cast; ring_nf
+      _ = Real.exp (n + 1) := by rw [← Real.exp_natCast_mul, mul_one]; push_cast; ring_nf
   calc (2 : ℝ) ^ (n + 1) * Real.exp (-κ) ≤ Real.exp (n + 1) * Real.exp (-κ) :=
         mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le
     _ = Real.exp (n + 1 - κ) := by rw [← Real.exp_add]; ring_nf

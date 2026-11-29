@@ -80,10 +80,10 @@ theorem maxDegree_pointGraph (d : ℕ) : MaxDegreeAtMost pointGraph d := by
 /-! ### Vertices as pairs -/
 
 theorem vtx_injective {R nV : ℕ} :
-    Function.Injective fun p : Fin nV × Cube (Fin R) ↦ vtx p.1.1 p.2 := by
+    Function.Injective fun p : Fin nV × Cube (Fin R) ↦ vtx p.1.val p.2 := by
   intro p p' h
-  have h1 := (vtx_eq_iff (x := p.2) (v := p.1.1)).1 rfl
-  have h2 := (vtx_eq_iff (x := p'.2) (v := p'.1.1)).1 rfl
+  have h1 := (vtx_eq_iff (x := p.2) (v := p.1.val)).1 rfl
+  have h2 := (vtx_eq_iff (x := p'.2) (v := p'.1.val)).1 rfl
   simp only at h
   rw [h] at h1
   exact Prod.ext (Fin.ext (h1.1.trans h2.1.symm))
@@ -92,19 +92,19 @@ theorem vtx_injective {R nV : ℕ} :
 /-- The vertex `(v, x)` of the graph on `n = |V| 2^R` vertices. -/
 noncomputable def vtxEquiv (R nV : ℕ) {n : ℕ} (hn : n = nV * 2 ^ R) :
     Fin nV × Cube (Fin R) ≃ Fin n :=
-  Equiv.ofBijective (fun p ↦ ⟨vtx p.1.1 p.2, hn ▸ vtx_lt p.1.2 p.2⟩) (by
+  Equiv.ofBijective (fun p ↦ ⟨vtx p.1.val p.2, hn ▸ vtx_lt p.1.isLt p.2⟩) (by
     rw [Fintype.bijective_iff_injective_and_card]
     refine ⟨fun p p' h ↦ vtx_injective (Fin.ext_iff.1 h), ?_⟩
     simp [hn])
 
 theorem vtxEquiv_apply {R nV n : ℕ} (hn : n = nV * 2 ^ R) (v : Fin nV) (x : Cube (Fin R)) :
-    (vtxEquiv R nV hn (v, x)).1 = vtx v.1 x := rfl
+    (vtxEquiv R nV hn (v, x)).val = vtx v.val x := rfl
 
 /-- Every family of tables comes from a cut of the graph. -/
 theorem exists_cut_of_tables (R nV : ℕ) {n : ℕ} (hn : n = nV * 2 ^ R)
     (F : ℕ → Cube (Fin R) → Bool) :
     ∃ f : Fin n → Bool, ∀ v < nV, ∀ x, liftCut f (vtx v x) = F v x := by
-  refine ⟨fun a ↦ F ((vtxEquiv R nV hn).symm a).1.1 ((vtxEquiv R nV hn).symm a).2,
+  refine ⟨fun a ↦ F ((vtxEquiv R nV hn).symm a).1.val ((vtxEquiv R nV hn).symm a).2,
     fun v hv x ↦ ?_⟩
   have hlt : vtx v x < n := hn ▸ vtx_lt hv x (R := R)
   simp only [liftCut, hlt, dite_true]
@@ -117,7 +117,7 @@ open Classical in
 /-- The cuts of the graph whose tables are all LTFs. -/
 noncomputable def ltfCuts (R nV : ℕ) {n : ℕ} (hn : n = nV * 2 ^ R) : Finset (Fin n → Bool) :=
   (Finset.univ : Finset (Fin nV → {L : Cube (Fin R) → Bool // IsLTF L})).image
-    fun Ls a ↦ (Ls ((vtxEquiv R nV hn).symm a).1).1 ((vtxEquiv R nV hn).symm a).2
+    fun Ls a ↦ (Ls ((vtxEquiv R nV hn).symm a).1).val ((vtxEquiv R nV hn).symm a).2
 
 theorem card_ltfCuts_le (R nV : ℕ) {n : ℕ} (hn : n = nV * 2 ^ R) :
     (ltfCuts R nV hn).card ≤ ((2 ^ R + 1) ^ (R + 1)) ^ nV := by
@@ -155,27 +155,27 @@ theorem exists_ltfCut_near (R nV : ℕ) {n : ℕ} (hn : n = nV * 2 ^ R) (f : Fin
       2 ^ R * ∑ v ∈ range nV, ltfDist (fun x ↦ bitVal (liftCut f (vtx (R := R) v x))) := by
   classical
   have hL : ∀ v : Fin nV, ∃ L : {L : Cube (Fin R) → Bool // IsLTF L},
-      𝔼 x, |bitVal (liftCut f (vtx v.1 x)) - bitVal (L.1 x)| =
-        ltfDist (fun x ↦ bitVal (liftCut f (vtx (R := R) v.1 x))) := fun v ↦ by
-    obtain ⟨L, hL, h⟩ := exists_ltfDist_eq (fun x ↦ bitVal (liftCut f (vtx (R := R) v.1 x)))
+      𝔼 x, |bitVal (liftCut f (vtx v.val x)) - bitVal (L.val x)| =
+        ltfDist (fun x ↦ bitVal (liftCut f (vtx (R := R) v.val x))) := fun v ↦ by
+    obtain ⟨L, hL, h⟩ := exists_ltfDist_eq (fun x ↦ bitVal (liftCut f (vtx (R := R) v.val x)))
     exact ⟨⟨L, hL⟩, h⟩
   choose Ls hLs using hL
-  refine ⟨fun a ↦ (Ls ((vtxEquiv R nV hn).symm a).1).1 ((vtxEquiv R nV hn).symm a).2,
+  refine ⟨fun a ↦ (Ls ((vtxEquiv R nV hn).symm a).1).val ((vtxEquiv R nV hn).symm a).2,
     mem_image.2 ⟨Ls, mem_univ _, rfl⟩, ?_⟩
   have hf : ∀ (v : Fin nV) (x : Cube (Fin R)), f (vtxEquiv R nV hn (v, x)) =
-      liftCut f (vtx v.1 x) := fun v x ↦ by
-    have hlt : vtx v.1 x < n := hn ▸ vtx_lt v.2 x
+      liftCut f (vtx v.val x) := fun v x ↦ by
+    have hlt : vtx v.val x < n := hn ▸ vtx_lt v.isLt x
     simp only [liftCut, hlt, dite_true]
     rfl
   have hcount : (univ.filter fun a ↦ f a ≠
-      (Ls ((vtxEquiv R nV hn).symm a).1).1 ((vtxEquiv R nV hn).symm a).2).card =
-      ∑ v : Fin nV, (univ.filter fun x ↦ liftCut f (vtx v.1 x) ≠ (Ls v).1 x).card := by
+      (Ls ((vtxEquiv R nV hn).symm a).1).val ((vtxEquiv R nV hn).symm a).2).card =
+      ∑ v : Fin nV, (univ.filter fun x ↦ liftCut f (vtx v.val x) ≠ (Ls v).val x).card := by
     rw [← Finset.card_map (vtxEquiv R nV hn).symm.toEmbedding]
     have : ((univ.filter fun a ↦ f a ≠
-        (Ls ((vtxEquiv R nV hn).symm a).1).1 ((vtxEquiv R nV hn).symm a).2).map
+        (Ls ((vtxEquiv R nV hn).symm a).1).val ((vtxEquiv R nV hn).symm a).2).map
           (vtxEquiv R nV hn).symm.toEmbedding) =
         univ.filter fun p : Fin nV × Cube (Fin R) ↦
-          liftCut f (vtx p.1.1 p.2) ≠ (Ls p.1).1 p.2 := by
+          liftCut f (vtx p.1.val p.2) ≠ (Ls p.1).val p.2 := by
       ext p
       simp only [mem_map, mem_filter, mem_univ, true_and, Equiv.toEmbedding_apply]
       constructor
@@ -188,7 +188,7 @@ theorem exists_ltfCut_near (R nV : ℕ) {n : ℕ} (hn : n = nV * 2 ^ R) (f : Fin
         refine ⟨vtxEquiv R nV hn p, ?_, Equiv.symm_apply_apply _ _⟩
         rw [Equiv.symm_apply_apply, ← Prod.mk.eta (p := p), hf]
         exact hp
-    rw [this, card_filter_prod (fun v x ↦ liftCut f (vtx v.1 x) ≠ (Ls v).1 x)]
+    rw [this, card_filter_prod (fun v x ↦ liftCut f (vtx v.val x) ≠ (Ls v).val x)]
   rw [hcount]
   push_cast
   rw [← Fin.sum_univ_eq_sum_range (fun v ↦ ltfDist (fun x ↦ bitVal (liftCut f (vtx (R := R) v x)))),

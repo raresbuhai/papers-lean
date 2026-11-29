@@ -34,24 +34,24 @@ variable {α : Type} {input : α ↪ List Bool}
 /-- A unary natural, in binary. -/
 theorem toBin' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 theorem listGetDWithInput' {l : α → List ℕ} {i d : α → ℕ}
     (hl : ComputableInPolyTime l input (encList encUnary))
     (hi : ComputableInPolyTime i input encUnary) (hd : ComputableInPolyTime d input encUnary) :
     ComputableInPolyTime (fun a ↦ (l a).getD (i a) (d a)) input encUnary := by
-  have hv : ComputableTidilyInPolyTime (fun a ↦ (l a)[i a]?) input (encOption encUnary) :=
-    ComputableTidilyInPolyTime.getElem? hl.tidy hi.tidy
-  have hb : ComputableTidilyInPolyTime (fun p : α × ℕ ↦ p.2) (encPair input encUnary) encUnary :=
-    (snd input encUnary).tidy
-  have key := ComputableTidilyInPolyTime.optionElimWithInput (value := fun a ↦ (l a)[i a]?)
-    (fallback := d) (body := fun _ x ↦ x) hv hd.tidy hb
+  have hv : ComputableInPolyTime (fun a ↦ (l a)[i a]?) input (encOption encUnary) :=
+    ComputableInPolyTime.getElem? hl hi
+  have hb : ComputableInPolyTime (fun p : α × ℕ ↦ p.2) (encPair input encUnary) encUnary :=
+    (snd input encUnary)
+  have key := ComputableInPolyTime.optionElimWithInput (value := fun a ↦ (l a)[i a]?)
+    (fallback := d) (body := fun _ x ↦ x) hv hd hb
   have heq : (fun a ↦ (l a).getD (i a) (d a)) = fun a ↦ ((l a)[i a]?).elim (d a) fun x ↦ x := by
     funext a
     rw [List.getD_eq_getElem?_getD]
     cases (l a)[i a]? <;> rfl
   rw [heq]
-  exact .of_tidy key
+  exact key
 
 /-! ### Rounding, with `m` and `K₀` read from the input -/
 

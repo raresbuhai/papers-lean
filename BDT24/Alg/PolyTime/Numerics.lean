@@ -28,7 +28,7 @@ variable {α : Type} {input : α ↪ List Bool}
 /-- A unary natural, in binary. -/
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 /-- A power of a rational with a unary exponent. -/
 theorem rat_pow' {f : α → ℚ} {k : α → ℕ} (hf : ComputableInPolyTime f input encRat)

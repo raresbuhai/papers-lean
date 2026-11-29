@@ -51,7 +51,7 @@ theorem expectation_gap {s : Finset ℝ} {a b L : ℝ}
     push_cast at hspread
     linarith
   obtain ⟨i, hi⟩ := hgap
-  refine ⟨f i.castSucc, (e i.castSucc).2, f i.succ, (e i.succ).2, by linarith, ?_⟩
+  refine ⟨f i.castSucc, (e i.castSucc).property, f i.succ, (e i.succ).property, by linarith, ?_⟩
   intro x hx
   let j := e.symm ⟨x, hx⟩
   have hej : f j = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)

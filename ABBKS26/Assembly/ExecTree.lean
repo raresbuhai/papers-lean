@@ -121,13 +121,13 @@ private theorem treeStep_polytime (B : RefineCode) (hB : RefineSpecL B)
           refineL B mode ((dim p.1.1.points, p.1.1.k, S.run mode p.1,
             p.1.1.points, C), p.1.2) else []) E (encList encCandidate) :=
     flatMapWithInput (snd _ _) (ite_decide hg hrun (const []))
-  have ht := ComputableInPolyTime.of_tidy
-    (ComputableTidilyInPolyTime.listTakeWithInput hm.tidy hf.tidy)
+  have ht :=
+    (ComputableInPolyTime.listTakeWithInput hm hf)
   unfold treeStep cap
   apply ite_decide ?_ ht (const [])
-  exact .of_tidy (ComputableTidilyInPolyTime.unary_le'
-    ((ComputableTidilyInPolyTime.encoding_length (encList encCandidate)).comp ht.tidy)
-    hf.tidy)
+  exact ComputableInPolyTime.unary_le'
+    ((ComputableInPolyTime.encoding_length (encList encCandidate)).comp ht)
+    hf
 
 theorem tree_polytime (B : RefineCode) (hB : RefineSpecL B)
     (S : ScheduleCode) (hS : ScheduleSpec S) (mode : Mode) :
@@ -154,10 +154,10 @@ theorem tree_polytime (B : RefineCode) (hB : RefineSpecL B)
       (fun q : Input × ℕ ↦ [([List.range q.1.points.length], [])])
       encPadded (encList encCandidate) :=
     cons' ((cons' hindices (const [])).prod (const [])) (const [])
-  have hit := ComputableTidilyInPolyTime.iterateWith_of_bounded_growth
+  have hit := ComputableInPolyTime.iterateWith_of_bounded_growth
     (step := fun q Cs ↦ treeStep B mode q (S.run mode q) Cs)
-    ComputableTidilyInPolyTime.id' hc.tidy hroot.tidy
-    (treeStep_polytime B hB S hS mode).tidy hf.tidy.polyBounded
+    ComputableInPolyTime.id' hc hroot
+    (treeStep_polytime B hB S hS mode) hf.polyBounded
     (fun q Cs ↦ by
       have hs : (encList encCandidate
           (treeStep B mode q (S.run mode q) Cs)).length ≤ q.2 := by
@@ -167,10 +167,10 @@ theorem tree_polytime (B : RefineCode) (hB : RefineSpecL B)
         · exact Nat.zero_le _
       exact hs.trans (Nat.le_add_left _ _))
   unfold treeL
-  apply filterWithInput (ComputableInPolyTime.of_tidy hit)
-  exact .of_tidy (ComputableTidilyInPolyTime.decide_eq'
-    (unary_to_binary.comp ((length_list encIndices).comp (snd _ _).fst')).tidy
-    (hk.comp (fst _ _)).tidy)
+  apply filterWithInput (hit)
+  exact ComputableInPolyTime.decide_eq'
+    (unary_to_binary.comp ((length_list encIndices).comp (snd _ _).fst'))
+    (hk.comp (fst _ _))
 
 private theorem verify_agrees {n d : ℕ} (p : StepParams)
     (x : Fin n → Fin d → ℚ) (e : Edge n d) :
@@ -264,9 +264,9 @@ private theorem verify_polytime {α : Type} {enc : α ↪ List Bool} {n d : α �
     ComputableInPolyTime (fun a ↦ verifyL (n a) (d a) (p a) (pts a) (e a))
       enc encBool := by
   have hv : ComputableInPolyTime (fun q : α × ℕ ↦ (pts q.1).getD q.2 [])
-      (encPair enc encNat) encVector := .of_tidy
-    (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector) []
-      (hpts.comp (fst _ _)).tidy (snd _ _).tidy)
+      (encPair enc encNat) encVector :=
+    (ComputableInPolyTime.listGetD_binary (encL := encList encVector) []
+      (hpts.comp (fst _ _)) (snd _ _))
   have hvalue := RefineSynth.eval_polytime (hd.comp (fst _ _))
     (he.snd'.snd'.fst'.comp (fst _ _)) hv
   have hvalues : ComputableInPolyTime
@@ -305,9 +305,9 @@ theorem select_polytime : ComputableInPolyTime
       R encEdge := snd _ _
   have hp : ComputableInPolyTime
       (fun p : (Q × LearnedL) × EdgeL ↦ p.1.1.1.2.2.1.getD p.2.1 [])
-      R encVector := ComputableInPolyTime.of_tidy
-    (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector) []
-      hps.tidy he.fst'.tidy)
+      R encVector :=
+    (ComputableInPolyTime.listGetD_binary (encL := encList encVector) []
+      hps he.fst')
   unfold selectL
   apply findWithInput (show ComputableInPolyTime (fun q : Q ↦ q.2)
     E (encList encLearned) from snd _ _)

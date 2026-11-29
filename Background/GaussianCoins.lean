@@ -175,7 +175,7 @@ theorem sum_coinCells_eq_integral (n B : ℕ) (F : (Fin n → ℕ) → ℝ) :
     congr 1
     rw [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
     simp only [← measureReal_def]
-    rw [Finset.prod_congr rfl fun k _ ↦ measureReal_cellOf B (j k).2, Finset.prod_const,
+    rw [Finset.prod_congr rfl fun k _ ↦ measureReal_cellOf B (j k).isLt, Finset.prod_const,
       Finset.card_univ, Fintype.card_fin]
   rw [hL, hR, ← Finset.sum_mul, pow_mul]
   rw [div_pow, one_pow, div_eq_mul_one_div, one_div, ← pow_mul, ← pow_mul, mul_comm B n]

@@ -94,15 +94,15 @@ theorem degree' {f : α → Instance} {g : α → ℕ} (hf : ComputableInPolyTim
 /-- The largest of a computed list of unary numbers. -/
 theorem foldl_max_unary {f : α → List ℕ} (hf : ComputableInPolyTime f input (encList encUnary)) :
     ComputableInPolyTime (fun a ↦ (f a).foldl max 0) input encUnary := by
-  have hstep : ComputableTidilyInPolyTime (fun p : (Bool × ℕ) × ℕ ↦ max p.1.2 p.2)
+  have hstep : ComputableInPolyTime (fun p : (Bool × ℕ) × ℕ ↦ max p.1.2 p.2)
       (encPair (encPair encBool encUnary) encUnary) encUnary :=
-    ComputableTidilyInPolyTime.unary_max.comp
-      ((ComputableTidilyInPolyTime.fst _ _).snd'.prod (ComputableTidilyInPolyTime.snd _ _))
-  refine .of_tidy (ComputableTidilyInPolyTime.foldlWith_of_bounded_growth
+    ComputableInPolyTime.unary_max.comp
+      ((ComputableInPolyTime.fst _ _).snd'.prod (ComputableInPolyTime.snd _ _))
+  refine ComputableInPolyTime.foldlWith_of_bounded_growth
     (par := fun _ ↦ false) (step := fun _ s v ↦ max s v) (encA := encUnary)
-    (encL := encList encUnary) (ComputableTidilyInPolyTime.const false) hf.tidy
-    (ComputableTidilyInPolyTime.const 0) hstep
-    (growth := fun a ↦ (encList encUnary (f a)).length) hf.tidy.polyBounded_length ?_)
+    (encL := encList encUnary) (ComputableInPolyTime.const false) hf
+    (ComputableInPolyTime.const 0) hstep
+    (growth := fun a ↦ (encList encUnary (f a)).length) hf.polyBounded_length ?_
   intro a s v hv
   have h := SizedListEncoding.length_elem_le (encA := encUnary) (encL := encList encUnary)
     (f a) v hv
@@ -255,8 +255,8 @@ theorem pairExp_polytime : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ S
     decide_eq_unary_binary' (by fun_prop) (by fun_prop)
   exact mapWithInput (f := fun (x : ℕ × ℕ × ℕ) (l : ℕ) ↦
       (if l = x.2.1 then 1 else 0) + (if l = x.2.2 then 1 else 0)) (by fun_prop)
-    (.of_tidy (ComputableTidilyInPolyTime.binary_add' (ite_decide h1 (const 1) (const 0)).tidy
-      (ite_decide h2 (const 1) (const 0)).tidy))
+    (ComputableInPolyTime.binary_add' (ite_decide h1 (const 1) (const 0))
+      (ite_decide h2 (const 1) (const 0)))
 
 @[fun_prop]
 theorem pairExp' {f g h : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
@@ -415,8 +415,8 @@ theorem outOf' (Q₀ : ℕ) {f : α → Instance} {g : α → ℕ} (hf : Computa
   have hn : ComputableInPolyTime (fun a ↦ (f a).1) input encUnary := by fun_prop
   have hc := core' (solverInput' Q₀ hf) hg
   exact ite_decide (decide_eq' (unary_to_binary.comp hn) (const 0)) (const _)
-    (.of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput hc.tidy
-      (ComputableTidilyInPolyTime.const [])))
+    (ComputableInPolyTime.optionGetDWithInput hc
+      (ComputableInPolyTime.const []))
 
 @[fun_prop]
 theorem momentsOf' {f : α → ℕ} {o : α → RawPoly} {g h : α → ℕ}
@@ -440,14 +440,14 @@ theorem foldl_max_eq_foldr_rat (l : List ℚ) (a : ℚ) : l.foldl max a = l.fold
 /-- The largest of a computed list of rationals and `0`. -/
 theorem foldl_max_rat {f : α → List ℚ} (hf : ComputableInPolyTime f input (encList encRat)) :
     ComputableInPolyTime (fun a ↦ (f a).foldl max 0) input encRat := by
-  have hstep : ComputableTidilyInPolyTime (fun p : (Bool × ℚ) × ℚ ↦ max p.1.2 p.2)
+  have hstep : ComputableInPolyTime (fun p : (Bool × ℚ) × ℚ ↦ max p.1.2 p.2)
       (encPair (encPair encBool encRat) encRat) encRat :=
-    (rat_max' (by fun_prop) (by fun_prop)).tidy
-  refine .of_tidy (ComputableTidilyInPolyTime.foldlWith_of_bounded_growth
+    (rat_max' (by fun_prop) (by fun_prop))
+  refine ComputableInPolyTime.foldlWith_of_bounded_growth
     (par := fun _ ↦ false) (step := fun _ s v ↦ max s v) (encA := encRat)
-    (encL := encList encRat) (ComputableTidilyInPolyTime.const false) hf.tidy
-    (ComputableTidilyInPolyTime.const 0) hstep
-    (growth := fun a ↦ (encList encRat (f a)).length) hf.tidy.polyBounded_length ?_)
+    (encL := encList encRat) (ComputableInPolyTime.const false) hf
+    (ComputableInPolyTime.const 0) hstep
+    (growth := fun a ↦ (encList encRat (f a)).length) hf.polyBounded_length ?_
   intro a s v hv
   have h := SizedListEncoding.length_elem_le (encA := encRat) (encL := encList encRat) (f a) v hv
   rcases le_total s v with hsv | hsv
@@ -491,8 +491,8 @@ theorem inWin' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {c : α �
     ComputableInPolyTime (fun a ↦ O.inWin Q₀ (f a) (o a) (c a)) input encBool := by
   unfold O.inWin
   have h := rhoQ' Q₀ hf ho hc
-  exact .of_tidy (ComputableTidilyInPolyTime.decide_and (rat_lt' (const _) h).tidy
-    (rat_lt' h (const _)).tidy)
+  exact ComputableInPolyTime.decide_and (rat_lt' (const _) h)
+    (rat_lt' h (const _))
 
 @[fun_prop]
 theorem winList' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly}
@@ -785,7 +785,7 @@ theorem cellOfCoins' {B k : α → ℕ} {r : α → List Bool}
       (encPair input encUnary) encUnary := by fun_prop
   have hbit := bitsGetDWithInput (list := fun p : α × ℕ ↦ r p.1) (hr.comp (fst _ _)) hidx false
   have hpow : ComputableInPolyTime (fun p : α × ℕ ↦ 2 ^ p.2) (encPair input encUnary) encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_two_pow.comp (snd _ _).tidy)
+    (ComputableInPolyTime.binary_two_pow.comp (snd _ _))
   have hl : ComputableInPolyTime (fun a ↦ (List.range (B a)).map fun i ↦
       if (r a).getD (k a * B a + i) false then 2 ^ i else 0) input (encList encNat) :=
     mapWithInput (f := fun a (i : ℕ) ↦ if (r a).getD (k a * B a + i) false then 2 ^ i else 0)
@@ -928,8 +928,8 @@ theorem hHat' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {xi : α �
       O.aQ Q₀ (f a) (o a) (i a) (e a).1) input encRat :=
     rat_mul' hb (aQ' Q₀ hf ho (toBinary' hi) (by fun_prop))
   have hj : ComputableInPolyTime (fun a ↦ (xi a).getD (e a).1 0) input encRat :=
-    .of_tidy (ComputableTidilyInPolyTime.listGetD_binary 0 hxi.tidy (by fun_prop :
-      ComputableInPolyTime (fun a ↦ (e a).1) input encNat).tidy)
+    (ComputableInPolyTime.listGetD_binary 0 hxi (by fun_prop :
+      ComputableInPolyTime (fun a ↦ (e a).1) input encNat))
   have hii : ComputableInPolyTime (fun a ↦ (xi a).getD (i a) 0) input encRat :=
     listGetDWithInput hxi hi 0
   exact rat_div' (rat_sub' (rat_mul' hb hj) (rat_mul' hρ hii))
@@ -1004,6 +1004,6 @@ theorem run_polytime (Q₀ : ℕ) : ComputableInPolyTime (run Q₀) encRunIn enc
     by fun_prop
   have ho := outOf' Q₀ hI hL
   have h := algC' Q₀ hI ho hr
-  exact .of_tidy (ComputableTidilyInPolyTime.listToBits.comp h.tidy)
+  exact ComputableInPolyTime.listToBits.comp h
 
 end BGHKLMM26.Alg

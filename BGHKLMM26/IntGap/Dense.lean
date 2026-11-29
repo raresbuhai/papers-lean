@@ -119,12 +119,12 @@ theorem avgExact_affine {P : Prm} {G : UGInstance} (_hq : P.q ≤ 2 ^ P.b) (hcs 
 theorem mean_dec_ge {P : Prm} {G : UGInstance} (hq : P.q ≤ 2 ^ P.b) (hG : GoodI P.R G)
     (hok : P.ok G = true) {φ : ℕ × ℕ → ℝ} {B : ℝ} (hB : ∀ e, |φ e| ≤ B) :
     avgExact (P := P) (G := G) φ - B / 2 ^ P.Δ ≤
-      mean (fun ω ↦ φ ((dec hG hok ω).1.1, (dec hG hok ω).2.1)) := by
+      mean (fun ω ↦ φ ((dec hG hok ω).1.val, (dec hG hok ω).2.val)) := by
   have hcs : G.2.2.2 ≠ [] := List.length_pos_iff.1 (ok_iff.1 hok).2.1
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB (0, 0))
   have h1 := (abs_le.1 (abs_avgDec_sub_le hq hcs hB)).1
   have h2 := mul_le_mul_of_nonneg_left ((tv_le hG hok).trans (tv_le_two_pow hG hok)) hB0
-  have hmean : mean (fun ω ↦ φ ((dec hG hok ω).1.1, (dec hG hok ω).2.1)) =
+  have hmean : mean (fun ω ↦ φ ((dec hG hok ω).1.val, (dec hG hok ω).2.val)) =
       (∑ ω : Fin (P.blockLen G) → Bool, φ (decE P G ω)) / 2 ^ P.blockLen G := by
     rw [mean, card_block]
     rfl
@@ -183,7 +183,7 @@ theorem dense_corrAverage_lcK {V L I : Type} [Fintype V] [Fintype L] [AddCommGro
 /-- An entry of a table of length `N` with entries below `N`. -/
 theorem dense_getD_lt {N : ℕ} {π : List ℕ} (hlen : π.length = N) (hlt : ∀ a ∈ π, a < N)
     (j : Fin N) : π.getD j 0 < N := by
-  have hj : (j : ℕ) < π.length := hlen ▸ j.2
+  have hj : (j : ℕ) < π.length := hlen ▸ j.isLt
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some]
   exact hlt _ (List.getElem_mem hj)
 
@@ -202,7 +202,7 @@ theorem dense_exists_getD_eq {N : ℕ} {π : List ℕ} (hlen : π.length = N) (h
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some, hja]
 
 theorem dense_labOf_labIdx (s : Lab k) : labOf k (labIdx k s) = s := by
-  rw [labOf, dite_eq_left (labIdx k s).2]
+  rw [labOf, dite_eq_left (labIdx k s).isLt]
   simp
 
 /-- **Bernoulli's inequality** for `u ≥ max(0, 1 - a)`: `uⁿ ≥ 1 - n a` for `n ≥ 1`. -/
@@ -292,8 +292,8 @@ theorem dense_pairAvg_Knum_le {z T Δ : ℕ} {P : Prm} (hz : 2 * z < 2 ^ k) (hΔ
   have hmatch : p ((labIdx k).symm j₂) := by
     change c₁.2.getD (labIdx k s) 0 = c₂.2.getD (labIdx k ((labIdx k).symm j₂)) 0
     rw [hl₀, hj₂]
-  have hclose := kv_close (by omega) hc₁ hc₂ h12 (labIdx k s).2
-    (labIdx k ((labIdx k).symm j₂)).2 hmatch
+  have hclose := kv_close (by omega) hc₁ hc₂ h12 (labIdx k s).isLt
+    (labIdx k ((labIdx k).symm j₂)).isLt hmatch
   rw [dense_labOf_labIdx, dense_labOf_labIdx] at hclose
   have hW0 : ∀ l, 0 ≤ W l := fun l ↦ pow_nonneg ((kvTup k).nonneg _ _ _ _) _
   have hsum : W ((labIdx k).symm j₂) ≤ ∑ l, (if p l then (1 : ℝ) else 0) * W l := by

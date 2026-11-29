@@ -153,8 +153,8 @@ theorem covBound_polytime : ComputableInPolyTime covBound encArgs Encoding.encRa
   have hd : ComputableInPolyTime (fun a : Args ↦ a.1.1) encArgs encUnary := by fun_prop
   have hx : ComputableInPolyTime (fun a : Args ↦ a.1.2.2.2.1)
       encArgs encPoints := by fun_prop
-  have hlen := ComputableInPolyTime.of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length encPoints).comp hx.tidy)
+  have hlen :=
+    ((ComputableInPolyTime.encoding_length encPoints).comp hx)
   have hpow := rat_two_pow' hlen
   exact rat_div' (rat_mul' (rat_mul' (const 16)
     (rat_natCast' (unary_to_binary.comp hd))) (rat_mul' hpow hpow))
@@ -163,10 +163,10 @@ theorem covBound_polytime : ComputableInPolyTime covBound encArgs Encoding.encRa
         simp only [covBound, pow_two, Function.comp_apply])
 
 theorem exponent_polytime : ComputableInPolyTime exponent encArgs encUnary := by
-  have hc := ComputableInPolyTime.of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length Encoding.encRat).comp covBound_polytime.tidy)
-  have hR := ComputableInPolyTime.of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length Encoding.encRat).comp (field_polytime 8).tidy)
+  have hc :=
+    ((ComputableInPolyTime.encoding_length Encoding.encRat).comp covBound_polytime)
+  have hR :=
+    ((ComputableInPolyTime.encoding_length Encoding.encRat).comp (field_polytime 8))
   exact unary_add' (unary_add' (unary_add' hc hR) (by fun_prop)) (const 1)
 
 end ABBKS26.Assembly.Exec.RefineSynth.FrobBounds

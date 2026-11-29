@@ -253,7 +253,7 @@ theorem ofFn_mem_tuples {L n T : ℕ} (h : n ^ T ≤ L) (Q : Fin T → Fin n) :
   rw [tuples_eq h, mem_iterate_tupleStepFull]
   refine ⟨by simp, fun x hx ↦ ?_⟩
   obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
-  exact (Q j).2
+  exact (Q j).isLt
 
 /-! ### The rounding -/
 
@@ -273,7 +273,7 @@ theorem toFinsupp_countVec_cons {n : ℕ} {i : ℕ} (hi : i < n) (q : List ℕ) 
       Finsupp.single ⟨i, hi⟩ 1 + Mono.toFinsupp n (countVec n q) := by
   ext j
   simp only [Mono.toFinsupp_apply, countVec, Finsupp.add_apply, Finsupp.single_apply,
-    List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range j.2, Option.map_some,
+    List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range j.isLt, Option.map_some,
     Option.getD_some, List.count_cons]
   by_cases h : (⟨i, hi⟩ : Fin n) = j
   · subst h
@@ -325,7 +325,7 @@ theorem forall_lt_ofFn {n T : ℕ} (Q : Fin T → Fin n) :
     ∀ i ∈ List.ofFn (fun j ↦ (Q j : ℕ)), i < n := by
   intro i hi
   obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hi
-  exact (Q j).2
+  exact (Q j).isLt
 
 /-- `Ẽ[∏_{i ∈ q} xᵢ]` is read from the moments. -/
 theorem apply_prod_eq {n ℓ : ℕ} {E : PseudoExpectation (Fin n) ℓ} {out : RawPoly}
@@ -343,13 +343,14 @@ theorem roundSet_eq {n ℓ T : ℕ} {E : PseudoExpectation (Fin n) ℓ} {out : R
   have hq := forall_lt_ofFn Q
   have h1 := apply_prod_eq hM hq (by simp; omega)
   have h2 := apply_prod_eq hM (q := (i : ℕ) :: List.ofFn fun j ↦ (Q j : ℕ))
-    (fun j hj ↦ by rcases List.mem_cons.1 hj with rfl | hj; exacts [i.2, hq j hj]) (by simp; omega)
+    (fun j hj ↦ by rcases List.mem_cons.1 hj with rfl | hj; exacts [i.isLt, hq j hj])
+    (by simp; omega)
   rw [List.map_cons, List.prod_cons, mul_comm] at h2
   have hxi : xN n i = X i := by simp [xN]
   rw [← wQ_eq_prod] at h1 h2
   rw [hxi] at h2
   simp only [vertexSet, roundSet, mem_filter, mem_univ, true_and, List.mem_filter, List.mem_range,
-    i.2, decide_eq_true_eq, h1, h2]
+    i.isLt, decide_eq_true_eq, h1, h2]
   exact_mod_cast Iff.rfl
 
 theorem good_roundSet (n : ℕ) (out : RawPoly) (q : List ℕ) :
@@ -380,7 +381,7 @@ theorem map_vertexSet {n : ℕ} (S : List ℕ) :
     List.mem_toFinset]
   constructor
   · rintro ⟨j, hj, rfl⟩
-    exact ⟨hj, j.2⟩
+    exact ⟨hj, j.isLt⟩
   · rintro ⟨hi, hin⟩
     exact ⟨⟨i, hin⟩, hi, rfl⟩
 
@@ -609,7 +610,7 @@ theorem alg_spec {n k t : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (h
     rw [← hQ]
     rcases Nat.eq_zero_or_pos n with hn | hn
     · ext i
-      exact absurd i.2 (by omega)
+      exact absurd i.isLt (by omega)
     · exact roundSet_eq (hM hn) (by change 4 * t + 1 ≤ 8 * t + 6; omega) Q
   · have := Cleanup.length_cleanup_le (G := G) (C := C.map (vertexSet n)) hk hΔk h2
     rwa [← hmap, List.length_map] at this

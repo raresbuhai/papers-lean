@@ -376,7 +376,7 @@ theorem roundsP_le_and_cover (G : Graph) {d : ℝ} (hd : 0 < d) (hk : 0 < k) {K 
     refine ⟨c, hc, ?_⟩
     have : (Net.ratVec G.1 c - w) ⬝ᵥ (Net.ratVec G.1 c - w) = 0 := by
       simp only [dotProduct]
-      exact Finset.sum_eq_zero fun i _ ↦ absurd i.2 (by omega)
+      exact Finset.sum_eq_zero fun i _ ↦ absurd i.isLt (by omega)
     rw [this]
     positivity
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk

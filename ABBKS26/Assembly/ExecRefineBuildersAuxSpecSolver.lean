@@ -112,14 +112,14 @@ theorem roundSize_polytime : ComputableInPolyTime roundSize encRoundArgs encUnar
   have hM : ComputableInPolyTime (fun a : RoundArgs ↦ a.2.2.2.2) encRoundArgs encRat := by
     fun_prop
   have hplen : ComputableInPolyTime (fun a : RoundArgs ↦ (encProblem a.1).length)
-      encRoundArgs encUnary := .of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length encProblem).comp hp.tidy)
+      encRoundArgs encUnary :=
+    ((ComputableInPolyTime.encoding_length encProblem).comp hp)
   have hγlen : ComputableInPolyTime (fun a : RoundArgs ↦ (encRat a.2.2.1).length)
-      encRoundArgs encUnary := .of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length encRat).comp hγ.tidy)
+      encRoundArgs encUnary :=
+    ((ComputableInPolyTime.encoding_length encRat).comp hγ)
   have hMlen : ComputableInPolyTime (fun a : RoundArgs ↦ (encRat a.2.2.2.2).length)
-      encRoundArgs encUnary := .of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length encRat).comp hM.tidy)
+      encRoundArgs encUnary :=
+    ((ComputableInPolyTime.encoding_length encRat).comp hM)
   exact unary_add' (unary_add' (unary_add' (unary_add'
     (unary_add' hplen (by fun_prop)) (by fun_prop)) hγlen) hMlen) (const 2)
 

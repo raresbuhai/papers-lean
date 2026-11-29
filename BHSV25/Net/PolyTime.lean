@@ -43,7 +43,7 @@ abbrev encIn : ℕ × List Bool ↪ List Bool := encPair encNat encBits
 /-- A unary natural, in binary. -/
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 /-! ### Reading the input -/
 
@@ -75,7 +75,7 @@ theorem intSub' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
 
 theorem intSum' {f : α → List ℤ} (hf : ComputableInPolyTime f input (encList encIntBin)) :
     ComputableInPolyTime (fun a ↦ (f a).sum) input encIntBin :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_sum.comp hf.tidy)
+  (ComputableInPolyTime.intBin_sum.comp hf)
 
 /-! ### The matrix -/
 
@@ -259,7 +259,7 @@ theorem numV_le (x : ℕ × List Bool) : numV x ≤ (encIn x).length := by
 /-- `List.range` of a unary number. -/
 theorem rangeU' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime (fun a ↦ List.range (f a)) input (encList encUnary) :=
-  .of_tidy (ComputableTidilyInPolyTime.range.comp hf.tidy)
+  (ComputableInPolyTime.range.comp hf)
 
 end Net
 

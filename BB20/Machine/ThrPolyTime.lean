@@ -91,7 +91,7 @@ theorem s_polytime : ComputableInPolyTime (fun x : Input ↦ x.s) encInput encNa
 
 theorem cap_polytime : ComputableInPolyTime cap encInput encUnary := by
   have hnum : ComputableInPolyTime (fun x : Input ↦ x.coeff.num.natAbs) encInput encNat :=
-    (ComputableInPolyTime.of_tidy ComputableTidilyInPolyTime.intBin_natAbs).comp
+    (ComputableInPolyTime.intBin_natAbs).comp
       (rat_num' coeff_polytime)
   exact unary_add' (unary_add' (unary_mul' (const 2) (binary_size.comp hnum))
     (binary_size.comp (rat_den' gamma_polytime))) ((length_list _).comp samples_polytime)

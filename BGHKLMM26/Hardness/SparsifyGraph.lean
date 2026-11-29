@@ -99,10 +99,10 @@ theorem simpleList_keptEdges (Δ : ℕ) (es : List (ℕ × ℕ)) : SimpleList (k
 /-- Edges of `graphOf n kept` satisfying `Q` correspond to the kept pairs satisfying `Q'`. -/
 theorem card_filter_edgeFinset_graphOf {n : ℕ} {kept : List (ℕ × ℕ)}
     (hin : ∀ p ∈ kept, p.1 < n ∧ p.2 < n) (hs : SimpleList kept)
-    {_ : Fintype (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).edgeSet}
+    {_ : Fintype (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).edgeSet}
     (Q : Sym2 (Fin n) → Prop) {_ : DecidablePred Q} (Q' : ℕ × ℕ → Prop) {_ : DecidablePred Q'}
-    (hQ : ∀ a b : Fin n, a ≠ b → (Q s(a, b) ↔ Q' (a.1, b.1))) :
-    ((SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).edgeFinset.filter Q).card =
+    (hQ : ∀ a b : Fin n, a ≠ b → (Q s(a, b) ↔ Q' (a.val, b.val))) :
+    ((SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).edgeFinset.filter Q).card =
       (kept.filter fun p ↦ decide (Q' p)).length := by
   classical
   obtain ⟨hl, hn, hr⟩ := hs
@@ -131,10 +131,10 @@ theorem card_filter_edgeFinset_graphOf {n : ℕ} {kept : List (ℕ × ℕ)}
     simp only [Finset.mem_filter, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet,
       SimpleGraph.fromRel_adj] at he
     obtain ⟨⟨hab, h | h⟩, hq⟩ := he
-    · refine ⟨(a.1, b.1), ?_, rfl⟩
+    · refine ⟨(a.val, b.val), ?_, rfl⟩
       simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
       exact ⟨h, (hQ a b hab).1 hq⟩
-    · refine ⟨(b.1, a.1), ?_, Sym2.eq_swap⟩
+    · refine ⟨(b.val, a.val), ?_, Sym2.eq_swap⟩
       simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
       refine ⟨h, (hQ b a (Ne.symm hab)).1 ?_⟩
       rwa [Sym2.eq_swap]
@@ -310,8 +310,8 @@ def empCut (dec : Ω → Fin n × Fin n) (ω : Fin S → Ω) (f : Fin n → Bool
 /-- A cut of `Fin n`, read on numbers. -/
 def fext (f : Fin n → Bool) (a : ℕ) : Bool := if h : a < n then f ⟨a, h⟩ else false
 
-theorem fext_val (f : Fin n → Bool) (a : Fin n) : fext f a.1 = f a := by
-  simp [fext, a.2]
+theorem fext_val (f : Fin n → Bool) (a : Fin n) : fext f a.val = f a := by
+  simp [fext, a.isLt]
 
 theorem length_keptS_le (Δ : ℕ) (dec : Ω → Fin n × Fin n) (ω : Fin S → Ω) :
     (keptS Δ dec ω).length ≤ S :=
@@ -327,7 +327,7 @@ theorem keptS_lt (Δ : ℕ) (dec : Ω → Fin n × Fin n) (ω : Fin S → Ω) :
   have := (keptEdges_sublist Δ _).subset hp
   simp only [List.mem_ofFn, sampleEdge] at this
   obtain ⟨i, rfl⟩ := this
-  exact ⟨(dec (ω i)).1.2, (dec (ω i)).2.2⟩
+  exact ⟨(dec (ω i)).1.isLt, (dec (ω i)).2.isLt⟩
 
 /-- The kept samples cut by `f`. -/
 def keptCut (Δ : ℕ) (dec : Ω → Fin n × Fin n) (ω : Fin S → Ω) (f : Fin n → Bool) : ℕ :=
@@ -359,8 +359,9 @@ theorem empCut_le_keptCut_add (Δ : ℕ) (dec : Ω → Fin n × Fin n) (ω : Fin
 
 theorem card_edgeFinset_graphOf {kept : List (ℕ × ℕ)} (hin : ∀ p ∈ kept, p.1 < n ∧ p.2 < n)
     (hs : SimpleList kept)
-    {inst : Fintype (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).edgeSet} :
-    (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).edgeFinset.card = kept.length := by
+    {inst : Fintype (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).edgeSet} :
+    (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).edgeFinset.card =
+      kept.length := by
   have := @card_filter_edgeFinset_graphOf n kept hin hs inst (fun _ ↦ True)
     (fun _ ↦ instDecidableTrue) (fun _ ↦ True) (fun _ ↦ instDecidableTrue) (fun _ _ _ ↦ Iff.rfl)
   simp only [Finset.filter_true, decide_true, List.filter_true] at this

@@ -37,7 +37,7 @@ noncomputable def unitVec (k : ℕ) : EuclideanSpace ℝ (Fin n) :=
 /-- `wₖ = ∑_{l<k} cₖₗ wₗ + √Dₖ eₖ`. -/
 noncomputable def vec : ℕ → EuclideanSpace ℝ (Fin n)
   | k => ∑ l : Fin k, c k l • vec l + √(D k) • unitVec k
-decreasing_by exact l.2
+decreasing_by exact l.isLt
 
 theorem vec_eq (k : ℕ) :
     vec (n := n) c D k = ∑ l ∈ range k, c k l • vec c D l + √(D k) • unitVec k := by
@@ -314,8 +314,8 @@ theorem sum_entry_coef (hA : A.PosDef) {k : ℕ} (hk : k < n) {j : ℕ} (hj : j 
   have hterm : ∀ l : Fin k, entry A j l * coef A k l =
       lead L ⟨j, hj⟩ l * cof L l / (lead L).det := by
     intro l
-    simp only [entry, coef, dite_eq_left (show j < n ∧ (l : ℕ) < n from ⟨hjn, l.2.trans hk⟩),
-      dite_eq_left (show k < n ∧ (l : ℕ) < k from ⟨hk, l.2⟩), mul_div_assoc]
+    simp only [entry, coef, dite_eq_left (show j < n ∧ (l : ℕ) < n from ⟨hjn, l.isLt.trans hk⟩),
+      dite_eq_left (show k < n ∧ (l : ℕ) < k from ⟨hk, l.isLt⟩), mul_div_assoc]
     rfl
   rw [Finset.sum_congr rfl fun l _ ↦ hterm l, ← Finset.sum_div, h, mul_div_cancel_left₀ _ hd.ne',
     col_leadBlock_apply, entry, dite_eq_left ⟨hjn, hk⟩]
@@ -329,10 +329,10 @@ theorem diagD_eq (hA : A.PosDef) (hAs : Aᵀ = A) {k : ℕ} (hk : k < n) :
   have hterm : ∀ l : Fin k, entry A k l * coef A k l =
       SoS.Solver.PDTest.col L l * cof L l / (lead L).det := by
     intro l
-    have hsym : A ⟨k, hk⟩ ⟨l, l.2.trans hk⟩ = A ⟨l, l.2.trans hk⟩ ⟨k, hk⟩ := by
+    have hsym : A ⟨k, hk⟩ ⟨l, l.isLt.trans hk⟩ = A ⟨l, l.isLt.trans hk⟩ ⟨k, hk⟩ := by
       rw [← transpose_apply A, hAs]
-    simp only [entry, coef, dite_eq_left (show k < n ∧ (l : ℕ) < n from ⟨hk, l.2.trans hk⟩),
-      dite_eq_left (show k < n ∧ (l : ℕ) < k from ⟨hk, l.2⟩), mul_div_assoc, hsym]
+    simp only [entry, coef, dite_eq_left (show k < n ∧ (l : ℕ) < n from ⟨hk, l.isLt.trans hk⟩),
+      dite_eq_left (show k < n ∧ (l : ℕ) < k from ⟨hk, l.isLt⟩), mul_div_assoc, hsym]
     rfl
   rw [Finset.sum_congr rfl fun l _ ↦ hterm l, ← Finset.sum_div, diagD, dite_eq_left hk, schur,
     entry, dite_eq_left ⟨hk, hk⟩, sub_div, mul_div_cancel_right₀ _ hd.ne', dotProduct]
@@ -449,7 +449,7 @@ theorem rescaled_quad_ge {n : ℕ} {M : ℕ → ℕ → ℚ}
   rw [hquad, le_div_iff₀ hSpos]
   have hdiag : ∀ i : Fin n, (τ : ℝ) * a i ^ 2 ≤ (S - M i i) * a i ^ 2 := by
     intro i
-    have : (M i i : ℝ) ≤ smax n M := by exact_mod_cast le_smax i.2
+    have : (M i i : ℝ) ≤ smax n M := by exact_mod_cast le_smax i.isLt
     nlinarith [sq_nonneg (a i)]
   have h1 := hpsd a
   have h2 : ∑ i : Fin n, (τ : ℝ) * a i ^ 2 ≤ ∑ i : Fin n, (S - M i i) * a i ^ 2 :=
@@ -635,7 +635,7 @@ theorem sosVec_coef {I : Instance} (hI : Valid I) {η γ τ : ℚ} (hη : 0 < η
   have hsym := rescaled_symm (n := I.1) (fun i j ↦ momentsOf_symm I.1 out i j) τ
   have hD := diagD_pos hpd hsym hk
   have hgram : ∀ i j : Fin I.1, ⟪sosVec I out τ i, sosVec I out τ j⟫ = sosMat I out τ i j :=
-    fun i j ↦ inner_vec_pd hpd hsym i.2 j.2
+    fun i j ↦ inner_vec_pd hpd hsym i.isLt j.isLt
   have hquad := rescaled_quad_ge (n := I.1) hpsd hτ
   have h1 := coef_sq_le _ _ hgram hquad hk hD.le
   have h2 := diag_le_norm_sq (coef (sosMat I out τ)) (diagD (sosMat I out τ)) hk hD.le

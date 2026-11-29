@@ -102,7 +102,7 @@ theorem numColored_pipeline {G : Graph} (b : List ℕ)
       G.1 ≤ G.numColored k (Alg.colorOf G.1 k k (adjTable G) (clampK G.1 k b)) := by
   set p := clampK G.1 k b
   have hp : ∀ v : Fin G.1, p.getD v k = b.getD v k := fun v ↦ by
-    rw [getD_clampK _ v.2, ite_eq_left (hb v)]
+    rw [getD_clampK _ v.isLt, ite_eq_left (hb v)]
   have hp' : ∀ v : Fin G.1, p.getD v k < k := fun v ↦ by rw [hp]; exact hb v
   refine ⟨Alg.isPartialColoring_colorOf G le_rfl p hp', ?_⟩
   set I : ℕ → Finset (Fin G.1) := fun a ↦ Alg.classSet G k p a
@@ -152,7 +152,7 @@ theorem fullAlg_spec (hk : 0 < k) (G : Graph) {K t : ℕ} (q : List ℕ) (d : �
     obtain ⟨q', -, hc⟩ := hc
     obtain ⟨d', -, rfl⟩ := List.mem_map.1 hc
     refine Alg.isPartialColoring_colorOf G le_rfl _ fun v ↦ ?_
-    rw [getD_clampK _ v.2]
+    rw [getD_clampK _ v.isLt]
     split_ifs with h
     · exact h
     · exact hk
@@ -388,7 +388,7 @@ theorem pipeline_good (hk : 3 ≤ k) (H : Graph) {d : ℕ} (hreg : H.2.IsRegular
       (∀ y ∈ W, d ≤ 6 * k * (W.filter (G.2.Adj y)).card) → W = ∅ := by
     intro W hWB hWd
     by_contra hne
-    have hWne : W.Nonempty := nonempty_iff_ne_empty.2 hne
+    have hWne : W.Nonempty := Finset.ne_empty_iff_nonempty.1 hne
     have hWsub : W ⊆ univ.filter fun y : Fin H.1 ↦ q.getD y k ≠ χ y :=
       fun y hy ↦ mem_filter.2 ⟨mem_univ _, (hWB y hy).2⟩
     refine not_dense hk H hreg hd hexp W hWne
@@ -409,9 +409,9 @@ theorem pipeline_good (hk : 3 ≤ k) (H : Graph) {d : ℕ} (hreg : H.2.IsRegular
     by_contra hyT
     have hyR : y ∈ R := mem_sdiff.2 ⟨mem_univ _, hyT⟩
     have h1 := hu2 y hyR
-    have h2 := hr2 y (by rw [h1]; exact (χ y).2)
+    have h2 := hr2 y (by rw [h1]; exact (χ y).isLt)
     rw [h2, h1] at hy
-    exact absurd hy (ne_of_lt (χ y).2)
+    exact absurd hy (ne_of_lt (χ y).isLt)
   have hsmall : ∀ C : Finset (Fin G.1), (∀ y ∈ C, c₂.getD y k = k) → C.Nonempty →
       ConnSet G.2 C → (∀ x ∈ C, ∀ y : Fin G.1, G.2.Adj x y → c₂.getD y k = k → y ∈ C) →
       k ^ C.card ≤ G.1 * G.1 := by
@@ -470,7 +470,7 @@ theorem isColoring_full (hk : 3 ≤ k) (H : Graph) {d : ℕ} (hreg : H.2.IsRegul
     with hcs
   set q := Alg.clustersC H.1 (List.ofFn us) cs with hq
   have hqv : ∀ y : Fin H.1, q.getD y k = Alg.clusterIdxC (List.ofFn us) cs y :=
-    fun y ↦ Alg.getD_clustersC _ _ y.2 k
+    fun y ↦ Alg.getD_clustersC _ _ y.isLt k
   have hqk : ∀ y : Fin H.1, q.getD y k < k := fun y ↦ by
     rw [hqv]
     have := Alg.clusterIdxC_lt (List.ofFn us) cs (by rw [hcs, Alg.length_gridCenters]; exact hk0) y

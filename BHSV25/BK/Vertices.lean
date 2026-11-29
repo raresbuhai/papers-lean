@@ -123,7 +123,7 @@ theorem clash_iff (P : Prm) (cs : List UGConstraint) (r r' : RV) (p q : ℕ) :
       simp [hi]
     · intro i hi
       by_cases h1 : fixedAt cs r p i = true
-      · rcases h ↑i i.2 with (h2 | h2) | h2
+      · rcases h ↑i i.isLt with (h2 | h2) | h2
         · rw [h1] at h2; exact absurd h2 (by decide)
         · rw [hi] at h2; exact absurd h2 (by decide)
         · simp only [h1, ite_true]

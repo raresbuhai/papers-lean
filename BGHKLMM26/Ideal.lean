@@ -191,14 +191,14 @@ theorem outU_inner_ge {I : Instance} (hI : Valid I) {θ : ℝ} (hθ : θ ≤ 1 /
     (k k' : Fin (outEdges (windowSet v I) i).length) (hkk' : k ≠ k') :
     -(1 / 2) ≤ ⟪outU v (windowSet v I) i k, outU v (windowSet v I) i k'⟫ := by
   obtain ⟨hi, hj, hij, hw⟩ :=
-    outEdge_window v hI (List.getElem_mem (l := outEdges (windowSet v I) i) k.2)
+    outEdge_window v hI (List.getElem_mem (l := outEdges (windowSet v I) i) k.isLt)
   obtain ⟨-, hj', hij', hw'⟩ :=
-    outEdge_window v hI (List.getElem_mem (l := outEdges (windowSet v I) i) k'.2)
+    outEdge_window v hI (List.getElem_mem (l := outEdges (windowSet v I) i) k'.isLt)
   have hnd := nodup_outEdges (fun c hc ↦ (windowSet_valid v hI c hc).1)
     (windowSet_nodup v hI) i
-  have hjj' : (outEdges (windowSet v I) i)[k.1].1 ≠ (outEdges (windowSet v I) i)[k'.1].1 := by
+  have hjj' : (outEdges (windowSet v I) i)[k.val].1 ≠ (outEdges (windowSet v I) i)[k'.val].1 := by
     intro h
-    have := (hnd.getElem_inj_iff (i := k.1) (j := k'.1) (hi := by simp)
+    have := (hnd.getElem_inj_iff (i := k.val) (j := k'.val) (hi := by simp)
       (hj := by simp)).1 (by simpa using h)
     exact hkk' (Fin.ext this)
   exact dirVec_inner_ge v hθ htri hv hi hj hj' hij hij' hjj' hw hw'

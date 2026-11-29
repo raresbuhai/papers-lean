@@ -131,7 +131,7 @@ theorem isPartialColoring_gridAlg {m K₀ : ℕ} (hm : 0 < m) (hmK : m ≤ K₀)
   have hp : ∀ (us cs : List (List ℚ)), cs.length = m → ∀ v : Fin G.1,
       (clustersC G.1 us cs).getD v m < m := by
     intro us cs hcs v
-    rw [getD_clustersC _ _ v.2]
+    rw [getD_clustersC _ _ v.isLt]
     exact hcs ▸ clusterIdxC_lt us cs (by omega) v
   have hrun : gridAlg m K₀ S K B U (G.1, adjTable G) =
       bestColoring G.1 K₀ (candidatesG G.1 m K₀ S K B (adjTable G) U) := by
@@ -170,7 +170,7 @@ theorem gridAlg_spec {m K₀ : ℕ} (hm : 0 < m) (hmK : m ≤ K₀) (S K B : ℕ
   have hp : ∀ (us cs : List (List ℚ)), cs.length = m → ∀ v : Fin G.1,
       (clustersC G.1 us cs).getD v m < m := by
     intro us cs hcs v
-    rw [getD_clustersC _ _ v.2]
+    rw [getD_clustersC _ _ v.isLt]
     exact hcs ▸ clusterIdxC_lt us cs (by omega) v
   have hrun : gridAlg m K₀ S K B U (G.1, adjTable G) =
       bestColoring G.1 K₀ (candidatesG G.1 m K₀ S K B (adjTable G) U) := by

@@ -226,7 +226,7 @@ theorem sq_integral_add_const_le {φ : ℝ → ℝ} (hφ : Measurable φ) {C : �
   have hφ2 : MemLp φ 2 (gaussianReal 0 1) := memLp_two_of_abs_le hφ hb
   have hsq : ∀ x, rexp (c * x - c ^ 2 / 2) ^ 2 = rexp (-c ^ 2) * rexp (2 * c * x) := by
     intro x
-    rw [← Real.exp_add, ← Real.exp_nat_mul]
+    rw [← Real.exp_add, ← Real.exp_natCast_mul]
     congr 1
     push_cast
     ring

@@ -115,7 +115,7 @@ theorem listTakeBin {list : γ → List α} {count : γ → ℕ}
   have hmin : ComputableInPolyTime (fun x ↦ min (list x).length (count x)) encIn encUnary :=
     binary_min_unary' ((length_list encA).comp hlist) hcount
   have h : ComputableInPolyTime (fun x ↦ (list x).take (min (list x).length (count x))) encIn
-      (encList encA) := .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hlist.tidy hmin.tidy)
+      (encList encA) := ComputableInPolyTime.listTakeWithInput hlist hmin
   refine h.of_enc_eq fun x ↦ ?_
   congr 1
   rcases le_total (list x).length (count x) with hc | hc
@@ -130,7 +130,7 @@ theorem listDropBin {list : γ → List α} {count : γ → ℕ}
   have hmin : ComputableInPolyTime (fun x ↦ min (list x).length (count x)) encIn encUnary :=
     binary_min_unary' ((length_list encA).comp hlist) hcount
   have h : ComputableInPolyTime (fun x ↦ (list x).drop (min (list x).length (count x))) encIn
-      (encList encA) := .of_tidy (ComputableTidilyInPolyTime.listDropWithInput hlist.tidy hmin.tidy)
+      (encList encA) := ComputableInPolyTime.listDropWithInput hlist hmin
   refine h.of_enc_eq fun x ↦ ?_
   congr 1
   rcases le_total (list x).length (count x) with hc | hc

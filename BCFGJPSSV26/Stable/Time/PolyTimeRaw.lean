@@ -71,13 +71,13 @@ theorem rangeN' {f : α → Raw} {v : α → ℕ} (hf : ComputableInPolyTime f i
 theorem binAdd' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_add' hf hg)
 
 /-- Multiplication of binary numbers. -/
 theorem binMul' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a * g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_mul' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_mul' hf hg)
 
 @[fun_prop]
 theorem dist' {f : α → Raw} {p q : α → ℕ} (hf : ComputableInPolyTime f input encRaw)

@@ -137,7 +137,7 @@ theorem sums_zi (τ : Ty m) :
       (τ'.2.2 : ℕ) = 0) = zi (realB τ.1) ∧
     ∑ τ' : Ty m, zi (absB τ.1 ∧ (τ'.1 : ℕ) = τ.1 + 2 ∧ τ'.2.1 = τ.2.1 ∧
       (τ.2.2 : ℕ) = 0) = zi (absB τ.1) * zi ((τ.2.2 : ℕ) = 0) * m := by
-  have hm : 0 < m := lt_of_le_of_lt (Nat.zero_le _) τ.2.1.2
+  have hm : 0 < m := lt_of_le_of_lt (Nat.zero_le _) τ.2.1.isLt
   have hval0 := sum_zi_val0 m hm
   have hone : ∑ _α : Fin m, (1 : ℤ) = m := by simp
   have e1 : ∑ τ' : Ty m, zi (realB τ.1 ∧ τ' = τ) = zi (realB τ.1) := by

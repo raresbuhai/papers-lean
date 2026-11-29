@@ -21,8 +21,8 @@ def limit (a : Args) : ℕ := key a ^ 20
 
 theorem key_polytime : ComputableInPolyTime key encArgs encUnary := by
   have hb : ComputableInPolyTime (fun a : Args ↦ a.1) encArgs encBlockArgs := fst _ _
-  exact unary_add' (.of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length encBlockArgs).comp hb.tidy)) (const 64)
+  exact unary_add'
+    ((ComputableInPolyTime.encoding_length encBlockArgs).comp hb) (const 64)
 
 theorem coefficientExponent_polytime :
     ComputableInPolyTime coefficientExponent encArgs encUnary := by

@@ -56,7 +56,7 @@ theorem pow_clog_bounds {n : ℕ} (hn : 1 ≤ n) : n ≤ 2 ^ Nat.clog 2 n ∧ 2 
   rcases Nat.eq_or_lt_of_le hn with h | h
   · subst h
     simp
-  · have h1 := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) h
+  · have h1 := Nat.pow_pred_clog_lt_self 2 h
     have h2 : 1 ≤ Nat.clog 2 n := Nat.succ_le_of_lt (Nat.clog_pos (by norm_num) h)
     have h3 : 2 ^ Nat.clog 2 n = 2 * 2 ^ (Nat.clog 2 n).pred := by
       rw [← pow_succ']

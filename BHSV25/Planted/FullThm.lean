@@ -51,7 +51,7 @@ theorem isPartialColoring_fullAlg (hk : 0 < k) (G : Graph) (K t : ℕ) :
     obtain ⟨d', -, h⟩ := List.mem_map.1 h
     rw [← h]
     refine Alg.isPartialColoring_colorOf G le_rfl _ fun v ↦ ?_
-    rw [getD_clampK _ v.2]
+    rw [getD_clampK _ v.isLt]
     split_ifs with h'
     · exact h'
     · exact hk

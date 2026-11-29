@@ -151,7 +151,7 @@ theorem cost_trivialSol_le (hI : I.Valid) (hn : 1 ≤ I.n) :
   rw [h]
   have hmem : (⟨nearest (toRaw I) j, nearest_lt hm j⟩ : Fin I.m) ∈
       I.centers (trivialSol (toRaw I)) :=
-    Instance.mem_centers.2 (mem_trivialSol.2 ⟨j, j.2, rfl⟩)
+    Instance.mem_centers.2 (mem_trivialSol.2 ⟨j, j.isLt, rfl⟩)
   refine (Instance.dSet_le hmem _).trans ?_
   unfold Instance.dd
   exact_mod_cast nearest_le hm j i

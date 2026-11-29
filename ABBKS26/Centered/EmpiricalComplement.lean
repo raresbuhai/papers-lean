@@ -107,12 +107,13 @@ theorem substV_norm (R : Mat d) (hR : Projection R) (f : BiPoly d)
 theorem subst_degree (A : Mat d) (f : RPoly d) :
     (subst A f).totalDegree ≤ f.totalDegree := by
   simpa only [subst, mul_one] using
-    MvPolynomial.totalDegree_aeval_le (fun i ↦ lin (A i)) (fun i ↦ IdentAux.lin_degree (A i)) f
+    MvPolynomial.totalDegree_aeval_le (f := fun i ↦ lin (A i)) f
+      fun i _ ↦ IdentAux.lin_degree (A i)
 
 theorem substV_degree (A : Mat d) (f : BiPoly d) :
     (substV A f).totalDegree ≤ f.totalDegree := by
-  apply (MvPolynomial.totalDegree_aeval_le _ (e := 1) ?_ f).trans_eq (Nat.mul_one _)
-  intro i
+  apply (MvPolynomial.totalDegree_aeval_le (D := 1) f ?_).trans_eq (Nat.mul_one _)
+  intro i _
   cases i with
   | inl i => simp
   | inr i =>

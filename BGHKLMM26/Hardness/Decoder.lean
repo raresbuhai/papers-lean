@@ -660,24 +660,24 @@ theorem dec_touch (hq : P.q ≤ 2 ^ P.b) (hG : GoodI P.R G) (hok : P.ok G = true
     frac (fun ω ↦ (dec hG hok ω).1 = a ∨ (dec hG hok ω).2 = a) ≤ 3 / P.nVert G := by
   have hcs : G.2.2.2 ≠ [] := List.length_pos_iff.1 (ok_iff.1 hok).2.1
   have hle := frac_dec_le hG hok (fun e ↦ e.1 = a ∨ e.2 = a)
-    (fun e ↦ (if e.1 = a.1 then (1 : ℝ) else 0) + (if e.2 = a.1 then 1 else 0))
+    (fun e ↦ (if e.1 = a.val then (1 : ℝ) else 0) + (if e.2 = a.val then 1 else 0))
     (fun ω hω ↦ by
       rcases hω with h | h
-      · have : (decE P G ω).1 = a.1 := congrArg Fin.val h
+      · have : (decE P G ω).1 = a.val := congrArg Fin.val h
         rw [ite_eq_left this]; split_ifs <;> norm_num
-      · have : (decE P G ω).2 = a.1 := congrArg Fin.val h
+      · have : (decE P G ω).2 = a.val := congrArg Fin.val h
         rw [ite_eq_left this]; split_ifs <;> norm_num)
     (fun e ↦ by positivity)
   rw [Finset.sum_add_distrib, add_div] at hle
-  have h1 := avgDec_le hq hG hok (φ := fun e ↦ if e.1 = a.1 then (1 : ℝ) else 0)
+  have h1 := avgDec_le hq hG hok (φ := fun e ↦ if e.1 = a.val then (1 : ℝ) else 0)
     fun e ↦ abs_ite_le _
-  have h2 := avgDec_le hq hG hok (φ := fun e ↦ if e.2 = a.1 then (1 : ℝ) else 0)
+  have h2 := avgDec_le hq hG hok (φ := fun e ↦ if e.2 = a.val then (1 : ℝ) else 0)
     fun e ↦ abs_ite_le _
-  have h3 := avgExact_fst_le hG hcs a.1
-  have h4 := avgExact_snd_le hG hcs a.1
+  have h3 := avgExact_fst_le hG hcs a.val
+  have h4 := avgExact_snd_le hG hcs a.val
   have hn : (P.nVert G : ℝ) = G.2.1 * 2 ^ P.R := by rw [nVert_eq hok]; push_cast; ring
   have hnpos : (0 : ℝ) < P.nVert G := by
-    have := a.2; exact_mod_cast Nat.zero_lt_of_lt this
+    have := a.isLt; exact_mod_cast Nat.zero_lt_of_lt this
   have e1 : (1 / 2 ^ P.R) / (G.2.1 : ℝ) = 1 / P.nVert G := by
     rw [hn]; field_simp
   have e2 : 1 / (2 * (P.nVert G : ℝ) * 2 ^ P.Δ) ≤ 1 / (2 * P.nVert G) := by
@@ -699,18 +699,18 @@ theorem dec_maxw (hq : P.q ≤ 2 ^ P.b) (hG : GoodI P.R G) (hok : P.ok G = true)
     frac (fun ω ↦ dec hG hok ω = e) ≤ 1 / (P.nVert G * D ^ 2) := by
   have hcs : G.2.2.2 ≠ [] := List.length_pos_iff.1 (ok_iff.1 hok).2.1
   have hle := frac_dec_le hG hok (fun e' ↦ e' = e)
-    (fun e' ↦ if e' = (e.1.1, e.2.1) then (1 : ℝ) else 0)
+    (fun e' ↦ if e' = (e.1.val, e.2.val) then (1 : ℝ) else 0)
     (fun ω hω ↦ by
-      have : decE P G ω = (e.1.1, e.2.1) := by
+      have : decE P G ω = (e.1.val, e.2.val) := by
         rw [← hω]; rfl
       rw [ite_eq_left this])
     (fun e ↦ by positivity)
-  have h1 := avgDec_le hq hG hok (φ := fun e' ↦ if e' = (e.1.1, e.2.1) then (1 : ℝ) else 0)
+  have h1 := avgDec_le hq hG hok (φ := fun e' ↦ if e' = (e.1.val, e.2.val) then (1 : ℝ) else 0)
     fun e ↦ abs_ite_le _
-  have h3 := avgExact_pair_le hq hG hcs e.1.1 e.2.1
+  have h3 := avgExact_pair_le hq hG hcs e.1.val e.2.val
   have hn : (P.nVert G : ℝ) = G.2.1 * 2 ^ P.R := by rw [nVert_eq hok]; push_cast; ring
   have hnpos : (0 : ℝ) < P.nVert G := by
-    have := e.1.2; exact_mod_cast Nat.zero_lt_of_lt this
+    have := e.1.isLt; exact_mod_cast Nat.zero_lt_of_lt this
   have hV : (0 : ℝ) < G.2.1 := by
     have h2R : (0 : ℝ) < 2 ^ P.R := by positivity
     rw [hn] at hnpos

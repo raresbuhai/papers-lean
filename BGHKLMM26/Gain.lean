@@ -667,11 +667,11 @@ noncomputable def wdeg (T : List Constraint) (i : ℕ) : ℝ :=
 
 /-- The weights `pₖ = wₖ / Wᵢ` of the out-edges of `i`. -/
 noncomputable def outW (T : List Constraint) (i : ℕ) (k : Fin (outEdges T i).length) : ℝ :=
-  ((outEdges T i)[k.1].2.2 : ℝ) / wdeg T i
+  ((outEdges T i)[k.val].2.2 : ℝ) / wdeg T i
 
 /-- The directions `u_{i→j}` of the out-edges of `i`. -/
 noncomputable def outU (T : List Constraint) (i : ℕ) (k : Fin (outEdges T i).length) : E :=
-  dirVec v i (outEdges T i)[k.1].1 (outEdges T i)[k.1].2.1
+  dirVec v i (outEdges T i)[k.val].1 (outEdges T i)[k.val].2.1
 
 /-- The smoothed vote `fᵢ = U_a ψᵢ` of `i` [BGHKLMM26, Algorithm 1, line 6]. -/
 noncomputable def fvote [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -825,7 +825,7 @@ theorem w_eq_zero_of_wdeg {T : List Constraint} (hT : ∀ c ∈ T, 0 ≤ c.2.2) 
 theorem sum_outEdges_w {T : List Constraint} (hT : ∀ c ∈ T, 0 ≤ c.2.2) (i : ℕ)
     (φ : ℕ × Bool × ℚ → ℝ) :
     ((outEdges T i).map fun e ↦ (e.2.2 : ℝ) * φ e).sum =
-      wdeg T i * ∑ k, outW T i k * φ (outEdges T i)[k.1] := by
+      wdeg T i * ∑ k, outW T i k * φ (outEdges T i)[k.val] := by
   by_cases h : wdeg T i = 0
   · rw [h, zero_mul]
     refine List.sum_eq_zero fun x hx ↦ ?_
@@ -892,7 +892,7 @@ theorem outU_spec {n : ℕ} {T : List Constraint}
     (hT : ∀ c ∈ T, c.1.1 < c.1.2 ∧ c.1.2 < n ∧ 0 ≤ c.2.2) (hv : ∀ i < n, ‖v i‖ = 1)
     (hρ : ∀ c ∈ T, rho v c.1.1 c.1.2 c.2.1 ^ 2 ≤ 16 / 25) (i : ℕ)
     (k : Fin (outEdges T i).length) : ‖outU v T i k‖ = 1 ∧ ⟪outU v T i k, v i⟫ = 0 := by
-  have he : (outEdges T i)[k.1] ∈ outEdges T i := List.getElem_mem _
+  have he : (outEdges T i)[k.val] ∈ outEdges T i := List.getElem_mem _
   obtain ⟨c, hc, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩ := mem_outEdges he
   · obtain ⟨hij, hjn, -⟩ := hT c hc
     have hspec := dirVec_spec v c.2.1 (hv i (h1 ▸ hij.trans hjn)) (hv _ hjn)
@@ -1055,7 +1055,7 @@ theorem vertex_gain {n d : ℕ} {T : List Constraint}
       ring
     rw [show gainQ v T r t i = _ from funext h1, sum_outEdges_w hTw i]
     have h2 : ∑ k, outW T i k * (t * phi0 * ∫ g, fvote v T (r * r) i g *
-        sgn ⟪dirVec v i (outEdges T i)[k.1].1 (outEdges T i)[k.1].2.1, g⟫ ∂stdGaussian E -
+        sgn ⟪dirVec v i (outEdges T i)[k.val].1 (outEdges T i)[k.val].2.1, g⟫ ∂stdGaussian E -
           K / 2 * a) = t * phi0 * a - (∑ k, outW T i k) * (K / 2 * a) := by
       have hint : ∀ k : Fin (outEdges T i).length, Integrable (fun g ↦ outW T i k *
           (fvote v T (r * r) i g * sgn ⟪outU v T i k, g⟫)) (stdGaussian E) := by

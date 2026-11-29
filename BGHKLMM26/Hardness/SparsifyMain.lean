@@ -310,7 +310,7 @@ theorem level_lt {C₁ : ℝ} {D j : ℕ} {η₀ : ℝ} (hD : (0 : ℝ) < D) (hl
 theorem far_term_le {n D : ℕ} {η₀ : ℝ} (hDη : 4 ≤ D * η₀ ^ 2) :
     2 ^ n * Real.exp (-2 * ((n * D : ℕ) : ℝ) * (η₀ / 2) ^ 2) ≤ Real.exp (-n) := by
   have h2 : (2 : ℝ) ^ n ≤ Real.exp n := by
-    rw [← mul_one (n : ℝ), Real.exp_nat_mul]
+    rw [← mul_one (n : ℝ), Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp 1]) n
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg _
   calc (2 : ℝ) ^ n * Real.exp (-2 * ((n * D : ℕ) : ℝ) * (η₀ / 2) ^ 2) ≤

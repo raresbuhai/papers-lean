@@ -69,7 +69,7 @@ theorem encInstance_eq : encInstance = encI := rfl
 
 theorem toBinary' {α : Type} {input : α ↪ List Bool} {f : α → ℕ}
     (hf : ComputableInPolyTime f input encUnary) : ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 /-- **`instOf` in polynomial time.** -/
 theorem instOf_polytime :
@@ -96,7 +96,7 @@ theorem instOf_polytime :
     (snd encNat encBits).comp (fst _ encUnary)
   have hg : ComputableInPolyTime (fun q : (ℕ × List Bool) × ℕ ↦ q.1.2.getD q.2 false)
       (encPair (encPair encNat encBits) encUnary) encBool :=
-    .of_tidy (ComputableTidilyInPolyTime.bitsGetDWithInput ht.tidy (snd _ encUnary).tidy false)
+    (ComputableInPolyTime.bitsGetDWithInput ht (snd _ encUnary) false)
   have htest : ComputableInPolyTime (fun q : (ℕ × List Bool) × ℕ ↦
       decide (q.2 / min q.1.1 q.1.2.length < q.2 % min q.1.1 q.1.2.length) &&
         q.1.2.getD q.2 false) (encPair (encPair encNat encBits) encUnary) encBool :=
@@ -212,12 +212,12 @@ theorem length_filter_toInst (P : ℕ → ℕ → Prop) [DecidableRel P]
     have hpab := hpe a (Sym2.mem_mk_left a b) b (Sym2.mem_mk_right a b) hab
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with h | h
     · -- `k = a n + b`
-      have hk : (a : ℕ) * n + b < n * n := by nlinarith [a.2, b.2]
+      have hk : (a : ℕ) * n + b < n * n := by nlinarith [a.isLt, b.isLt]
       have hd : ((a : ℕ) * n + b) / n = a := by
-        rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.zero_lt_of_lt a.2),
-          Nat.div_eq_of_lt b.2, Nat.zero_add]
+        rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.zero_lt_of_lt a.isLt),
+          Nat.div_eq_of_lt b.isLt, Nat.zero_add]
       have hm : ((a : ℕ) * n + b) % n = b := by
-        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt b.2]
+        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt b.isLt]
       refine ⟨a * n + b, ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_range, Bool.and_eq_true, decide_eq_true_eq,
           Function.comp_apply, cell, conOf]
@@ -227,12 +227,12 @@ theorem length_filter_toInst (P : ℕ → ℕ → Prop) [DecidableRel P]
       · rw [Sym2.eq_iff]
         left
         exact ⟨Fin.ext hd, Fin.ext hm⟩
-    · have hk : (b : ℕ) * n + a < n * n := by nlinarith [a.2, b.2]
+    · have hk : (b : ℕ) * n + a < n * n := by nlinarith [a.isLt, b.isLt]
       have hd : ((b : ℕ) * n + a) / n = b := by
-        rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.zero_lt_of_lt a.2),
-          Nat.div_eq_of_lt a.2, Nat.zero_add]
+        rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.zero_lt_of_lt a.isLt),
+          Nat.div_eq_of_lt a.isLt, Nat.zero_add]
       have hm : ((b : ℕ) * n + a) % n = a := by
-        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt a.2]
+        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt a.isLt]
       refine ⟨b * n + a, ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_range, Bool.and_eq_true, decide_eq_true_eq,
           Function.comp_apply, cell, conOf]
@@ -321,23 +321,23 @@ theorem maxDegreeLE_toInst {d : ℕ} (hH : MaxDegreeAtMost H d) : MaxDegreeLE (t
     | _ a b =>
     rw [SimpleGraph.mem_edgeSet] at he
     rcases hpe a (Sym2.mem_mk_left a b) b (Sym2.mem_mk_right a b) (H.2.ne_of_adj he) with h | h
-    · exact hv (h ▸ a.2)
-    · exact hv (h ▸ b.2)
+    · exact hv (h ▸ a.isLt)
+    · exact hv (h ▸ b.isLt)
 
 /-- Every cut of `H` is at most the optimum of `toInst H`. -/
 theorem le_opt_toInst (x : Fin H.1 → Bool) : (cutSize H.2 x : ℝ) ≤ opt (toInst H) := by
   have hn := toInst_fst H
   have hx : satWeight (toInst H) (fun v ↦ if h : v < (toInst H).1 then
-      (fun i : Fin (toInst H).1 ↦ x ⟨i, hn ▸ i.2⟩) ⟨v, h⟩ else false) = cutSize H.2 x := by
+      (fun i : Fin (toInst H).1 ↦ x ⟨i, hn ▸ i.isLt⟩) ⟨v, h⟩ else false) = cutSize H.2 x := by
     rw [satWeight_toInst]
     refine congrArg (fun y ↦ (cutSize H.2 y : ℝ)) (funext fun v ↦ ?_)
-    have hv : (v : ℕ) < (toInst H).1 := hn.symm ▸ v.2
+    have hv : (v : ℕ) < (toInst H).1 := hn.symm ▸ v.isLt
     simp [hv]
   rw [← hx]
   unfold opt
   exact le_ciSup (f := fun y : Fin (toInst H).1 → Bool ↦ satWeight (toInst H)
     fun v ↦ if h : v < (toInst H).1 then y ⟨v, h⟩ else false) (Set.finite_range _).bddAbove
-    (fun i : Fin (toInst H).1 ↦ x ⟨i, hn ▸ i.2⟩)
+    (fun i : Fin (toInst H).1 ↦ x ⟨i, hn ▸ i.isLt⟩)
 
 open Classical in
 /-- Every output is a cut of `H`. -/
@@ -432,15 +432,15 @@ theorem test_polytime {A : Instance × List Bool → List Bool}
       (encPair (encPair encGraph encBits) encC) encNat := by fun_prop
   have hj : ComputableInPolyTime (fun p : (Graph × List Bool) × Constraint ↦ p.2.1.2)
       (encPair (encPair encGraph encBits) encC) encNat := by fun_prop
-  have hgi := ComputableTidilyInPolyTime.listGetD_binary (encA := encBool) false hy1.tidy hi.tidy
-  have hgj := ComputableTidilyInPolyTime.listGetD_binary (encA := encBool) false hy1.tidy hj.tidy
-  have hne := (ComputableTidilyInPolyTime.of_finite (encA := encPair encBool encBool)
-    (encB := encBool) fun q : Bool × Bool ↦ decide (q.1 ≠ q.2)).comp (hgi.prod hgj)
+  have hgi := ComputableInPolyTime.listGetD_binary (encA := encBool) false hy1 hi
+  have hgj := ComputableInPolyTime.listGetD_binary (encA := encBool) false hy1 hj
+  have hne := (ComputableInPolyTime.of_finite (encIn := encPair encBool encBool)
+    (encOut := encBool) fun q : Bool × Bool ↦ decide (q.1 ≠ q.2)).comp (hgi.prod hgj)
   have hcnt : ComputableInPolyTime (fun x : Graph × List Bool ↦
       cutCnt (toInst x.1) (A (toInst x.1, x.2))) (encPair encGraph encBits) encUnary :=
-    .of_tidy (ComputableTidilyInPolyTime.countPWithInput hcs.tidy hne)
-  exact .of_tidy (ComputableTidilyInPolyTime.unary_lt' (unary_mul' (const a) hlen).tidy
-    (unary_mul' (const b) hcnt).tidy)
+    (ComputableInPolyTime.countPWithInput hcs hne)
+  exact ComputableInPolyTime.unary_lt' (unary_mul' (const a) hlen)
+    (unary_mul' (const b) hcnt)
 
 /-! ### Repeated runs -/
 
@@ -464,8 +464,8 @@ theorem prog_isPPTOn (hA : ComputableInPolyTime A (encPair encInstance encBits) 
   have h1 : IsPPTOn encGraph encBool (run1 A k a b) :=
     IsPPTOn.of_seeded (coins_polytime k) (test_polytime hA a b)
   have h0 : ComputableInPolyTime (fun n : ℕ ↦ decide (0 < n)) encUnary encBool :=
-    .of_tidy (ComputableTidilyInPolyTime.unary_lt' (ComputableTidilyInPolyTime.const 0)
-      ComputableTidilyInPolyTime.id')
+    (ComputableInPolyTime.unary_lt' (ComputableInPolyTime.const 0)
+      ComputableInPolyTime.id')
   exact (h1.countTrue (const m)).map h0
 
 /-- **All runs fail** with probability `(1 - p)^m`. -/

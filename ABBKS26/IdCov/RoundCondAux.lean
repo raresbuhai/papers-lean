@@ -132,13 +132,13 @@ theorem lin_degree (v : Vec d) : (lin v).totalDegree ≤ 1 := by
 theorem subst_degree (A : Mat d) (p : RPoly d) :
     (subst A p).totalDegree ≤ p.totalDegree := by
   simpa only [subst, Nat.mul_one] using
-    MvPolynomial.totalDegree_aeval_le (fun i ↦ lin (A i)) (fun i ↦ lin_degree (A i)) p
+    MvPolynomial.totalDegree_aeval_le (f := fun i ↦ lin (A i)) p fun i _ ↦ lin_degree (A i)
 
 theorem subst_one (p : RPoly d) : subst (1 : Mat d) p = p := by
   have h : (fun i ↦ lin ((1 : Mat d) i)) = X := by
     funext i
     simp [lin, Matrix.one_apply, apply_ite, ite_mul]
-  simp [subst, h]
+  simp [subst, h, MvPolynomial.aeval_X_left_apply]
 
 theorem projection_entry (P : Mat d) (hP : Projection P) (i j : Fin d) :
     |P i j| ≤ 1 := by

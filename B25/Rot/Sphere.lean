@@ -88,14 +88,14 @@ theorem zetaDot {n : ℕ} (x y : EuclideanSpace ℝ (Fin n)) : inner ℝ x y = x
 
 /-- The map from the unit sphere of `EuclideanSpace ℝ (Fin n)` to `Fin n → ℝ` is measurable. -/
 theorem zetaMeasurable (n : ℕ) :
-    Measurable (fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.1.ofLp) := by
+    Measurable (fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.val.ofLp) := by
   fun_prop
 
 /-- `B25.uniformSphere n` on a measurable set: the normalized surface measure of its preimage. -/
 theorem zetaApply {n : ℕ} {s : Set (Fin n → ℝ)} (hs : MeasurableSet s) :
     uniformSphere n s = ((volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere univ)⁻¹ *
       (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
-        ((fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.1.ofLp) ⁻¹' s) := by
+        ((fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.val.ofLp) ⁻¹' s) := by
   rw [uniformSphere, Measure.map_apply (zetaMeasurable n) hs, smul_apply, smul_eq_mul]
 
 /-- `B25.uniformSphere n` lives on the unit sphere `{y : y ⬝ᵥ y = 1}`. -/
@@ -105,7 +105,7 @@ theorem zetaOffSphere (n : ℕ) : uniformSphere n {y | y ⬝ᵥ y ≠ 1} = 0 := 
   convert measure_empty (μ := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere)
   ext x
   simp only [mem_preimage, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_not]
-  have hx := mem_sphere_zero_iff_norm.mp x.2
+  have hx := mem_sphere_zero_iff_norm.mp x.property
   rw [← zetaDot, real_inner_self_eq_norm_sq, hx, one_pow]
 
 /-- For `n ≥ 1`, the total surface measure is `n · vol(ball 0 1)`, nonzero and finite. -/
@@ -135,12 +135,12 @@ theorem zetaCap {n : ℕ} (hn : 0 < n) {u : Fin n → ℝ} (hu : u ⬝ᵥ u = 1)
     nlinarith [norm_nonneg u']
   have hs8 : 0 < 1 - ε ^ 2 / 8 := by nlinarith
   set C := Ioo (0 : ℝ) 1 • (Subtype.val ''
-    ((fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.1.ofLp) ⁻¹' {y | ε < |u ⬝ᵥ y|}))
+    ((fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.val.ofLp) ⁻¹' {y | ε < |u ⬝ᵥ y|}))
   have hsub : C ⊆ ball 0 (1 / 2) ∪ ball ((ε / 2) • u') (1 - ε ^ 2 / 8) ∪
       ball ((ε / 2) • (-u')) (1 - ε ^ 2 / 8) := by
     intro x hx
     obtain ⟨r, hr, _, ⟨y, hy, rfl⟩, rfl⟩ := Set.mem_smul.mp hx
-    refine capZetaCone hu' (mem_sphere_zero_iff_norm.mp y.2) hr.1 hr.2 hε0 hε1 ?_
+    refine capZetaCone hu' (mem_sphere_zero_iff_norm.mp y.property) hr.1 hr.2 hε0 hε1 ?_
     rw [hdot]
     exact hy
   set A := ENNReal.ofReal ((1 / 2 : ℝ) ^ n)
@@ -179,7 +179,7 @@ theorem zetaNumeric {n : ℕ} (hn : 320000 ≤ n) :
     pow_le_pow_left₀ (by norm_num) (by linarith) n
   have h2 : (1 - (1 / 100 : ℝ) ^ 2 / 8) ^ n ≤ Real.exp (-(1 / 80000)) ^ n :=
     pow_le_pow_left₀ (by norm_num) (by norm_num at hexp ⊢; linarith) n
-  rw [← Real.exp_nat_mul] at h1 h2
+  rw [← Real.exp_natCast_mul] at h1 h2
   have hsplit : Real.exp (n * -(1 / 80000)) =
       Real.exp (-(1 / 160000 * n)) * Real.exp (-(1 / 160000 * n)) := by
     rw [← Real.exp_add]

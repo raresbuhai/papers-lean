@@ -85,7 +85,7 @@ theorem three_numColored_grid (G : Graph) (hreg : G.IsRegular) {δ γ lam : ℝ}
       (clustersC G.1 (List.ofFn us)
         (gridCenters 3 Sg Kg (Nat.sqrt G.1) (List.ofFn fun k ↦ (ts k : ℕ)))).getD v 3 < 3 := by
     intro us ts v
-    rw [getD_clustersC _ _ v.2]
+    rw [getD_clustersC _ _ v.isLt]
     have h := clusterIdxC_lt (List.ofFn us)
       (gridCenters 3 Sg Kg (Nat.sqrt G.1) (List.ofFn fun k ↦ (ts k : ℕ)))
       (by rw [length_gridCenters]; norm_num) v
@@ -155,8 +155,8 @@ theorem three_numColored_grid (G : Graph) (hreg : G.IsRegular) {δ γ lam : ℝ}
         (gridCenters 3 Sg Kg (Nat.sqrt G.1) (List.ofFn fun k ↦ (ts k : ℕ))) v = (χ v : ℕ) := by
       by_contra h
       exact hv.1 (mem_filter.2 ⟨mem_univ _, h⟩)
-    rw [getD_clustersC _ _ v.2, hvB, hI]
-    simp only [(χ v).2, ↓reduceDIte, Fin.eta]
+    rw [getD_clustersC _ _ v.isLt, hvB, hI]
+    simp only [(χ v).isLt, ↓reduceDIte, Fin.eta]
     exact mem_sdiff.2 ⟨mem_part_self χ v, hv.2⟩
   have h1 := hspec us hus ts I hIind
   have h2 := three_sub_le_sum_max G _ (hp us ts) I (B ∪ S) hS'

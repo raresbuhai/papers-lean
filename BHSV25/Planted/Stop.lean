@@ -82,8 +82,8 @@ theorem stopP_count' {f : α → List Bool} (hf : ComputableInPolyTime f input e
     ComputableInPolyTime (fun a ↦ (f a).count true) input encUnary := by
   have hl : ComputableInPolyTime f input (encList encBool) :=
     (bits_encList_polyTime encBool).1.comp hf
-  exact .of_tidy (ComputableTidilyInPolyTime.countWithInput hl.tidy
-    (ComputableTidilyInPolyTime.const true))
+  exact ComputableInPolyTime.countWithInput hl
+    (ComputableInPolyTime.const true)
 
 /-- The range `64 k³ + 1` of the grid of centers, in unary, in polynomial time. -/
 theorem stopP_gridK' {k : α → ℕ} (hk : ComputableInPolyTime k input encUnary) :

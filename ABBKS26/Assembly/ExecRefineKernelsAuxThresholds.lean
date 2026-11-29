@@ -187,8 +187,8 @@ theorem verify_scan_complete (d n : ℕ) (pts : Points) (h : ℕ) (N : List ℕ)
       evalL (d a.1) (q a.1) ((pts a.1).getD a.2 []))
       (encPair input encNat) encRat := by
     apply eval_polytime (hd.comp (fst _ _)) (hq.comp (fst _ _))
-    exact .of_tidy (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector) []
-      (hp.comp (fst _ _)).tidy (snd _ _).tidy)
+    exact ComputableInPolyTime.listGetD_binary (encL := encList encVector) []
+      (hp.comp (fst _ _)) (snd _ _)
   exact cons' hv (cons' (rat_sub' hv (hW.comp (fst _ _)))
     (cons' (rat_add' hv (hW.comp (fst _ _))) (const [])))
 

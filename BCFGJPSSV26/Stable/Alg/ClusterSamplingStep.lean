@@ -658,7 +658,7 @@ theorem inv_tag3 {ph j : ℕ} {del : List ℕ} {D : List DumQ} {l : ℕ} {r₀ :
   have hp₀ := hfar₀.per_pos
   have he := K.H.eps_pos
   have he1 := K.H.eps_lt
-  have hwl : w.1 ≠ l := by
+  have hwl : w.val ≠ l := by
     intro h
     have hw' : w = K.fac l := by rw [← h, K.fac_fin]
     rw [hw', Ctx.dF, Instance.dd_self K.H.valid] at hw1

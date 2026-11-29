@@ -55,7 +55,7 @@ noncomputable def clSet (G : Graph) (k : ℕ) (c : List ℕ) (v j : ℕ) : Finse
   univ.filter fun y ↦ ((closeStep G.1 k (adjTable G) c)^[j] (initBits G.1 v)).getD y false = true
 
 theorem mem_clSet_zero {c : List ℕ} {v : ℕ} {y : Fin G.1} : y ∈ clSet G k c v 0 ↔ (y : ℕ) = v := by
-  rw [clSet, mem_filter, Function.iterate_zero, id, initBits, Net.getD_map_range _ _ _ y.2]
+  rw [clSet, mem_filter, Function.iterate_zero, id, initBits, Net.getD_map_range _ _ _ y.isLt]
   simp
 
 theorem mem_clSet_iff {c : List ℕ} {v j : ℕ} {y : Fin G.1} :
@@ -67,7 +67,7 @@ theorem mem_clSet_iff {c : List ℕ} {v j : ℕ} {y : Fin G.1} :
 theorem mem_clSet_succ {c : List ℕ} {v j : ℕ} {y : Fin G.1} :
     y ∈ clSet G k c v (j + 1) ↔
       y ∈ clSet G k c v j ∨ (c.getD y k = k ∧ ∃ z ∈ clSet G k c v j, G.2.Adj z y) := by
-  rw [mem_clSet_iff, Function.iterate_succ_apply', closeStep, Net.getD_map_range _ _ _ y.2]
+  rw [mem_clSet_iff, Function.iterate_succ_apply', closeStep, Net.getD_map_range _ _ _ y.isLt]
   simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, List.any_eq_true,
     List.mem_range]
   rw [← mem_clSet_iff]
@@ -82,7 +82,7 @@ theorem mem_clSet_succ {c : List ℕ} {v j : ℕ} {y : Fin G.1} :
   · rintro (h | ⟨h1, z, hz, h2⟩)
     · exact Or.inl h
     · right
-      refine ⟨h1, z, z.2, mem_clSet_iff.1 hz, ?_⟩
+      refine ⟨h1, z, z.isLt, mem_clSet_iff.1 hz, ?_⟩
       rw [Alg.adjBit_adjTable]; simpa using h2
 
 theorem clSet_mono (c : List ℕ) (v j : ℕ) : clSet G k c v j ⊆ clSet G k c v (j + 1) :=
@@ -247,7 +247,7 @@ theorem closure_eq_iterate (c : List ℕ) (v : ℕ) :
 theorem mem_bitsToList_closure (c : List ℕ) (v : ℕ) (z : Fin G.1) :
     (z : ℕ) ∈ Alg.bitsToList G.1 (closure G.1 k (adjTable G) c v) ↔ z ∈ clSet G k c v G.1 := by
   rw [Alg.mem_bitsToList, mem_clSet_iff, closure_eq_iterate]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨z.2, h⟩⟩
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨z.isLt, h⟩⟩
 
 theorem lt_of_mem_bitsToList {n z : ℕ} {b : List Bool} (h : z ∈ Alg.bitsToList n b) : z < n :=
   (Alg.mem_bitsToList.1 h).1
@@ -281,7 +281,7 @@ theorem validAssign_iff (c C σ : List ℕ) (hC : ∀ u ∈ C, u < G.1) :
   rw [validAssign, List.all_eq_true]
   constructor
   · intro h u hu w huw
-    have := List.all_eq_true.1 (h u hu) w (List.mem_range.2 w.2)
+    have := List.all_eq_true.1 (h u hu) w (List.mem_range.2 w.isLt)
     rw [Alg.adjBit_adjTable] at this
     simpa [huw] using this
   · intro h u hu
@@ -335,8 +335,8 @@ theorem brute_spec (χ : Fin G.1 → Fin k) (hχ : ∀ u v, G.2.Adj u v → χ u
       rw [hσs, List.mem_map] at hx
       obtain ⟨z, _, rfl⟩ := hx
       split_ifs
-      · exact (χ _).2
-      · exact lt_of_le_of_lt (Nat.zero_le _) (χ y).2
+      · exact (χ _).isLt
+      · exact lt_of_le_of_lt (Nat.zero_le _) (χ y).isLt
     have hσat : ∀ u : Fin G.1, (u : ℕ) ∈ L y → assignAt k c (L y) σs u = χ u := by
       intro u hu
       have hidx := List.idxOf_lt_length_of_mem hu
@@ -370,14 +370,14 @@ theorem brute_spec (χ : Fin G.1 → Fin k) (hχ : ∀ u v, G.2.Adj u v → χ u
     refine ⟨σ, hv, hlt, hlen, fun w hw ↦ ?_⟩
     have hwU : c.getD w k = k := clSet_subset_U c hy G.1 w hw
     have hLw : L w = L y := bitsToList_closure_congr c (clSet_eq c hy hw)
-    rw [brute, Net.getD_map_range _ _ _ w.2, ite_eq_left hwU, bruteAt]
+    rw [brute, Net.getD_map_range _ _ _ w.isLt, ite_eq_left hwU, bruteAt]
     have hLw' : Alg.bitsToList G.1 (closure G.1 k (adjTable G) c w) = L y := hLw
     rw [hLw', hσ, Option.map_some, Option.getD_some,
       assignAt_of_mem ((mem_bitsToList_closure c y w).2 hw)]
   have hself : ∀ y : Fin G.1, (y : ℕ) ∈ L y := fun y ↦
     (mem_bitsToList_closure c y y).2 (self_mem_clSet c y G.1)
   have hbc : ∀ y : Fin G.1, c.getD y k ≠ k → (brute G.1 k (adjTable G) c).getD y k = c.getD y k :=
-    fun y hy ↦ by rw [brute, Net.getD_map_range _ _ _ y.2, ite_eq_right hy]
+    fun y hy ↦ by rw [brute, Net.getD_map_range _ _ _ y.isLt, ite_eq_right hy]
   refine ⟨fun y ↦ ?_, fun u w huw ↦ ?_⟩
   · by_cases hy : c.getD y k = k
     · obtain ⟨σ, -, hlt, hlen, hb⟩ := hval y hy

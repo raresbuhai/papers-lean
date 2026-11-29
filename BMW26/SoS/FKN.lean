@@ -57,7 +57,7 @@ theorem symmDiff_singleton_ne_singleton (i j k : Fin m) :
   by_cases hjk : j = k
   · subst hjk
     rw [symmDiff_self] at h
-    exact Finset.singleton_ne_empty i h.symm
+    exact (Finset.singleton_nonempty i).ne_empty h.symm
   · have hj : j ∈ symmDiff ({j} : Finset (Fin m)) {k} := by
       simp [Finset.mem_symmDiff, hjk]
     have hk : k ∈ symmDiff ({j} : Finset (Fin m)) {k} := by
@@ -141,7 +141,7 @@ theorem sum_D_mul_lin (c : Fin m → ℝ) : ∑ x, (lin c x ^ 2 - 1) * lin c x =
     fun x ↦ by ring
   simp_rw [lin] at this
   simp_rw [this, ← Finset.mul_sum]
-  have h := sum_D_mul_chi_eq_zero c (S := {i}) (Finset.singleton_ne_empty i)
+  have h := sum_D_mul_chi_eq_zero c (S := {i}) (Finset.singleton_nonempty i).ne_empty
     (fun j k ↦ symmDiff_singleton_ne_singleton i j k)
   simp only [lin] at h
   rw [h, mul_zero]

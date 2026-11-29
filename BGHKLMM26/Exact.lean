@@ -112,8 +112,8 @@ theorem leadBlock_zRows {k : ℕ} (hk : k < I.1) :
         ⟨k, (length_zRows Q₀ I).symm ▸ hk⟩).map (Int.castRingHom ℝ) =
       (PDTestRat.commonDen (rowsQ Q₀ I) : ℝ) • leadBlock (aMat Q₀ I) ⟨k, hk⟩ := by
   ext i j
-  have hi : (i : ℕ) < I.1 := lt_of_lt_of_le i.2 hk
-  have hj : (j : ℕ) < I.1 := lt_of_lt_of_le j.2 hk
+  have hi : (i : ℕ) < I.1 := lt_of_lt_of_le i.isLt hk
+  have hj : (j : ℕ) < I.1 := lt_of_lt_of_le j.isLt hk
   simp only [map_apply, leadBlock, submatrix_apply,
     Cslib.Circuits.Rational.ofRows, of_apply, Fin.val_castLE, eq_intCast]
   rw [rowEntry_zRows Q₀ I hi hj, Matrix.smul_apply, smul_eq_mul]

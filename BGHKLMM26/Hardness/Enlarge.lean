@@ -63,8 +63,8 @@ theorem enlargeTable_polytime (k : ℕ) :
   have hb : ComputableInPolyTime (fun p : List ℕ × ℕ ↦
       p.1.getD (p.2 % p.1.length) 0 + p.1.length * (p.2 / p.1.length))
       (encPair (encList encNat) encUnary) encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_add' hget.tidy
-      (ComputableTidilyInPolyTime.unary_to_binary.comp hdiv.tidy))
+    (ComputableInPolyTime.binary_add' hget
+      (ComputableInPolyTime.unary_to_binary.comp hdiv))
   exact mapWithInput (f := fun (π : List ℕ) (l : ℕ) ↦
     π.getD (l % π.length) 0 + π.length * (l / π.length)) hl hb
 

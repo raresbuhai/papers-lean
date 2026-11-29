@@ -114,13 +114,13 @@ facilities. It is used only for `ℓ ≥ 1` on instances with a facility, where 
 the infimum is a minimum. (For `ℓ = 0` it is `0`, Lean's default value of an empty infimum, where
 the paper has `opt 0 = ∞`; `BCFGJPSSV26.Instance.IsStable` never uses it.) -/
 noncomputable def Instance.opt (I : Instance) (ℓ : ℕ) : ℝ :=
-  ⨅ S : {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ ℓ}, I.cost S.1
+  ⨅ S : {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ ℓ}, I.cost S.val
 
 /-- The **optimum of facility location** with uniform opening cost `f`: the least
 `cost S + f |S|` over nonempty sets `S` of facilities, the paper's `OPT_f` [BCFGJPSSV26a,
 Section 2]. The number `k` of the instance plays no role. -/
 noncomputable def Instance.optFL (I : Instance) (f : ℝ) : ℝ :=
-  ⨅ S : {S : Finset (Fin I.m) // S.Nonempty}, I.cost S.1 + f * S.1.card
+  ⨅ S : {S : Finset (Fin I.m) // S.Nonempty}, I.cost S.val + f * S.val.card
 
 /-- The instance is **`β`-stable** [BCFGJPSSV26b, Section 2]: removing one of the `k` centers
 raises the optimum by a factor at least `1 + β`, that is, `opt (k - 1) ≥ (1 + β) opt k`. For
@@ -137,7 +137,7 @@ def Instance.IsCenterList (I : Instance) (S : List ℕ) : Prop :=
 
 /-- The set of facilities in the list `S`. -/
 def Instance.centers (I : Instance) (S : List ℕ) : Finset (Fin I.m) :=
-  Finset.univ.filter fun i ↦ i.1 ∈ S
+  Finset.univ.filter fun i ↦ i.val ∈ S
 
 /-- Outputs are encoded as lists of numbers in binary. -/
 def encCenters : List ℕ ↪ List Bool := encList encNat

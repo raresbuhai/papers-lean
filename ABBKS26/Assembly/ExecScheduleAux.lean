@@ -41,8 +41,8 @@ private theorem dyadic_up {α : Type} {enc : α ↪ List Bool} {f : α → ℚ}
   unfold dyadicUp
   exact rat_two_pow' (binary_clog_two.comp
     (ite_decide (by
-      exact .of_tidy (ComputableTidilyInPolyTime.binary_le' (const 1).tidy
-        (rat_ceil hf).tidy)) (rat_ceil hf) (const 1)))
+      exact (ComputableInPolyTime.binary_le' (const 1)
+        (rat_ceil hf))) (rat_ceil hf) (const 1)))
 
 @[local fun_prop]
 private theorem dyadic_down {α : Type} {enc : α ↪ List Bool} {f : α → ℚ}
@@ -363,10 +363,10 @@ private theorem bounded_step_polytime (mode : Mode) :
   have hq := leakage_polytime mode |>.comp
     ((param_weight_polytime.comp (fst _ _)).prod
       ((bounded_k_polytime.comp (fst _ _)).prod (snd _ _)))
-  have hl := ComputableTidilyInPolyTime.encoding_length encRat |>.comp hq.tidy
+  have hl := ComputableInPolyTime.encoding_length encRat |>.comp hq
   unfold boundedStep cap
-  exact ite_decide (.of_tidy (ComputableTidilyInPolyTime.unary_le'
-    hl (fuel_polytime.comp (fst _ _)).tidy)) hq (initial_polytime.comp (fst _ _))
+  exact ite_decide (ComputableInPolyTime.unary_le'
+    hl (fuel_polytime.comp (fst _ _))) hq (initial_polytime.comp (fst _ _))
 
 private theorem bounded_step_length (mode : Mode) (x : ParamInput) (q : ℚ) :
     (encRat (boundedStep mode x q)).length ≤ x.1.2 + (encRat (initial x)).length := by
@@ -377,11 +377,10 @@ private theorem bounded_step_length (mode : Mode) (x : ParamInput) (q : ℚ) :
 
 private theorem loop_polytime (mode : Mode) :
     ComputableInPolyTime (loop mode) encParamInput encRat := by
-  apply ComputableInPolyTime.of_tidy
-  apply ComputableTidilyInPolyTime.iterateWith
-    (step := boundedStep mode) ComputableTidilyInPolyTime.id' count_polytime.tidy
-    initial_polytime.tidy (bounded_step_polytime mode).tidy
-    (fuel_polytime.tidy.polyBounded.add initial_polytime.polyBounded_length)
+  apply ComputableInPolyTime.iterateWith
+    (step := boundedStep mode) ComputableInPolyTime.id' count_polytime
+    initial_polytime (bounded_step_polytime mode)
+    (fuel_polytime.polyBounded.add initial_polytime.polyBounded_length)
   intro x i _
   cases i with
   | zero => exact Nat.le_add_left _ _
@@ -398,8 +397,8 @@ private theorem param_run_polytime (mode : Mode) :
     fun_prop
   unfold paramRun
   apply ite_decide
-  · exact .of_tidy (ComputableTidilyInPolyTime.decide_eq'
-      (binary_sub' (binary_sub' input_k_polytime (const 1)) index_polytime).tidy (const 0).tidy)
+  · exact ComputableInPolyTime.decide_eq'
+      (binary_sub' (binary_sub' input_k_polytime (const 1)) index_polytime) (const 0)
   · exact ht
   · exact (step_list_polytime mode).comp
       (param_weight_polytime.prod (bounded_k_polytime.prod (loop_polytime mode)))
@@ -409,9 +408,9 @@ def run (mode : Mode) (x : Input × ℕ) : Points :=
   (List.range (min x.2 x.1.k)).map fun h ↦ paramRun mode (x, h)
 
 theorem run_polytime (mode : Mode) : ComputableInPolyTime (run mode) encPadded encPoints := by
-  have hr := ComputableTidilyInPolyTime.range.comp
-    (binary_min_unary' (snd _ _) (k_polytime.comp (fst _ _))).tidy
-  exact mapWithInput (.of_tidy hr) (param_run_polytime mode)
+  have hr := ComputableInPolyTime.range.comp
+    (binary_min_unary' (snd _ _) (k_polytime.comp (fst _ _)))
+  exact mapWithInput (hr) (param_run_polytime mode)
 
 private theorem local_budget_pos (mode : Mode) (k n d : ℕ) (ps : ℕ → StepParams) :
     0 < localBudget mode k n d ps := by

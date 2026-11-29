@@ -56,7 +56,7 @@ theorem toFinsupp_expAt (k : Fin d) (e : ℕ) :
     Mono.toFinsupp d (expAt d k e) = Finsupp.single k e := by
   ext i
   rw [Mono.toFinsupp_apply, expAt, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range i.2, Option.map_some, Option.getD_some, Finsupp.single_apply]
+    List.getElem?_range i.isLt, Option.map_some, Option.getD_some, Finsupp.single_apply]
   by_cases h : i = k
   · subst h
     simp

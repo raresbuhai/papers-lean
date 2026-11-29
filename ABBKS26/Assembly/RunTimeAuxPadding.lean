@@ -18,19 +18,19 @@ def measure (budget : Input → ℕ) (x : Input) : ℕ :=
 /-- A deterministic padded list program has only linear dependence on the coin-string length. -/
 theorem padded_runtime (raw : Input × ℕ → Output) (budget : Input → ℕ)
     (hraw : ComputableInPolyTime raw Exec.encPadded encOutput) (E : ℕ)
-    (hbudget : ComputableTidilyInO budget encInput encUnary
+    (hbudget : ComputableInO budget encInput encUnary
       (fun x ↦ measure budget x ^ E) (fun x ↦ measure budget x ^ E)) :
     ∃ D, RunsInTime encInput encOutput (fun xr ↦ raw (xr.1, budget xr.1))
       (fun x ↦ measure budget x ^ D) := by
-  obtain ⟨d, e, hdeg⟩ := hraw.tidy.exists_degree
-  have hid : ComputableTidilyInO (id : Input → Input) encInput encInput
+  obtain ⟨d, e, hdeg⟩ := hraw.exists_degree
+  have hid : ComputableInO (id : Input → Input) encInput encInput
       (fun x ↦ (encInput x).length) (fun x ↦ (encInput x).length) :=
     .of_linear (.of_eq fun _ ↦ rfl)
   have hp := hid.prod hbudget
   have hr := hdeg.inO.comp hp
-  have hx := ComputableTidilyInO.fst encInput encBits
+  have hx := ComputableInO.fst encInput encBits
   have hall := hr.comp hx
-  obtain ⟨c, hc, _⟩ := hall.computableInO
+  obtain ⟨c, hc, _⟩ := hall
   refine ⟨E + d + 1, c * (2 + 3 ^ d), hc.mono (fun xr ↦ ?_) (fun xr ↦ ?_)⟩
   all_goals
     let W := measure budget xr.1

@@ -209,7 +209,7 @@ theorem success_prob (P : Prm) (hv : I.Valid) (hk : I.k ≤ I.m) {L : ℕ} {β :
       simp only [mem_filter, mem_univ, true_and] at hu
       refine mem_filter.2 ⟨mem_univ _, ?_⟩
       obtain ⟨t, ht⟩ := hu
-      refine ⟨t, t.2, ?_⟩
+      refine ⟨t, t.isLt, ?_⟩
       rw [window_toCh_block]
       exact ht
   have hpos : (0 : ℝ) < ((2 : ℝ) ^ b) ^ (Par.R P.N L * C) := by positivity

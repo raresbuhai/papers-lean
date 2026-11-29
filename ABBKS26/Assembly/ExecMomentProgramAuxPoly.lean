@@ -115,10 +115,10 @@ theorem allB_polytime : ComputableInPolyTime
       (encList (encList encUnary)) (encList (encList encNat)) := by
     have hrow : ComputableInPolyTime (fun l : List ℕ ↦ l)
         (encList encUnary) (encList encNat) := by
-      exact (ComputableInPolyTime.of_tidy
-        (ComputableTidilyInPolyTime.map unary_to_binary.tidy)).of_enc_eq fun l ↦ by simp
-    exact (ComputableInPolyTime.of_tidy
-      (ComputableTidilyInPolyTime.map hrow.tidy)).of_enc_eq fun l ↦ by simp
+      exact (
+        (ComputableInPolyTime.map unary_to_binary)).of_enc_eq fun l ↦ by simp
+    exact (
+      (ComputableInPolyTime.map hrow)).of_enc_eq fun l ↦ by simp
   exact h.comp SoS.Solver.Mono.allB_polytime
 
 theorem rat_pow' {α : Type} {input : α ↪ List Bool} {f : α → ℚ} {e : α → ℕ}

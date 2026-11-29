@@ -373,8 +373,8 @@ theorem solve' {Lb : α → ℕ} {P : α → Problem} (hLb : ComputableInPolyTim
 theorem solveD' {Lb : α → ℕ} {P : α → Problem} (hLb : ComputableInPolyTime Lb input encUnary)
     (hP : ComputableInPolyTime P input SoS.Solver.PolyTime.encProblemM) :
     ComputableInPolyTime (fun a ↦ (solve (Lb a) (P a)).getD []) input encRaw :=
-  .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput (solve' hLb hP).tidy
-    (ComputableTidilyInPolyTime.const []))
+  (ComputableInPolyTime.optionGetDWithInput (solve' hLb hP)
+    (ComputableInPolyTime.const []))
 
 theorem qvOfL_polytime : ComputableInPolyTime
     (fun q : ℕ × ℕ × ℕ × RawPoly × List ℚ ↦ qvOfL q.1 q.2.1 q.2.2.1 q.2.2.2.1 q.2.2.2.2)
@@ -482,8 +482,8 @@ theorem runL_polytime : ComputableInPolyTime
       whitenL z.1.2.1.2) E encM := whitenL' hP
   have hZp : ComputableInPolyTime (fun z : ((ℕ × ℕ) × (ℚ × Points) × List Bool × ℕ) × ℕ ↦
       (whitenL z.1.2.1.2).getD (pivot z.1.2.1.2.length z.1.1.2 z.1.2.2.1) []) E encV :=
-    .of_tidy (ComputableTidilyInPolyTime.listGetD_binary (encA := encV) (encL := encM) []
-      hZ.tidy hpiv.tidy)
+    (ComputableInPolyTime.listGetD_binary (encA := encV) (encL := encM) []
+      hZ hpiv)
   have hq := qvOfL' (dim' hP) hLb (unary_mul' (const 2) hs) hout
     (subL' (dim' hP) hZp (row' hZ (snd _ _)))
   have htau : ComputableInPolyTime (fun z : ((ℕ × ℕ) × (ℚ × Points) × List Bool × ℕ) × ℕ ↦

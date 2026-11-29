@@ -152,7 +152,7 @@ theorem nine_div_two_lt {wmin : ℝ} (hwmin : 0 < wmin) {t : ℕ} (ht : 10 ≤ t
     calc Real.exp (-((t : ℝ) / 10)) ≤ Real.exp (Real.log wmin) := Real.exp_le_exp.mpr hlog
       _ = wmin := Real.exp_log hwmin
   have h2 : (2 : ℝ) ^ t = Real.exp (t * Real.log 2) := by
-    rw [Real.exp_nat_mul, Real.exp_log two_pos]
+    rw [Real.exp_natCast_mul, Real.exp_log two_pos]
   have he : Real.exp (-((t : ℝ) / 10)) ^ 2 * 2 ^ t =
       Real.exp ((t : ℝ) * (Real.log 2 - 1 / 5)) := by
     rw [h2, sq, ← Real.exp_add, ← Real.exp_add]

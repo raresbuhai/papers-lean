@@ -94,7 +94,7 @@ theorem log_le_clog (n : ℕ) : log n ≤ Nat.clog 2 n * log 2 := by
 
 /-- `c log 2 < log n + log 2`, since `2^(c - 1) < n`, for `n ≥ 2`. -/
 theorem clog_lt_log (hn : 2 ≤ n) : Nat.clog 2 n * log 2 < log n + log 2 := by
-  have h := Nat.pow_pred_clog_lt_self one_lt_two (by omega : 1 < n)
+  have h := Nat.pow_pred_clog_lt_self 2 (by omega : 1 < n)
   have hc : 1 ≤ Nat.clog 2 n := Nat.clog_pos one_lt_two (by omega)
   have h' : (2 : ℝ) ^ (Nat.clog 2 n - 1) < n := by exact_mod_cast h
   have h2 := log_lt_log (by positivity) h'
@@ -190,7 +190,7 @@ theorem mdeg_exp_real (hT : 1 ≤ T) (c : ℕ) :
 /-- `m = 2^d` as `exp(d log 2)`. -/
 theorem mdeg_eq_exp (T n : ℕ) :
     (mdeg T n : ℝ) = exp ((((T - 1) * Nat.clog 2 n + T - 1) / T : ℕ) * log 2) := by
-  rw [exp_nat_mul, exp_log two_pos]
+  rw [exp_natCast_mul, exp_log two_pos]
   unfold mdeg
   push_cast
   rfl
@@ -257,7 +257,7 @@ theorem exp_sq_eq (hn : 0 < n) (hT : 1 ≤ T) :
   have hT0 : (T : ℝ) ≠ 0 := by
     have : (1 : ℝ) ≤ T := by exact_mod_cast hT
     linarith
-  rw [← exp_nat_mul, ← exp_log hn0, ← exp_add, log_exp]
+  rw [← exp_natCast_mul, ← exp_log hn0, ← exp_add, log_exp]
   congr 1
   field_simp
   ring

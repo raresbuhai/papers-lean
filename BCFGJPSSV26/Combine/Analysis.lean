@@ -31,18 +31,18 @@ theorem cost_nonneg {I : Instance} (hI : I.Valid) (S : Finset (Fin I.m)) : 0 ≤
     exact_mod_cast hI.nonneg _ _
 
 theorem opt_nonneg {I : Instance} (hI : I.Valid) (ℓ : ℕ) : 0 ≤ I.opt ℓ :=
-  Real.iInf_nonneg fun S ↦ cost_nonneg hI S.1
+  Real.iInf_nonneg fun S ↦ cost_nonneg hI S.val
 
 /-- **At most `m` facilities are open**, so `opt (min(k, m)) ≤ opt k`. -/
 theorem opt_k₀_le {I : Instance} (hI : I.Valid) : I.opt (k₀ I) ≤ I.opt I.k := by
   have : Nonempty {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ I.k} :=
     ⟨⟨{⟨0, hI.one_le_m⟩}, by simp, by simpa using hI.one_le_k⟩⟩
   refine le_ciInf fun S ↦ ?_
-  have hS : S.1.Nonempty ∧ S.1.card ≤ k₀ I :=
-    ⟨S.2.1, le_min S.2.2 (by simpa using S.1.card_le_univ)⟩
+  have hS : S.val.Nonempty ∧ S.val.card ≤ k₀ I :=
+    ⟨S.property.1, le_min S.property.2 (by simpa using S.val.card_le_univ)⟩
   have hbdd : BddBelow (Set.range fun S : {S : Finset (Fin I.m) // S.Nonempty ∧
-      S.card ≤ k₀ I} ↦ I.cost S.1) := ⟨0, by rintro _ ⟨S, rfl⟩; exact cost_nonneg hI _⟩
-  exact ciInf_le hbdd ⟨S.1, hS⟩
+      S.card ≤ k₀ I} ↦ I.cost S.val) := ⟨0, by rintro _ ⟨S, rfl⟩; exact cost_nonneg hI _⟩
+  exact ciInf_le hbdd ⟨S.val, hS⟩
 
 /-! ### A stable number of centers -/
 
@@ -98,7 +98,7 @@ theorem one_add_pow_le {M c : ℕ} (hM : 2 ≤ M) (hc : 1 ≤ c) :
   calc (1 + 1 / ((M * c : ℕ) : ℝ)) ^ c ≤ Real.exp (1 / ((M * c : ℕ) : ℝ)) ^ c :=
         pow_le_pow_left₀ (by positivity) h1 c
     _ = Real.exp (1 / (M : ℝ)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         have hc' : (c : ℝ) ≠ 0 := by exact_mod_cast (by omega : c ≠ 0)
         push_cast

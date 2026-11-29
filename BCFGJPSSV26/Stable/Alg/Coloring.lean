@@ -133,7 +133,7 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
     simp only [Ctx.b, Par.bits]
     omega
   have hZL : Q.Zstar ⊆ X.I.centers LS' := Q.Zstar_sub.trans sdiff_subset
-  have hpos : ∀ c ∈ X.I.centers LS', ∃ p, ∃ hp : p < LS'.length, LS'[p] = c.1 :=
+  have hpos : ∀ c ∈ X.I.centers LS', ∃ p, ∃ hp : p < LS'.length, LS'[p] = c.val :=
     fun c hc ↦ List.getElem_of_mem (Instance.mem_centers.1 hc)
   -- the centers to be blue
   let B : Finset (Fin X.I.m) := if h : (X.I.centers LS' \ Q.Zstar).Nonempty then
@@ -154,8 +154,8 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
   let T : Finset (Fin (2 ^ X.b)) := univ.filter fun v ↦ cbit X.b v = true
   let F : Finset (Fin (2 ^ X.b)) := univ.filter fun v ↦ cbit X.b v = false
   let A : Fin X.I.k → Finset (Fin (2 ^ X.b)) := fun e ↦
-    if ∃ c ∈ Q.Zstar, LS'[e.1]? = some c.1 then T
-    else if ∃ c ∈ B, LS'[e.1]? = some c.1 then F else univ
+    if ∃ c ∈ Q.Zstar, LS'[e.val]? = some c.val then T
+    else if ∃ c ∈ B, LS'[e.val]? = some c.val then F else univ
   have hsub : Fintype.piFinset A ⊆ univ.filter fun u : Fin X.I.k → Fin (2 ^ X.b) ↦
       Q.ColorEvent (X.I.centers (redOf LS' (colors X.b LS' (toCh u))))
         (X.I.centers (blueOf LS' (colors X.b LS' (toCh u)))) := by
@@ -180,7 +180,7 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
       have hdL := mem_sdiff.1 (hBL hdB)
       obtain ⟨p, hp, hpd⟩ := hpos _ hdL.1
       have hpk : p < X.I.k := by omega
-      have hnZ : ¬ ∃ c ∈ Q.Zstar, LS'[p]? = some c.1 := by
+      have hnZ : ¬ ∃ c ∈ Q.Zstar, LS'[p]? = some c.val := by
         rintro ⟨c', hc', h'⟩
         rw [List.getElem?_eq_getElem hp, Option.some.injEq, hpd] at h'
         exact hdL.2 (Fin.ext h' ▸ hc')
@@ -197,7 +197,7 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
       exact (mem_filter.1 hbit).2
   -- the number of constrained positions
   let cnt : Fin X.I.k → ℕ := fun e ↦
-    if ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1 then 1 else 0
+    if ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val then 1 else 0
   have hK : (2 : ℝ) ^ X.b = 2 * 2 ^ (X.b - 1) := by
     rw [← pow_succ']
     congr 1
@@ -207,19 +207,19 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
   have hA : ∀ e, (2 : ℝ) ^ X.b * (1 / 2) ^ cnt e ≤ (A e).card := by
     intro e
     simp only [A, cnt]
-    by_cases h1 : ∃ c ∈ Q.Zstar, LS'[e.1]? = some c.1
-    · have h1' : ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1 :=
+    by_cases h1 : ∃ c ∈ Q.Zstar, LS'[e.val]? = some c.val
+    · have h1' : ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val :=
         let ⟨c, hc, h⟩ := h1
         ⟨c, mem_union_left _ hc, h⟩
       rw [ite_eq_left h1, ite_eq_left h1', hcT, hK, pow_one]
       linarith
-    · by_cases h2 : ∃ c ∈ B, LS'[e.1]? = some c.1
-      · have h2' : ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1 :=
+    · by_cases h2 : ∃ c ∈ B, LS'[e.val]? = some c.val
+      · have h2' : ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val :=
           let ⟨c, hc, h⟩ := h2
           ⟨c, mem_union_right _ hc, h⟩
         rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left h2', hcF, hK, pow_one]
         linarith
-      · have h3 : ¬ ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1 := by
+      · have h3 : ¬ ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val := by
           rintro ⟨c, hc, h⟩
           rcases mem_union.1 hc with hc | hc
           · exact h1 ⟨c, hc, h⟩
@@ -229,7 +229,7 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
         push_cast
         rfl
   have hC : ∑ e, cnt e =
-      (univ.filter fun e : Fin X.I.k ↦ ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1).card := by
+      (univ.filter fun e : Fin X.I.k ↦ ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val).card := by
     simp only [cnt]
     rw [sum_boole, Nat.cast_id]
   have hZs : Q.Zstar.card ≤ X.s := by
@@ -239,10 +239,10 @@ theorem Partition.card_colorEvent {X : Ctx} (H : Hyp X) {Λ₁ : List (Dummy X.I
     rw [List.length_append] at h2
     omega
   have hCle : (univ.filter fun e : Fin X.I.k ↦
-      ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1).card ≤ 2 * X.s := by
-    have h1 : (univ.filter fun e : Fin X.I.k ↦ ∃ c ∈ Q.Zstar ∪ B, LS'[e.1]? = some c.1).card ≤
+      ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val).card ≤ 2 * X.s := by
+    have h1 : (univ.filter fun e : Fin X.I.k ↦ ∃ c ∈ Q.Zstar ∪ B, LS'[e.val]? = some c.val).card ≤
         ((Q.Zstar ∪ B).map Fin.valEmbedding).card := by
-      refine card_le_card_of_injOn (fun e ↦ (LS'[e.1]?).getD 0) (fun e he ↦ ?_)
+      refine card_le_card_of_injOn (fun e ↦ (LS'[e.val]?).getD 0) (fun e he ↦ ?_)
         (fun e he e' he' h ↦ ?_)
       · obtain ⟨c, hc, h⟩ := (mem_filter.1 he).2
         simp only [h, Option.getD_some]

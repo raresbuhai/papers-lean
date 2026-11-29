@@ -145,8 +145,8 @@ theorem card_ge_le_of_remove (χ : ι → Fin k) {X Q : Matrix ι ι ℝ} (hX : 
   set T₁ := univ.filter fun i ↦ r₁ ≤ hX.eigenvalues i
   set T₂ := univ.filter fun i ↦ hX.eigenvalues i ≤ -r₂
   let w : T₁ ⊕ (Fin k × T₂) → ι → ℝ := fun j ↦ match j with
-    | Sum.inl i => ⇑(hX.eigenvectorBasis i.1)
-    | Sum.inr (a, i) => restr χ a ⇑(hX.eigenvectorBasis i.1)
+    | Sum.inl i => ⇑(hX.eigenvectorBasis i.val)
+    | Sum.inr (a, i) => restr χ a ⇑(hX.eigenvectorBasis i.val)
   have hcard : Fintype.card (T₁ ⊕ (Fin k × T₂)) = T₁.card + k * T₂.card := by
     simp
   rw [← hcard]
@@ -190,8 +190,8 @@ theorem card_le_neg_le_of_remove (χ : ι → Fin k) {X Q : Matrix ι ι ℝ} (h
   set T₁ := univ.filter fun i ↦ r₁ ≤ hX.eigenvalues i
   set T₂ := univ.filter fun i ↦ hX.eigenvalues i ≤ -r₂
   let w : (Fin k × T₁) ⊕ T₂ → ι → ℝ := fun j ↦ match j with
-    | Sum.inl (a, i) => restr χ a ⇑(hX.eigenvectorBasis i.1)
-    | Sum.inr i => ⇑(hX.eigenvectorBasis i.1)
+    | Sum.inl (a, i) => restr χ a ⇑(hX.eigenvectorBasis i.val)
+    | Sum.inr i => ⇑(hX.eigenvectorBasis i.val)
   have hcard : Fintype.card ((Fin k × T₁) ⊕ T₂) = k * T₁.card + T₂.card := by
     simp
   rw [← hcard]

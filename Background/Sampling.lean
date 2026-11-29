@@ -88,7 +88,7 @@ theorem chunkEquiv_fst {T N b : ℕ} (h : N * b ≤ T) (c : Fin T → Bool) (e :
     have h1 : (e : ℕ) * b + t < N * b := by
       calc (e : ℕ) * b + t < (e : ℕ) * b + b := by omega
         _ = ((e : ℕ) + 1) * b := by ring
-        _ ≤ N * b := Nat.mul_le_mul_right _ e.2
+        _ ≤ N * b := Nat.mul_le_mul_right _ e.isLt
     omega
   have hget : (List.ofFn c).getD ((e : ℕ) * b + t) false = c ⟨(e : ℕ) * b + t, hlt⟩ := by
     rw [List.getD_eq_getElem (List.ofFn c) false (by simpa using hlt), List.getElem_ofFn]
@@ -157,8 +157,8 @@ theorem pairAt_bijective (n : ℕ) : Function.Bijective (pairAt n) := by
   constructor
   · intro i i' h
     simp only [pairAt, toPair, Subtype.mk.injEq, Sym2.eq_iff, Fin.getElem_fin] at h
-    have hi := mem_pairsF.1 (List.getElem_mem (l := pairsF n) i.2)
-    have hi' := mem_pairsF.1 (List.getElem_mem (l := pairsF n) i'.2)
+    have hi := mem_pairsF.1 (List.getElem_mem (l := pairsF n) i.isLt)
+    have hi' := mem_pairsF.1 (List.getElem_mem (l := pairsF n) i'.isLt)
     have heq : (pairsF n)[(i : ℕ)] = (pairsF n)[(i' : ℕ)] := by
       rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact Prod.ext h1 h2
@@ -198,7 +198,7 @@ def graphB (ω : Pair V → Bool) : SimpleGraph V := graphOf fun e ↦ ω e = tr
 
 open Classical in
 /-- The edges of a graph, as a function on the pairs. -/
-noncomputable def edgeB (R : SimpleGraph V) : Pair V → Bool := fun e ↦ decide (e.1 ∈ R.edgeSet)
+noncomputable def edgeB (R : SimpleGraph V) : Pair V → Bool := fun e ↦ decide (e.val ∈ R.edgeSet)
 
 theorem graphB_edgeB (R : SimpleGraph V) : graphB (edgeB R) = R := by
   ext u v
@@ -281,8 +281,8 @@ noncomputable def chunkGraph (n b j : ℕ) (l : List Bool) : SimpleGraph (Fin n)
 noncomputable def supProb (p r : I) : I :=
   ⟨p + r - p * r, by
     constructor
-    · nlinarith [p.2.1, p.2.2, r.2.1, r.2.2]
-    · nlinarith [p.2.1, p.2.2, r.2.1, r.2.2]⟩
+    · nlinarith [p.property.1, p.property.2, r.property.1, r.property.2]
+    · nlinarith [p.property.1, p.property.2, r.property.1, r.property.2]⟩
 
 /-- The probability `j / 2^b`, for `j ≤ 2^b`. -/
 noncomputable def dyadic (b j : ℕ) (hj : j ≤ 2 ^ b) : I :=

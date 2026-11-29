@@ -74,7 +74,7 @@ private theorem Hyp.rowR_le {X : Ctx} (H : Hyp X) {c : Fin X.I.m} (hc : X.IsFar 
   have hA := hc.costO_pos
   have hp := hc.per_pos
   have hC : (X.C c).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h
     have : X.costO c = 0 := by rw [Ctx.costO, costAt, h, sum_empty]
     linarith

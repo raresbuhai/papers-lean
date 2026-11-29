@@ -259,7 +259,7 @@ theorem bounds_of_lt {γ : ℚ} (hγ : 0 < γ) {d D s Λ : ℕ} (hd : 1 ≤ d)
       calc (2 : ℝ) ^ ⌊2 * γ⌋₊ ≤ exp 1 ^ ⌊2 * γ⌋₊ := by
             gcongr
             linarith [add_one_le_exp (1 : ℝ)]
-        _ = exp (⌊2 * γ⌋₊ * 1) := (exp_nat_mul 1 _).symm
+        _ = exp (⌊2 * γ⌋₊ * 1) := (exp_natCast_mul _ 1).symm
         _ ≤ E := by
           rw [mul_one]
           exact exp_le_exp.2 hfl
@@ -328,7 +328,7 @@ theorem expHi_bounds {γ : ℚ} (hγ : 0 < γ) {m : ℕ} (hm : 0 < m) :
     exact hlt.le
   have hE : exp (2 * (γ : ℝ)) = exp (((2 * γ / N : ℚ) : ℝ)) ^ N := by
     have hN' : (N : ℝ) ≠ 0 := by positivity
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     field_simp

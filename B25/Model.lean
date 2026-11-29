@@ -79,7 +79,7 @@ compact set. For `S = ∅` there is no such `β`, and the infimum is `0`. -/
 noncomputable def reConst {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (X : Matrix (Fin n) ι ℝ) (S : Finset ι) : ℝ :=
   ⨅ β : {β : ι → ℝ // β ∈ cone S ∧ ∃ j ∈ S, β j ≠ 0},
-    ((X *ᵥ β.1) ⬝ᵥ (X *ᵥ β.1) / n) / ∑ j ∈ S, β.1 j ^ 2
+    ((X *ᵥ β.val) ⬝ᵥ (X *ᵥ β.val) / n) / ∑ j ∈ S, β.val j ^ 2
 
 /-- `X_S`: the `n × |S|` matrix of the columns of `X` indexed by `S`. A set `S' ⊆ S` is a set of
 its columns as `S'.subtype (· ∈ S)`. -/
@@ -113,7 +113,7 @@ probability measure and seen as a measure on `Fin n → ℝ`. -/
 noncomputable def uniformSphere (n : ℕ) : Measure (Fin n → ℝ) :=
   (((volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere Set.univ)⁻¹ •
     (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere).map
-      fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.1.ofLp
+      fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.val.ofLp
 
 /-! ### Sparse linear regression and the Lasso -/
 

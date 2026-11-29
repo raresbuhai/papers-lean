@@ -151,7 +151,7 @@ theorem getD_unitExp {n k e i : ℕ} (hi : i < n) :
 theorem toFinsupp_unitExp {n : ℕ} (k : Fin n) (e : ℕ) :
     Mono.toFinsupp n (unitExp n k e) = Finsupp.single k e := by
   ext i
-  rw [Mono.toFinsupp_apply, getD_unitExp i.2, Finsupp.single_apply]
+  rw [Mono.toFinsupp_apply, getD_unitExp i.isLt, Finsupp.single_apply]
   by_cases h : i = k
   · subst h
     simp
@@ -168,7 +168,7 @@ theorem toFinsupp_replicate (n : ℕ) : Mono.toFinsupp n (List.replicate n 0) = 
 theorem toFinsupp_append {n : ℕ} {u : List ℕ} (hu : u.length = n) (α : List ℕ) :
     Mono.toFinsupp n (u ++ α) = Mono.toFinsupp n u := by
   ext i
-  rw [Mono.toFinsupp_apply, Mono.toFinsupp_apply, List.getD_append _ _ _ _ (hu ▸ i.2)]
+  rw [Mono.toFinsupp_apply, Mono.toFinsupp_apply, List.getD_append _ _ _ _ (hu ▸ i.isLt)]
 
 theorem termPoly_append {n : ℕ} {u : List ℕ} (hu : u.length = n) (α : List ℕ) (c : ℚ) :
     termPoly n (u ++ α, c) = termPoly n (u, c) := by
@@ -300,7 +300,7 @@ theorem udeg_append {n : ℕ} {u : List ℕ} (hu : u.length = n) (α : List ℕ)
 theorem udeg_unitExp {n : ℕ} (k : Fin n) (e : ℕ) : udeg n (unitExp n k e) = e := by
   rw [udeg, sum_range_map]
   have : ∀ i : Fin n, (unitExp n k e).getD i 0 = if i = k then e else 0 := fun i => by
-    rw [getD_unitExp i.2]
+    rw [getD_unitExp i.isLt]
     simp [Fin.val_inj]
   simp_rw [this]
   simp
@@ -347,9 +347,9 @@ theorem powE_unitExp {S : Type*} [CommMonoid S] {d : ℕ} (φ : Fin d → S) (a 
   simp only [powE]
   rw [Finset.prod_eq_single a (fun b _ hb => by
     have : (b : ℕ) ≠ a := fun h => hb (Fin.ext h)
-    rw [getD_unitExp b.2]
+    rw [getD_unitExp b.isLt]
     simp [this]) (by simp)]
-  rw [getD_unitExp a.2]
+  rw [getD_unitExp a.isLt]
   simp
 
 theorem powE_X_eq_monomial {R : Type*} [CommSemiring R] {d : ℕ} (e : List ℕ) :
@@ -382,7 +382,7 @@ theorem powE_expo {S : Type*} [CommMonoid S] {d : ℕ} (φ : Fin d → S) (e : L
     powE φ (expo d e) = powE φ e := by
   unfold powE
   refine Finset.prod_congr rfl fun a _ => ?_
-  rw [getD_expo _ a.2]
+  rw [getD_expo _ a.isLt]
 
 theorem map_getD_range {d : ℕ} {α : List ℕ} (h : α.length = d) :
     (List.range d).map (fun a => α.getD a 0) = α := by

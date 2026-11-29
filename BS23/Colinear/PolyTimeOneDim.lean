@@ -209,17 +209,17 @@ theorem intLt' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
 theorem intAdd' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encIntBin :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_add' hf.tidy hg.tidy)
+  (ComputableInPolyTime.intBin_add' hf hg)
 
 theorem intSub' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ f a - g a) input encIntBin :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_sub' hf.tidy hg.tidy)
+  (ComputableInPolyTime.intBin_sub' hf hg)
 
 theorem intMul' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ f a * g a) input encIntBin :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_mul' hf.tidy hg.tidy)
+  (ComputableInPolyTime.intBin_mul' hf hg)
 
 theorem boolOr' {f g : α → Bool} (hf : ComputableInPolyTime f input encBool)
     (hg : ComputableInPolyTime g input encBool) :

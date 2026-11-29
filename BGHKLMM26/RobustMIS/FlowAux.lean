@@ -470,7 +470,8 @@ theorem kDom_kern (m : ℕ) :
 
 theorem exp_neg_half_mul_log {t : ℝ} (ht : 0 < t) (k : ℕ) :
     Real.exp (-((k : ℝ) / 2) * Real.log t) = (√t)⁻¹ ^ k := by
-  rw [← Real.exp_log (Real.sqrt_pos.2 ht), ← Real.exp_neg, ← Real.exp_nat_mul, Real.log_sqrt ht.le]
+  rw [← Real.exp_log (Real.sqrt_pos.2 ht), ← Real.exp_neg, ← Real.exp_natCast_mul,
+    Real.log_sqrt ht.le]
   congr 1
   ring
 

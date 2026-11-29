@@ -63,9 +63,9 @@ open Classical in
 theorem adjBit_adjTable (G : Graph) (u v : Fin G.1) :
     adjBit G.1 (adjTable G) u v = decide (G.2.Adj u v) := by
   have hlt : (u : ℕ) * G.1 + v < G.1 * G.1 :=
-    calc (u : ℕ) * G.1 + v < u * G.1 + G.1 := Nat.add_lt_add_left v.2 _
+    calc (u : ℕ) * G.1 + v < u * G.1 + G.1 := Nat.add_lt_add_left v.isLt _
       _ = (u + 1) * G.1 := (Nat.succ_mul _ _).symm
-      _ ≤ G.1 * G.1 := Nat.mul_le_mul_right _ u.2
+      _ ≤ G.1 * G.1 := Nat.mul_le_mul_right _ u.isLt
   have hk : (⟨(u : ℕ) * G.1 + v, hlt⟩ : Fin (G.1 * G.1)) = finProdFinEquiv (u, v) :=
     Fin.ext (by rw [finProdFinEquiv_apply_val]; ring)
   rw [adjBit, List.getD_eq_getElem _ _ (by rw [length_adjTable]; exact hlt)]
@@ -115,13 +115,13 @@ theorem getD_listToBits {n v : ℕ} (s : List ℕ) (hv : v < n) :
 
 theorem mem_vertexSet_listToBits (G : Graph) (s : List ℕ) (v : Fin G.1) :
     v ∈ G.vertexSet (listToBits G.1 s) ↔ (v : ℕ) ∈ s := by
-  rw [Graph.vertexSet, Finset.mem_filter, getD_listToBits s v.2, decide_eq_true_iff]
+  rw [Graph.vertexSet, Finset.mem_filter, getD_listToBits s v.isLt, decide_eq_true_iff]
   exact and_iff_right (Finset.mem_univ _)
 
 theorem mem_vertexSet_iff (G : Graph) (b : List Bool) (v : Fin G.1) :
     v ∈ G.vertexSet b ↔ (v : ℕ) ∈ bitsToList G.1 b := by
   rw [Graph.vertexSet, Finset.mem_filter, mem_bitsToList]
-  exact ⟨fun h ↦ ⟨v.2, h.2⟩, fun h ↦ ⟨Finset.mem_univ _, h.2⟩⟩
+  exact ⟨fun h ↦ ⟨v.isLt, h.2⟩, fun h ↦ ⟨Finset.mem_univ _, h.2⟩⟩
 
 /-- The set given by bits, as a set of numbers: the image of `G.vertexSet b`. -/
 theorem map_vertexSet (G : Graph) (b : List Bool) :

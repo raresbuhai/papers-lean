@@ -122,8 +122,8 @@ theorem wsample' {b u : α → ℕ} {w : α → List ℚ} (hb : ComputableInPoly
       (encList encRat) := hw.comp (fst _ _)
   have htake : ComputableInPolyTime (fun p : α × ℕ ↦ (w p.1).take (p.2 + 1))
       (encPair input encUnary) (encList encRat) :=
-    .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hw'.tidy
-      (unary_add' (snd _ _) (const 1)).tidy)
+    (ComputableInPolyTime.listTakeWithInput hw'
+      (unary_add' (snd _ _) (const 1)))
   have htest : ComputableInPolyTime (fun p : α × ℕ ↦
       decide (((u p.1 : ℕ) : ℚ) * (w p.1).sum < 2 ^ b p.1 * ((w p.1).take (p.2 + 1)).sum))
       (encPair input encUnary) encBool :=

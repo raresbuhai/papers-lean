@@ -34,9 +34,9 @@ theorem radius_polytime : ComputableInPolyTime radius encArgs encNat := by
 
 theorem count_polytime : ComputableInPolyTime count encArgs encUnary := by
   have hb : ComputableInPolyTime (fun a : Args ↦ 2 * radius a + 3) encArgs encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_add'
-      (ComputableTidilyInPolyTime.binary_mul' (const 2).tidy radius_polytime.tidy)
-      (const 3).tidy)
+    (ComputableInPolyTime.binary_add'
+      (ComputableInPolyTime.binary_mul' (const 2) radius_polytime)
+      (const 3))
   exact binary_min_unary' (snd _ _) hb
 
 theorem window_polytime : ComputableInPolyTime (fun q : Args × ℕ ↦ window q.1 q.2)

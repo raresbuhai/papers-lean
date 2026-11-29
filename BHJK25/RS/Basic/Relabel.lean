@@ -25,8 +25,8 @@ variable {k T n : ℕ}
 
 /-- The image of a `k`-set under a permutation. -/
 def kmap (σ : Equiv.Perm (Fin n)) : KSet k n ≃ KSet k n where
-  toFun S := ⟨S.1.map σ.toEmbedding, by rw [card_map]; exact S.2⟩
-  invFun S := ⟨S.1.map σ.symm.toEmbedding, by rw [card_map]; exact S.2⟩
+  toFun S := ⟨S.val.map σ.toEmbedding, by rw [card_map]; exact S.property⟩
+  invFun S := ⟨S.val.map σ.symm.toEmbedding, by rw [card_map]; exact S.property⟩
   left_inv S := by
     apply Subtype.ext
     ext x

@@ -603,7 +603,7 @@ theorem coefficient_decode (d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ)
   rw [decode_append, decode_append, decode_constant, hdata, decode_scale, hg]
   rw [Rat.cast_mul, Rat.cast_mul, Rat.cast_natCast, coeff_real d _ μ hμ, hnorm]
   simp only [Rat.cast_neg, Rat.cast_one, C_neg, C_1, neg_one_mul]
-  simp only [momentTemplate, coeff_sub, coeff_sum, coeff_C_mul,
+  simp only [momentTemplate, AddMonoidAlgebra.coeff_sub_apply, coeff_sum, coeff_C_mul,
     Rounding.embedCoeff, coeff_map, map_mul]
   simp only [map_C, Fin.getElem_fin, gramOffset_agrees]
   simp only [mul_assoc, coeff_C_mul, coeff_map]
@@ -766,7 +766,8 @@ private theorem coeff_one_mass (n : ℕ) (c : ℝ) (i : ℕ) (hi : i < n) :
       have hj' : j.val ≠ i := fun h ↦ hj (Fin.ext h)
       simp [coeff_X, Finsupp.single_left_inj one_ne_zero, hj']
     · simp
-  rw [coeff_sub, hs, coeff_C, ite_eq_right (zero_ne_single' i 1 one_ne_zero), sub_zero]
+  rw [AddMonoidAlgebra.coeff_sub_apply, hs, coeff_C, ite_eq_right (zero_ne_single' i 1 one_ne_zero),
+    sub_zero]
 
 private theorem coeff_one_one_sub (i : ℕ) :
     (1 - X i : Rounding.NPoly).coeff (Finsupp.single i 1) = -1 := by
@@ -896,8 +897,8 @@ private theorem blockPoints_polytime : ComputableInPolyTime blockPoints
       input (encList encNat) := by
   unfold unitExp
   apply mapWithInput (range.comp hv)
-  exact ite_decide (.of_tidy (ComputableTidilyInPolyTime.decide_eq'
-    (snd _ _).tidy (hi.comp (fst _ _)).tidy))
+  exact ite_decide (ComputableInPolyTime.decide_eq'
+    (snd _ _) (hi.comp (fst _ _)))
     (he.comp (fst _ _)) (const 0)
 
 @[fun_prop] private theorem constant_polytime {α : Type} {input : α ↪ List Bool}
@@ -964,8 +965,8 @@ private def gramOffsetB (L n d : ℕ) (J : List ℕ) (a : ℕ) : ℕ :=
   unfold gramOffsetB
   apply unary_add' hn
   apply MomentExpansion.unary_sum.comp
-  apply mapWithInput (.of_tidy
-    (ComputableTidilyInPolyTime.listTakeWithInput hJ.tidy ha.tidy))
+  apply mapWithInput
+    (ComputableInPolyTime.listTakeWithInput hJ ha)
   exact (unary_pow 2).comp ((length_list (encList encNat)).comp
     (allB_polytime (hL.comp (fst _ _)) (hd.comp (fst _ _)) (snd _ _)))
 
@@ -1018,10 +1019,10 @@ private theorem gramProducts_polytime {α : Type} {input : α ↪ List Bool}
   have hbase := (fst input (encPair (encList encNat) encUnary)).comp
     (fst _ (encPair (encList encNat) encUnary))
   apply ite_decide
-  · exact .of_tidy (ComputableTidilyInPolyTime.decide_eq'
+  · exact ComputableInPolyTime.decide_eq'
       (SoS.Solver.Poly.addE' (hd.comp hbase)
         (((fst _ _).comp (snd _ _)).comp (fst _ _))
-        ((fst _ _).comp (snd _ _))).tidy (hμ.comp hbase).tidy)
+        ((fst _ _).comp (snd _ _))) (hμ.comp hbase)
   · exact gramProducts_polytime (hv.comp hbase) (hs.comp hbase) (hlen.comp hbase)
       (((snd _ _).comp (snd _ _)).comp (fst _ _)) ((snd _ _).comp (snd _ _))
   · exact const []
@@ -1173,7 +1174,7 @@ private theorem epsInput_polytime : ComputableInPolyTime
 private theorem ballB_polytime : ComputableInPolyTime ballB encMomentInput encRat := by
   have hlen : ComputableInPolyTime (fun q : MomentInput ↦ (encMomentArgs q.1).length)
       encMomentInput encUnary :=
-    .of_tidy ((ComputableTidilyInPolyTime.encoding_length encMomentArgs).comp (fst _ _).tidy)
+    ((ComputableInPolyTime.encoding_length encMomentArgs).comp (fst _ _))
   exact rat_two_pow' (unary_mul'
     ((unary_pow 4).comp (unary_add' hlen (const 2)))
     ((unary_pow 4).comp (unary_add' cappedMax_polytime (const 1))))
@@ -1342,12 +1343,10 @@ theorem prepare_polytime : ComputableInPolyTime prepare encMomentInput
   have hlen : ComputableInPolyTime
       (fun q ↦ (SoS.Solver.encProblem (guardedProblem q)).length)
       encMomentInput encUnary :=
-    (ComputableInPolyTime.of_tidy
-      (ComputableTidilyInPolyTime.encoding_length SoS.Solver.encProblem)).comp hP
+    (ComputableInPolyTime.encoding_length SoS.Solver.encProblem).comp hP
   have ha : ComputableInPolyTime (fun q : MomentInput ↦ (encMomentArgs q.1).length)
       encMomentInput encUnary :=
-    (ComputableInPolyTime.of_tidy
-      (ComputableTidilyInPolyTime.encoding_length encMomentArgs)).comp (fst _ _)
+    (ComputableInPolyTime.encoding_length encMomentArgs).comp (fst _ _)
   have hp : ComputableInPolyTime precision encMomentInput encUnary :=
     (unary_pow 2).comp (unary_add' (unary_add' hlen ha) (const 2))
   have hacc : ComputableInPolyTime accuracy encMomentInput encRat :=
@@ -1747,7 +1746,7 @@ private theorem readWeight_polytime {α : Type} {input : α ↪ List Bool}
     (hi : ComputableInPolyTime i input encUnary) :
     ComputableInPolyTime (fun x ↦ readWeight (v x) (out x) (i x)) input encRat :=
   rat_min' (rat_max' (SoS.Solver.Poly.coeff' hv
-    (.of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput ho.tidy (const []).tidy))
+    (ComputableInPolyTime.optionGetDWithInput ho (const []))
     (unitExp_polytime hv hi (const 1))) (const 0)) (const 1)
 
 private def recoveryB (L d : ℕ) (pts : Points) (J : List ℕ) (R v : ℕ)
@@ -1778,8 +1777,8 @@ private theorem recoveryB_polytime {α : Type} {input : α ↪ List Bool}
       input encVector := mapWithInput (range.comp hn)
     (readWeight_polytime (hv.comp (fst _ _)) (ho.comp (fst _ _)) (snd _ _))
   have hW := rat_sum' hweights
-  have hzip := ComputableInPolyTime.of_tidy
-    ((ComputableTidilyInPolyTime.zip encVector encRat).comp (hx.prod hweights).tidy)
+  have hzip :=
+    ((ComputableInPolyTime.zip encVector encRat).comp (hx.prod hweights))
   unfold recoveryB
   apply mapWithInput (range.comp (unary_add' hR (const 1)))
   apply ite_decide (decide_mem (hJ.comp (fst _ _)) (snd _ _))

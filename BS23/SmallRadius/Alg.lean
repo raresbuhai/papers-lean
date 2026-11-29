@@ -91,7 +91,7 @@ theorem toFinsupp_pairExp {N : ℕ} (a b : Fin N) :
     Mono.toFinsupp N (pairExp N a b) = Finsupp.single a 1 + Finsupp.single b 1 := by
   ext i
   rw [Mono.toFinsupp_apply, Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply]
-  simp only [pairExp, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
+  simp only [pairExp, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt,
     Option.map_some, Option.getD_some]
   have h1 : ((i : ℕ) = a) ↔ (a = i) := by rw [eq_comm, Fin.ext_iff]
   have h2 : ((i : ℕ) = b) ↔ (b = i) := by rw [eq_comm, Fin.ext_iff]
@@ -260,7 +260,8 @@ end Round
 theorem budgetOK_of_budget_le {P : Problem} (hP : P.Valid) (ηγ : ℚ × ℚ) {L : ℕ}
     (h : budget (P, ηγ) ≤ L) : Correctness.BudgetOK P L := by
   have hB := Correctness.budgetOK_budget hP ηγ
-  exact ⟨⟨hB.1.1.trans h, hB.1.2.trans h, hB.1.3.trans h⟩, fun S hS => (hB.2 S hS).trans h⟩
+  exact ⟨⟨hB.enough.deg.trans h, hB.enough.vars.trans h, hB.enough.ineqs.trans h⟩,
+    fun S hS => (hB.prod S hS).trans h⟩
 
 /-- **The solver is correct** on a valid problem with a budget that suffices. -/
 theorem correct_core {P : Problem} (hP : P.Valid) {η γ : ℚ} (hη : 0 < η) (hγ : 0 < γ) {L : ℕ}

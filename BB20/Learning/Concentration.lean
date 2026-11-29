@@ -190,7 +190,7 @@ theorem sampleProb_freq_ge (M : ℕ) (E : Config n → Prop) [DecidablePred E] {
           simp only [hY, ← hp] at this ⊢
           simpa only [mul_assoc] using this
     _ = Real.exp (-2 * M * σ ^ 2) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1
         have : (lam * s) ^ 2 = lam ^ 2 := by rw [mul_pow, sq s, hs, mul_one]
         rw [this, hlam]
@@ -315,7 +315,7 @@ theorem good_prob {M K : ℕ} {σ ω : ℝ} (hM : 1 ≤ M) (hn : 1 ≤ n) (hσ :
           push Not at h
           obtain ⟨T, hTK, z, hz⟩ := h
           have hne : T.Nonempty := by
-            rw [nonempty_iff_ne_empty]
+            rw [← Finset.ne_empty_iff_nonempty]
             rintro rfl
             rw [empMarg_empty hM, R.marg_empty, sub_self, abs_zero] at hz
             linarith
@@ -353,7 +353,7 @@ theorem good_prob {M K : ℕ} {σ ω : ℝ} (hM : 1 ≤ M) (hn : 1 ≤ n) (hσ :
     have heq : 2 * Real.exp (-2 * M * σ ^ 2) * (K * (2 * n) ^ K) =
         Real.exp (Real.log 2 + Real.log K + K * Real.log (2 * n) - 2 * M * σ ^ 2) := by
       rw [Real.exp_sub, Real.exp_add, Real.exp_add, Real.exp_log (by norm_num),
-        Real.exp_log hK', Real.exp_nat_mul, Real.exp_log hn',
+        Real.exp_log hK', Real.exp_natCast_mul, Real.exp_log hn',
         show -2 * (M : ℝ) * σ ^ 2 = -(2 * M * σ ^ 2) by ring, Real.exp_neg]
       field_simp
     rw [heq]

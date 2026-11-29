@@ -23,7 +23,7 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "sum-of-squares-solver"
 git = "https://github.com/raresbuhai/sos-lean"
-rev = "2e0664dce622604c913323bee809b9f0f6e14457"
+rev = "adcddab5994a631edc46fddb60260e377b138bb5"
 subDir = "solver"
 
 # Libraries copied from elsewhere live in `Imported/`, which is only a folder: `srcDir` keeps their

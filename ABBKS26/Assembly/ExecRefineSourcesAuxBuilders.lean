@@ -53,8 +53,8 @@ theorem fits_iff (b : ℕ) (es : List EdgeL) :
   unfold fits
   apply allWithInput he
   apply binary_le' _ (hb.comp (fst _ _))
-  exact unary_to_binary.comp (.of_tidy
-    ((ComputableTidilyInPolyTime.encoding_length encEdge).comp (snd _ _).tidy))
+  exact unary_to_binary.comp
+    ((ComputableInPolyTime.encoding_length encEdge).comp (snd _ _))
 
 /-- Normalize shapes before checking the scanned thresholds of each paired certificate. -/
 def frobCode (B : Budget .centered) (f : Args → PoolL) (a : Args) : PoolL :=

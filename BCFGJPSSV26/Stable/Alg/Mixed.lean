@@ -173,19 +173,19 @@ theorem dMixQ_toRaw {F : List ℕ} (hF : ∀ i ∈ F, i < I.m) {Λ : List DumQ}
 
 theorem mem_clusterMixQ {F : List ℕ} (hF : F ≠ []) (hFm : ∀ i ∈ F, i < I.m) {Λ : List DumQ}
     (hΛ : (toRaw I).ValidDums Λ) {c : Fin I.m} {j : Fin I.n} :
-    j.1 ∈ (toRaw I).clusterMixQ F Λ c ↔ j ∈ clusterMix I (I.centers F) (toDums I Λ) c := by
+    j.val ∈ (toRaw I).clusterMixQ F Λ c ↔ j ∈ clusterMix I (I.centers F) (toDums I Λ) c := by
   classical
   rw [clusterMixQ, List.mem_filter, clusterMix, mem_filter,
     Instance.mem_cluster (Instance.centers_nonempty hF hFm)]
-  simp only [List.mem_range, n_toRaw, j.2, true_and, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [List.mem_range, n_toRaw, j.isLt, true_and, Bool.and_eq_true, decide_eq_true_eq]
   rw [← Instance.ptIdx_inl, nearQ_toRaw _ hF hFm, Fin.val_inj, ← Rat.cast_le (K := ℝ),
     dSetQ_toRaw _ hFm, dDumsQ_toRaw hΛ]
 
 theorem mem_ballQ {l : DumQ} (hl : l.1 < I.n + I.m) {i : Fin I.m} :
-    i.1 ∈ (toRaw I).ballQ l ↔
+    i.val ∈ (toRaw I).ballQ l ↔
       i ∈ (⟨finSumFinEquiv.symm ⟨l.1, hl⟩, (l.2 : ℝ)⟩ : Dummy I).ball := by
   rw [ballQ, List.mem_filter, Dummy.mem_ball]
-  simp only [List.mem_range, m_toRaw, i.2, true_and, decide_eq_true_eq]
+  simp only [List.mem_range, m_toRaw, i.isLt, true_and, decide_eq_true_eq]
   have := dist_toRaw (finSumFinEquiv.symm ⟨l.1, hl⟩) (Sum.inr i)
   rw [ptIdx_finSumFinEquiv_symm, Instance.ptIdx_inr] at this
   rw [← Rat.cast_le (K := ℝ), fdist, n_toRaw, this]

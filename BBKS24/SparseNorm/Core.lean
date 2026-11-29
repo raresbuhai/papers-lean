@@ -203,7 +203,7 @@ theorem sum_sq_le_of_chernoffEvent (μ : Measure X) [IsProbabilityMeasure μ]
     intro j
     obtain ⟨ω, hω⟩ := exists_approx (mDist w hw) (abs_signed_le hψ) hD (hL j) (b := lvl j / 10)
       (div_nonneg (lvl_pos j).le (by norm_num)) μ g
-    exact ⟨ω, hω.trans (hβ j j.2)⟩
+    exact ⟨ω, hω.trans (hβ j j.isLt)⟩
   choose Ω hΩ using happrox
   set gs := gsOf (signed ψ) Ω with hgs
   set q : ℝ := (Fintype.card R : ℝ) with hq

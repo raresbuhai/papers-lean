@@ -84,13 +84,13 @@ theorem expect_sq_sum_translate {ι α : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The functions vanishing outside `Z` are the functions on `Z`. -/
 def suppEquiv (Z : Finset (Pt k)) : {e : Fn k // Supp Z e} ≃ (Z → ZMod 2) where
-  toFun e i := e.1 i
+  toFun e i := e.val i
   invFun f := ⟨fun x ↦ if h : x ∈ Z then f ⟨x, h⟩ else 0, fun x hx ↦ by simp [hx]⟩
   left_inv e := by
     refine Subtype.ext (funext fun x ↦ ?_)
     by_cases h : x ∈ Z
     · simp [h]
-    · simp [h, e.2 x h]
+    · simp [h, e.property x h]
   right_inv f := funext fun i ↦ by simp
 
 open Classical in
@@ -181,7 +181,7 @@ theorem choose_sub_le {N z : ℕ} (hz : z ≤ N) (hN : 0 < N) :
 
 /-- A uniform `z`-set of points avoids a set `S` with probability at most `(1 - z/2^k)^{|S|}`. -/
 theorem sum_disjoint_le (hz : z ≤ 2 ^ k) (S : Finset (Pt k)) :
-    ∑ Z : {Z : Finset (Pt k) // #Z = z}, (if Disjoint S Z.1 then (1 : ℝ) else 0) ≤
+    ∑ Z : {Z : Finset (Pt k) // #Z = z}, (if Disjoint S Z.val then (1 : ℝ) else 0) ≤
       ((2 ^ k).choose z : ℝ) * (1 - z / 2 ^ k) ^ #S := by
   rw [← sum_subtype (powersetCard z univ) (fun Z ↦ by simp [mem_powersetCard])
     (fun Z ↦ if Disjoint S Z then (1 : ℝ) else 0), sum_boole]
@@ -230,18 +230,18 @@ open Classical Cslib.BitString in
 /-- **The noise bound**: summed over the `z`-sets `Z`, the second moments are at most
 `2^{2^k} 4^z C(2^k, z) Stab_ρ(1_A)` with `ρ = 1 - z/2^k`. -/
 theorem sum_sum_sq_le (A : Finset (Fn k)) (hz : z ≤ 2 ^ k) :
-    ∑ Z : {Z : Finset (Pt k) // #Z = z}, ∑ g : Fn k, (∑ e with Supp Z.1 e, ind A (g + e)) ^ 2 ≤
+    ∑ Z : {Z : Finset (Pt k) // #Z = z}, ∑ g : Fn k, (∑ e with Supp Z.val e, ind A (g + e)) ^ 2 ≤
       Fintype.card (Fn k) * (2 ^ z) ^ 2 * ((2 ^ k).choose z : ℝ) *
         noiseStability (1 - z / 2 ^ k) (cubeInd A) := by
   have h (Z : {Z : Finset (Pt k) // #Z = z}) :
-      ∑ g : Fn k, (∑ e with Supp Z.1 e, ind A (g + e)) ^ 2 = Fintype.card (Fn k) * (2 ^ z) ^ 2 *
-        ∑ S, fourierCoeff (cubeInd A) S ^ 2 * (if Disjoint S Z.1 then 1 else 0) := by
-    rw [sum_sq_count, Z.2]
+      ∑ g : Fn k, (∑ e with Supp Z.val e, ind A (g + e)) ^ 2 = Fintype.card (Fn k) * (2 ^ z) ^ 2 *
+        ∑ S, fourierCoeff (cubeInd A) S ^ 2 * (if Disjoint S Z.val then 1 else 0) := by
+    rw [sum_sq_count, Z.property]
   simp_rw [h]
   calc ∑ Z : {Z : Finset (Pt k) // #Z = z}, (Fintype.card (Fn k) : ℝ) * (2 ^ z) ^ 2 *
-        ∑ S, fourierCoeff (cubeInd A) S ^ 2 * (if Disjoint S Z.1 then 1 else 0)
+        ∑ S, fourierCoeff (cubeInd A) S ^ 2 * (if Disjoint S Z.val then 1 else 0)
       = Fintype.card (Fn k) * (2 ^ z) ^ 2 * ∑ S, fourierCoeff (cubeInd A) S ^ 2 *
-          ∑ Z : {Z : Finset (Pt k) // #Z = z}, (if Disjoint S Z.1 then (1 : ℝ) else 0) := by
+          ∑ Z : {Z : Finset (Pt k) // #Z = z}, (if Disjoint S Z.val then (1 : ℝ) else 0) := by
         rw [← mul_sum, sum_comm]
         simp_rw [mul_sum]
     _ ≤ Fintype.card (Fn k) * (2 ^ z) ^ 2 * ∑ S, fourierCoeff (cubeInd A) S ^ 2 *
@@ -350,33 +350,33 @@ theorem sat_le (σ : Fin (Fintype.card (Lft k z)) → Fin (2 ^ k))
     (ugSatisfied (kvInst k z)
       (fun n ↦ if h : n < Fintype.card (Lft k z) then (σ ⟨n, h⟩ : ℕ) else 0)
       (fun n ↦ if h : n < Fintype.card (Cls k) then (τ ⟨n, h⟩ : ℕ) else 0) : ℝ) ≤
-      ∑ u : Lft k z, ∑ e with Supp u.2.1 e, ind (chosen τ) (rep u.1 + chi (lLab σ u) + e) := by
+      ∑ u : Lft k z, ∑ e with Supp u.2.val e, ind (chosen τ) (rep u.1 + chi (lLab σ u) + e) := by
   simp only [ugSatisfied, kvInst, List.filter_map, List.length_map, edges]
   rw [length_filter_toList', natCast_card_filter]
-  have hR : ∑ u : Lft k z, ∑ e with Supp u.2.1 e, ind (chosen τ) (rep u.1 + chi (lLab σ u) + e) =
-      ∑ p : Lft k z × Fn k with Supp p.1.2.1 p.2,
+  have hR : ∑ u : Lft k z, ∑ e with Supp u.2.val e, ind (chosen τ) (rep u.1 + chi (lLab σ u) + e) =
+      ∑ p : Lft k z × Fn k with Supp p.1.2.val p.2,
         ind (chosen τ) (rep p.1.1 + chi (lLab σ p.1) + p.2) := by
     rw [sum_filter, Fintype.sum_prod_type (fun p : Lft k z × Fn k ↦
-      if Supp p.1.2.1 p.2 then ind (chosen τ) (rep p.1.1 + chi (lLab σ p.1) + p.2) else 0)]
+      if Supp p.1.2.val p.2 then ind (chosen τ) (rep p.1.1 + chi (lLab σ p.1) + p.2) else 0)]
     exact sum_congr rfl fun u _ ↦ sum_filter _ _
   rw [hR]
   refine sum_le_sum fun p _ ↦ ?_
   split_ifs with hsat
   · refine le_of_eq (ite_eq_left (mem_chosen_of_sat σ τ p.1 p.2 ?_)).symm
     simp only [Function.comp_apply, decide_eq_true_eq] at hsat
-    rwa [dite_eq_left (lIdx k z p.1).2, dite_eq_left (rIdx k _).2] at hsat
+    rwa [dite_eq_left (lIdx k z p.1).isLt, dite_eq_left (rIdx k _).isLt] at hsat
   · unfold ind; split_ifs <;> norm_num
 
 open Classical in
 /-- Every left vertex has `2^z` constraints. -/
 theorem length_kvInst : ((kvInst k z).2.2.2.length : ℝ) = Fintype.card (Lft k z) * 2 ^ z := by
   simp only [kvInst, List.length_map, edges, length_toList]
-  have h : #{p : Lft k z × Fn k | Supp p.1.2.1 p.2} =
-      ∑ u : Lft k z, #{e : Fn k | Supp u.2.1 e} := by
+  have h : #{p : Lft k z × Fn k | Supp p.1.2.val p.2} =
+      ∑ u : Lft k z, #{e : Fn k | Supp u.2.val e} := by
     rw [card_filter, Fintype.sum_prod_type (fun p : Lft k z × Fn k ↦
-      if Supp p.1.2.1 p.2 then 1 else 0)]
+      if Supp p.1.2.val p.2 then 1 else 0)]
     exact sum_congr rfl fun u _ ↦ (card_filter _ _).symm
-  rw [h, sum_congr rfl fun u _ ↦ by rw [card_suppFn, u.2.2]]
+  rw [h, sum_congr rfl fun u _ ↦ by rw [card_suppFn, u.2.property]]
   simp
 
 open Classical in
@@ -384,14 +384,14 @@ open Classical in
 `rep Q + χ_s` of the left vertices `(Q, Z)` are distinct. -/
 theorem sum_sq_le_sum_sum_sq (A : Finset (Fn k)) (f : Lft k z → Fn k)
     (hf : ∀ Z, Function.Injective fun Q ↦ f (Q, Z)) :
-    ∑ u : Lft k z, (∑ e with Supp u.2.1 e, ind A (f u + e)) ^ 2 ≤
+    ∑ u : Lft k z, (∑ e with Supp u.2.val e, ind A (f u + e)) ^ 2 ≤
       ∑ Z : {Z : Finset (Pt k) // #Z = z}, ∑ g : Fn k,
-        (∑ e with Supp Z.1 e, ind A (g + e)) ^ 2 := by
-  rw [Fintype.sum_prod_type (fun u : Lft k z ↦ (∑ e with Supp u.2.1 e, ind A (f u + e)) ^ 2),
+        (∑ e with Supp Z.val e, ind A (g + e)) ^ 2 := by
+  rw [Fintype.sum_prod_type (fun u : Lft k z ↦ (∑ e with Supp u.2.val e, ind A (f u + e)) ^ 2),
     sum_comm]
   refine sum_le_sum fun Z _ ↦ ?_
   rw [← sum_image (s := univ) (g := fun Q ↦ f (Q, Z))
-    (f := fun g ↦ (∑ e with Supp Z.1 e, ind A (g + e)) ^ 2) fun Q _ Q' _ h ↦ hf Z h]
+    (f := fun g ↦ (∑ e with Supp Z.val e, ind A (g + e)) ^ 2) fun Q _ Q' _ h ↦ hf Z h]
   exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ sq_nonneg _
 
 /-- The arithmetic of the Cauchy–Schwarz step. -/
@@ -455,12 +455,12 @@ theorem labeling_le (hz : 4 * z ≤ 2 ^ k) (σ : Fin (Fintype.card (Lft k z)) �
     intro Z Q Q' h
     rw [← mk_rep_add_chi Q (lLab σ (Q, Z)), ← mk_rep_add_chi Q' (lLab σ (Q', Z))]
     exact congrArg _ h
-  have h2 : (∑ u : Lft k z, ∑ e with Supp u.2.1 e,
+  have h2 : (∑ u : Lft k z, ∑ e with Supp u.2.val e,
         ind (chosen τ) (rep u.1 + chi (lLab σ u) + e)) ^ 2 ≤
-      (Fintype.card (Lft k z) : ℝ) * ∑ u : Lft k z, (∑ e with Supp u.2.1 e,
+      (Fintype.card (Lft k z) : ℝ) * ∑ u : Lft k z, (∑ e with Supp u.2.val e,
         ind (chosen τ) (rep u.1 + chi (lLab σ u) + e)) ^ 2 := by
     simpa using sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Lft k z)))
-      (f := fun u ↦ ∑ e with Supp u.2.1 e, ind (chosen τ) (rep u.1 + chi (lLab σ u) + e))
+      (f := fun u ↦ ∑ e with Supp u.2.val e, ind (chosen τ) (rep u.1 + chi (lLab σ u) + e))
   have h3 := sum_sq_le_sum_sum_sq (chosen τ) (fun u ↦ rep u.1 + chi (lLab σ u)) hinj
   have h4 := sum_sum_sq_le (chosen τ) hz'
   have h5 := stab_le (chosen τ) hρ0 hρ1

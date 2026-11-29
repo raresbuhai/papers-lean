@@ -232,7 +232,7 @@ theorem coreN_polytime : ComputableInPolyTime coreN encCoreN encCenters := by
       (decide_eq' (encB := encUnary) (snd _ _) (const 1))
   have hb : ComputableInPolyTime (fun y : ℕ × Raw × ℕ × List ℕ × ℕ ↦
       y.2.2.2.1.map fun c ↦ decide (c = 1)) encCoreN encBits :=
-    .of_tidy (ComputableTidilyInPolyTime.listToBits.comp hc.tidy)
+    (ComputableInPolyTime.listToBits.comp hc)
   exact coreAlg_polytime.comp (g := fun y : ℕ × Raw × ℕ × List ℕ × ℕ ↦
     (y.1, y.2.1, y.2.2.1, y.2.2.2.1.map fun c ↦ decide (c = 1), y.2.2.2.2))
     ((fst _ _).prod (((fst _ _).comp (snd _ _)).prod (((fst _ _).comp ((snd _ _).comp
@@ -365,7 +365,7 @@ theorem exists_algN_inO : ∃ d : ℕ, ComputableInO algN encILNr encCenters
     simp only [encCnt, length_encPair, encUnary_apply, List.length_replicate] at hX ⊢
     omega) hWΦ
   -- the coins kept
-  have hmap := Universal.computableTidilyInDegree_map_eBit.inO_one.computableInO.comp_linear hr
+  have hmap := Universal.computableInDegree_map_eBit.inO_one.comp_linear hr
   have htake : ComputableInO (fun xr : ((Instance × ℕ) × ℕ) × List Bool ↦
       (xr.2.map Universal.eBit).take (coinCnt (xr.1.2, xr.1.1,
         Par.budget xr.1.2 xr.1.1.1 xr.1.1.2))) encILNr (encList encUnary) Φ Φ := by

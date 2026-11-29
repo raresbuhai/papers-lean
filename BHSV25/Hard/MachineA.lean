@@ -217,8 +217,8 @@ theorem bentN_polytime (hn : ComputableInPolyTime n input encUnary) {g g' : γ �
   have hbit : ∀ {h : γ → ℕ}, ComputableInPolyTime h input encUnary →
       ComputableInPolyTime (fun p : γ × ℕ ↦ (h p.1).testBit p.2) (encPair input encUnary)
         encBool := fun hh ↦
-    .of_tidy (ComputableTidilyInPolyTime.binary_testBit (toBinary' (hh.comp (fst _ _))).tidy
-      (snd _ _).tidy)
+    (ComputableInPolyTime.binary_testBit (toBinary' (hh.comp (fst _ _)))
+      (snd _ _))
   have hne : ∀ {b b' : γ × ℕ → Bool}, ComputableInPolyTime b (encPair input encUnary) encBool →
       ComputableInPolyTime b' (encPair input encUnary) encBool →
       ComputableInPolyTime (fun p ↦ decide (b p ≠ b' p)) (encPair input encUnary) encBool := by

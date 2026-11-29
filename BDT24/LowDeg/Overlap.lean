@@ -346,7 +346,7 @@ theorem ovq_mgf_le_exp {d k : ℕ} (hd : 0 < d) (t : ℝ) :
         gcongr
         linarith [Real.add_one_le_exp ((cosh t - 1) * ((k : ℝ) / d) ^ 2)]
     _ = exp ((cosh t - 1) * ((k : ℝ) ^ 2 / d)) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         field_simp
 

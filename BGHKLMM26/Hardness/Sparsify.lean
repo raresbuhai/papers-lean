@@ -92,18 +92,18 @@ theorem degIn_keptEdges_le (Δ : ℕ) (es : List (ℕ × ℕ)) (a : ℕ) :
 
 /-- The degree of a vertex of `graphOf n kept` is at most the number of kept pairs at it. -/
 theorem degree_graphOf_le (n : ℕ) (kept : List (ℕ × ℕ)) (v : Fin n)
-    [Fintype ((SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).neighborSet v)] :
-    (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).degree v ≤ degIn kept v.1 := by
+    [Fintype ((SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).neighborSet v)] :
+    (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).degree v ≤ degIn kept v.val := by
   classical
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  have hN : (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).neighborFinset v =
-      univ.filter ((SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).Adj v) := by
+  have hN : (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).neighborFinset v =
+      univ.filter ((SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).Adj v) := by
     ext; simp
   rw [hN]
   unfold degIn
   refine le_trans ?_ (List.toFinset_card_le _)
   refine Finset.card_le_card_of_injOn
-    (fun b ↦ if (v.1, b.1) ∈ kept then (v.1, b.1) else (b.1, v.1)) ?_ ?_
+    (fun b ↦ if (v.val, b.val) ∈ kept then (v.val, b.val) else (b.val, v.val)) ?_ ?_
   · intro b hb
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
       SimpleGraph.fromRel_adj] at hb
@@ -114,8 +114,8 @@ theorem degree_graphOf_le (n : ℕ) (kept : List (ℕ × ℕ)) (v : Fin n)
   · intro b hb b' hb' hbb
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
       SimpleGraph.fromRel_adj] at hb hb'
-    have h1 : v.1 ≠ b.1 := fun h ↦ hb.1 (Fin.ext h)
-    have h2 : v.1 ≠ b'.1 := fun h ↦ hb'.1 (Fin.ext h)
+    have h1 : v.val ≠ b.val := fun h ↦ hb.1 (Fin.ext h)
+    have h2 : v.val ≠ b'.val := fun h ↦ hb'.1 (Fin.ext h)
     simp only at hbb
     split_ifs at hbb <;> simp only [Prod.mk.injEq] at hbb <;> apply Fin.ext <;> omega
 
@@ -124,7 +124,7 @@ theorem maxDegree_graphOf_keptEdges (n Δ : ℕ) (es : List (ℕ × ℕ)) :
     MaxDegreeAtMost (graphOf n (keptEdges Δ es)) Δ := by
   classical
   intro v
-  exact (degree_graphOf_le n _ v).trans (degIn_keptEdges_le Δ es v.1)
+  exact (degree_graphOf_le n _ v).trans (degIn_keptEdges_le Δ es v.val)
 
 theorem maxDegree_sampledGraph (n Δ : ℕ) {Ω : Type} {S : ℕ} (dec : Ω → Fin n × Fin n)
     (ω : Fin S → Ω) : MaxDegreeAtMost (sampledGraph n Δ dec ω) Δ :=

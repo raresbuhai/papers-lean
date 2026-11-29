@@ -42,8 +42,8 @@ open Classical in
 theorem adjB_graph (G : Graph) (u v : Fin G.1) :
     adjB G.1 (adjTable G) u v = decide (G.2.Adj u v) := by
   have hlt : (u : ℕ) * G.1 + v < G.1 * G.1 := by
-    have := u.2
-    have := v.2
+    have := u.isLt
+    have := v.isLt
     nlinarith
   have hlen : (adjTable G).length = G.1 * G.1 := by rw [adjTable, List.length_ofFn]
   have hk : (⟨(u : ℕ) * G.1 + v, hlt⟩ : Fin (G.1 * G.1)) = finProdFinEquiv (u, v) :=

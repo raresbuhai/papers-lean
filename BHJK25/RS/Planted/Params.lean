@@ -185,6 +185,6 @@ theorem exp_le_escape (hT : 1 ≤ T) (hn : 2 ≤ n) {ε : ℝ} (hε : 0 < ε) (h
         have h5 := mul_le_mul_of_nonneg_left hlog (by positivity : (0 : ℝ) ≤ 2 * r)
         push_cast
         linarith
-    _ = (1 - ε / 2) ^ (2 * r) := by rw [exp_nat_mul, exp_log hpos]
+    _ = (1 - ε / 2) ^ (2 * r) := by rw [exp_natCast_mul, exp_log hpos]
 
 end BHJK25.RS.PlantedAux

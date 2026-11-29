@@ -112,7 +112,7 @@ variable {I : Instance}
 
 variable (I) in
 /-- The number of a point: client `j` is `j`, facility `i` is `n + i`. -/
-def ptIdx (a : I.Pt) : ℕ := Sum.elim (fun j ↦ j.1) (fun i ↦ I.n + i.1) a
+def ptIdx (a : I.Pt) : ℕ := Sum.elim (fun j ↦ j.val) (fun i ↦ I.n + i.val) a
 
 theorem ptIdx_eq (a : I.Pt) : I.ptIdx a = (finSumFinEquiv a : ℕ) := by
   cases a <;> simp [ptIdx]
@@ -122,7 +122,7 @@ theorem ptIdx_eq (a : I.Pt) : I.ptIdx a = (finSumFinEquiv a : ℕ) := by
 
 /-! ### Lists of facilities -/
 
-theorem mem_centers {S : List ℕ} {i : Fin I.m} : i ∈ I.centers S ↔ i.1 ∈ S := by
+theorem mem_centers {S : List ℕ} {i : Fin I.m} : i ∈ I.centers S ↔ i.val ∈ S := by
   simp [Instance.centers]
 
 theorem centers_nonempty {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S, i < I.m) :
@@ -166,12 +166,12 @@ namespace Raw
 variable {I : Instance}
 
 theorem distTable_getD (I : Instance) (a b : Fin (I.n + I.m)) :
-    ((distTable I).getD a.1 []).getD b.1 0 =
+    ((distTable I).getD a.val []).getD b.val 0 =
       I.d (finSumFinEquiv.symm a) (finSumFinEquiv.symm b) := by
-  have ha : a.1 < (distTable I).length := by simp [distTable]
+  have ha : a.val < (distTable I).length := by simp [distTable]
   rw [List.getD_eq_getElem?_getD (l := distTable I), List.getElem?_eq_getElem ha,
     Option.getD_some]
-  have hb : b.1 < ((distTable I)[a.1]).length := by simp [distTable]
+  have hb : b.val < ((distTable I)[a.val]).length := by simp [distTable]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hb, Option.getD_some]
   simp [distTable]
 
@@ -205,7 +205,7 @@ theorem minQ_toRaw {a : I.Pt} {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S, 
   have hc₀ : (⟨i₀, hm i₀ hi₀⟩ : Fin I.m) ∈ I.centers S := Instance.mem_centers.2 hi₀
   refine le_antisymm ?_ ?_
   · refine Instance.le_dSet ⟨_, hc₀⟩ fun i hi ↦ ?_
-    have := hle _ (List.mem_map.2 ⟨i.1, Instance.mem_centers.1 hi, rfl⟩)
+    have := hle _ (List.mem_map.2 ⟨i.val, Instance.mem_centers.1 hi, rfl⟩)
     rw [fdist_toRaw] at this
     unfold Instance.dd
     exact_mod_cast this
@@ -233,10 +233,10 @@ theorem cost_toRaw {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S, i < I.m) :
 theorem costOn_toRaw {S D : List ℕ} (hm : ∀ i ∈ S, i < I.m) (hD : D.Nodup)
     (hn : ∀ j ∈ D, j < I.n) :
     ((toRaw I).costOn S D : ℝ) =
-      I.costOn (I.centers S) ((Finset.univ : Finset (Fin I.n)).filter fun j ↦ j.1 ∈ D) := by
+      I.costOn (I.centers S) ((Finset.univ : Finset (Fin I.n)).filter fun j ↦ j.val ∈ D) := by
   have hf : ∀ j : Fin I.n, I.dSet (.inl j) (I.centers S) = ((toRaw I).dSetQ j S : ℝ) :=
     fun j ↦ (dSetQ_toRaw (.inl j) hm).symm
-  have hmap : ((Finset.univ : Finset (Fin I.n)).filter fun j ↦ j.1 ∈ D).map Fin.valEmbedding =
+  have hmap : ((Finset.univ : Finset (Fin I.n)).filter fun j ↦ j.val ∈ D).map Fin.valEmbedding =
       D.toFinset := by
     ext j
     simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply,
@@ -256,17 +256,17 @@ theorem nearLE_toRaw (a : I.Pt) (i i' : Fin I.m) :
 
 /-- **The exact nearest facility** is the nearest facility. -/
 theorem nearQ_toRaw (a : I.Pt) {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S, i < I.m) :
-    (toRaw I).nearQ (I.ptIdx a) S = (I.near (I.centers S) (Instance.centers_nonempty hS hm) a).1 :=
-  by
+    (toRaw I).nearQ (I.ptIdx a) S =
+      (I.near (I.centers S) (Instance.centers_nonempty hS hm) a).val := by
   set hne := Instance.centers_nonempty hS hm
   set c := I.near (I.centers S) hne a
-  have hcS : c.1 ∈ S := Instance.mem_centers.1 (Instance.near_mem hne a)
+  have hcS : c.val ∈ S := Instance.mem_centers.1 (Instance.near_mem hne a)
   -- the nearest facility is below all others in the order of `nearLE`
   have hc : ∀ i' ∈ S, (toRaw I).nearLE (I.ptIdx a) c i' = true := by
     intro i' hi'
     have h := (nearLE_toRaw a c ⟨i', hm i' hi'⟩).2
     refine h ?_
-    have hle := Instance.dSet_le (Instance.mem_centers.2 (show (⟨i', hm i' hi'⟩ : Fin I.m).1 ∈ S
+    have hle := Instance.dSet_le (Instance.mem_centers.2 (show (⟨i', hm i' hi'⟩ : Fin I.m).val ∈ S
       from hi')) a
     rw [← Instance.dd_near hne a] at hle
     rcases hle.lt_or_eq with hlt | heq
@@ -275,7 +275,7 @@ theorem nearQ_toRaw (a : I.Pt) {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S,
       rw [← heq, Instance.dd_near]
   have hsome : (S.find? fun i ↦ S.all fun i' ↦ (toRaw I).nearLE (I.ptIdx a) i i').isSome := by
     rw [List.find?_isSome]
-    exact ⟨c.1, hcS, List.all_eq_true.2 hc⟩
+    exact ⟨c.val, hcS, List.all_eq_true.2 hc⟩
   obtain ⟨i, hi⟩ := Option.isSome_iff_exists.1 hsome
   have hiS := List.mem_of_find?_eq_some hi
   have hp : ∀ i' ∈ S, (toRaw I).nearLE (I.ptIdx a) i i' = true :=
@@ -284,7 +284,7 @@ theorem nearQ_toRaw (a : I.Pt) {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S,
   unfold nearQ
   rw [hi, Option.getD_some]
   -- `i` and the nearest facility are below each other
-  have h1 := (nearLE_toRaw a ⟨i, hm i hiS⟩ c).1 (hp c.1 hcS)
+  have h1 := (nearLE_toRaw a ⟨i, hm i hiS⟩ c).1 (hp c.val hcS)
   have h2 := (nearLE_toRaw a c ⟨i, hm i hiS⟩).1 (hc i hiS)
   have : (⟨i, hm i hiS⟩ : Fin I.m) = c := by
     rcases h1 with h1 | ⟨h1, h1'⟩ <;> rcases h2 with h2 | ⟨h2, h2'⟩
@@ -295,9 +295,9 @@ theorem nearQ_toRaw (a : I.Pt) {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S,
   rw [← this]
 
 theorem mem_clusterQ {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S, i < I.m) {c : Fin I.m}
-    {j : Fin I.n} : j.1 ∈ (toRaw I).clusterQ S c ↔ j ∈ I.cluster (I.centers S) c := by
+    {j : Fin I.n} : j.val ∈ (toRaw I).clusterQ S c ↔ j ∈ I.cluster (I.centers S) c := by
   rw [clusterQ, List.mem_filter, Instance.mem_cluster (Instance.centers_nonempty hS hm)]
-  simp only [List.mem_range, n_toRaw, j.2, true_and, decide_eq_true_eq]
+  simp only [List.mem_range, n_toRaw, j.isLt, true_and, decide_eq_true_eq]
   rw [← Instance.ptIdx_inl, nearQ_toRaw _ hS hm, Fin.val_inj]
 
 end Raw

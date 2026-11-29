@@ -145,7 +145,7 @@ theorem exists_partition_of_coloring {lam g : ℝ} (hlg : lam ≤ g / 2)
     have h1 : ((univ.filter (χ · = a)).card : ℝ) ≤
         (univ.filter fun v ↦ G.color 3 c₀ v = a).card + U₀.card := by
       exact_mod_cast (card_le_card hsub).trans (card_union_le _ _)
-    have h2 := hsize a a.2
+    have h2 := hsize a a.isLt
     rw [Graph.classSize] at h2
     have h3 : lam * G.1 ≤ g / 2 * G.1 := mul_le_mul_of_nonneg_right hlg (Nat.cast_nonneg _)
     linarith

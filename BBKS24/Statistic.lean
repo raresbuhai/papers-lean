@@ -188,7 +188,7 @@ theorem Planted.prod_chi_eq (hP : Planted G R S) {α : Finset V} (hα : α ⊆ S
     (hi : i ∉ S) :
     ∏ a ∈ α, chi q (radj G a i) = blockChar S q α (cut S R ⟨i, hi⟩) := by
   rw [blockChar, ← prod_subtype_of_mem (fun a ↦ chi q (radj G a i)) hα]
-  exact prod_congr rfl fun a _ ↦ chi_congr (hP.radj_iff_cut a.2 hi)
+  exact prod_congr rfl fun a _ ↦ chi_congr (hP.radj_iff_cut a.property hi)
 
 /-- Split a sum over the vertices into the planted set and the rest. -/
 theorem sum_split (S : Finset V) (f : V → ℝ) :
@@ -206,12 +206,12 @@ theorem stat_eq_of_mem (hP : Planted G R S) {α : Finset V} (hα : α ⊆ S) (h3
   · have : ∀ i : {w // w ∈ S}, (∏ a ∈ α, chi q (radj G a i)) * chi q (radj G j i) =
         pplus q ^ 4 := by
       intro i
-      rw [prod_congr rfl fun a ha ↦ chi_of (hP.radj_of_mem (hα ha) i.2), prod_const, h3,
-        chi_of (hP.radj_of_mem hj i.2)]
+      rw [prod_congr rfl fun a ha ↦ chi_of (hP.radj_of_mem (hα ha) i.property), prod_const, h3,
+        chi_of (hP.radj_of_mem hj i.property)]
       ring
     rw [sum_congr rfl fun i _ ↦ this i, sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul]
   · refine sum_congr rfl fun i _ ↦ ?_
-    rw [hP.prod_chi_eq hα i.2, chi_congr (hP.radj_iff_cut hj i.2)]
+    rw [hP.prod_chi_eq hα i.property, chi_congr (hP.radj_iff_cut hj i.property)]
 
 /-- **The statistic for `j ∉ S`**: `p₊³` times the characters of the edges between `j` and `S`,
 plus the correlation of the column `H_α` with `u_j = χ(j ~ ·)`. -/
@@ -222,9 +222,9 @@ theorem stat_eq_of_not_mem (hP : Planted G R S) {α : Finset V} (hα : α ⊆ S)
   rw [stat, sum_split S, mul_sum]
   congr 1
   · refine sum_congr rfl fun i _ ↦ ?_
-    rw [prod_congr rfl fun a ha ↦ chi_of (hP.radj_of_mem (hα ha) i.2), prod_const, h3,
-      chi_congr (hP.radj_iff_cut' hj i.2)]
-  · exact sum_congr rfl fun i _ ↦ by rw [hP.prod_chi_eq hα i.2]
+    rw [prod_congr rfl fun a ha ↦ chi_of (hP.radj_of_mem (hα ha) i.property), prod_const, h3,
+      chi_congr (hP.radj_iff_cut' hj i.property)]
+  · exact sum_congr rfl fun i _ ↦ by rw [hP.prod_chi_eq hα i.property]
 
 omit [Fintype V] [DecidableEq V] in
 /-- The degree of `j ∉ S` into `S`: `q |S| + √(q(1-q)) ∑_{w ∈ S} χ(j ~ w)`. -/
@@ -236,8 +236,8 @@ theorem card_filter_adj_eq (hP : Planted G R S) (hq : 0 < q) (hq1 : q < 1) {j : 
   congr 2
   rw [← sum_coe_sort S]
   refine sum_congr rfl fun w _ ↦ chi_congr ?_
-  have := hP.radj_iff_cut' hj w.2
-  simp only [radj, show j ≠ (w : V) from fun h ↦ hj (h ▸ w.2), false_or] at this
+  have := hP.radj_iff_cut' hj w.property
+  simp only [radj, show j ≠ (w : V) from fun h ↦ hj (h ▸ w.property), false_or] at this
   exact this
 
 /-! ### Recovery -/

@@ -30,15 +30,15 @@ variable (X : Data)
 /-! ### Colors -/
 
 /-- The color of a type outside `J`. -/
-noncomputable def c₁ (τ : X.Ty) : Fin X.k := X.colC τ.1.1.1 τ.2.1
+noncomputable def c₁ (τ : X.Ty) : Fin X.k := X.colC τ.1.val.1 τ.2.1
 
 /-- The color of a type on `J`. -/
 noncomputable def c₂ (τ : X.Ty) : Fin X.k :=
-  if τ.2.2.2 = Fin.last X.m then X.colC τ.1.1.1 τ.2.1 else X.colC τ.1.1.1 (Units.sh X.H τ.2.1)
+  if τ.2.2.2 = Fin.last X.m then X.colC τ.1.val.1 τ.2.1 else X.colC τ.1.val.1 (Units.sh X.H τ.2.1)
 
-theorem row_c₁ (τ : X.Ty) : X.M (X.c₁ τ) = X.M τ.1.1.1 := X.row_colC _ _
+theorem row_c₁ (τ : X.Ty) : X.M (X.c₁ τ) = X.M τ.1.val.1 := X.row_colC _ _
 
-theorem row_c₂ (τ : X.Ty) : X.M (X.c₂ τ) = X.M τ.1.1.1 := by
+theorem row_c₂ (τ : X.Ty) : X.M (X.c₂ τ) = X.M τ.1.val.1 := by
   unfold c₂; split_ifs <;> exact X.row_colC _ _
 
 /-- The labels of the cells. -/
@@ -64,12 +64,12 @@ theorem labels_valid (a : ℕ) : (X.labels a).Valid := by
   refine Design.labels_valid X.design a X.c₁ X.c₂ X.absb (fun τ τ' hne hq ↦ ?_)
     (fun τ τ' hne hW ↦ ?_) (fun τ h ↦ ?_)
   · -- adjacent groups have disjoint colors
-    have hw : 0 < X.w τ.1.1.1 τ'.1.1.1 := by
-      have : 0 < X.q τ.1.1.1 τ'.1.1.1 := hq
+    have hw : 0 < X.w τ.1.val.1 τ'.1.val.1 := by
+      have : 0 < X.q τ.1.val.1 τ'.1.val.1 := hq
       unfold q at this
       exact Nat.pos_of_ne_zero fun h ↦ by rw [h, mul_zero] at this; exact lt_irrefl _ this
     have hM := X.M_pos_of_w hw
-    have key : ∀ c c' : Fin X.k, X.M c = X.M τ.1.1.1 → X.M c' = X.M τ'.1.1.1 → c ≠ c' := by
+    have key : ∀ c c' : Fin X.k, X.M c = X.M τ.1.val.1 → X.M c' = X.M τ'.1.val.1 → c ≠ c' := by
       intro c c' hc hc' hcc
       rw [hcc, hc'] at hc
       have := Alg.eq_zero_of_row_eq X.hM hc.symm
@@ -138,7 +138,7 @@ noncomputable def ℓ (i b : Fin X.k) : ℕ := (univ.filter fun u ↦ X.colC i u
 noncomputable def e (i : Fin X.k) : ℕ :=
   (univ.filter fun u ↦ X.colC i u = X.colC i (Units.sh X.H u)).card
 
-theorem sum_HU_real (G : Fin X.k → ℝ) : ∑ x : X.HU, G x.1.1 = ∑ i, (X.s i : ℝ) * G i := by
+theorem sum_HU_real (G : Fin X.k → ℝ) : ∑ x : X.HU, G x.val.1 = ∑ i, (X.s i : ℝ) * G i := by
   rw [X.sum_HU (fun i _ ↦ G i)]
   refine sum_congr rfl fun i _ ↦ ?_
   simp only [nsmul_eq_mul, ← sum_mul, s]
@@ -148,7 +148,7 @@ theorem sum_HU_real (G : Fin X.k → ℝ) : ∑ x : X.HU, G x.1.1 = ∑ i, (X.s 
 theorem card_c₁ (b : Fin X.k) :
     ((univ.filter fun τ ↦ X.c₁ τ = b).card : ℝ) =
       X.m * (X.m + 1) * ∑ i, (X.s i : ℝ) * X.ℓ i b := by
-  have := X.card_filter_ty (fun x u ↦ X.colC x.1.1 u = b)
+  have := X.card_filter_ty (fun x u ↦ X.colC x.val.1 u = b)
   rw [X.sum_HU_real (fun i ↦ ((univ.filter fun u ↦ X.colC i u = b).card : ℝ))] at this
   exact this
 

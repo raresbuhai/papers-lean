@@ -139,13 +139,13 @@ theorem detRows_subTable (G : List (List ℤ)) (col : ℕ → Fin n → ℝ)
   have h := detRows_eq_det_of_rowEntry (rows := subTable G L)
     (Matrix.of fun i j : Fin L.length ↦ rowEntry G (L.getD i 0) (L.getD j 0))
     (by simp [subTable]) (fun i j ↦ by
-      rw [subTable, rowEntry_tabulateTable_of_lt _ i.2 j.2]
+      rw [subTable, rowEntry_tabulateTable_of_lt _ i.isLt j.isLt]
       rfl)
   rw [h, Int.cast_det]
   congr 1
   ext i j
-  simp only [map_apply, of_apply, gramF, colsL, hG, List.getD_eq_getElem _ _ i.2,
-    List.getD_eq_getElem _ _ j.2]
+  simp only [map_apply, of_apply, gramF, colsL, hG, List.getD_eq_getElem _ _ i.isLt,
+    List.getD_eq_getElem _ _ j.isLt]
   rfl
 
 theorem scoreZ_eq (G : List (List ℤ)) (col : ℕ → Fin n → ℝ)
@@ -221,7 +221,7 @@ theorem rtZ_eq (Q G : List (List ℤ)) (hG : ∀ a b, (rowEntry G a b : ℝ) =
   have hrow : rowEntry ((List.range S.length).map (rtZ n Q G S)) l u =
       (rtZ n Q G S l).getD u 0 := by
     rw [rowEntry, getD_map_range S.length _ _ hl]
-  rw [hrow, rtZ, getD_map_range n _ _ u.2, sum_map_range]
+  rw [hrow, rtZ, getD_map_range n _ _ u.isLt, sum_map_range]
   push_cast
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, combF, Finset.sum_apply]
   rw [← deltaZ_eq G col hG S l]
@@ -242,7 +242,7 @@ theorem ratVec_candGS (N : ℕ) (rts : List (List ℤ)) (sig : List ℕ) (ms : L
       (((ms.getD l 0 : ℝ) - N) / ((N : ℝ) * (sig.getD l 0 : ℝ))) •
         fun u : Fin n ↦ (rowEntry rts l u : ℝ) := by
   funext u
-  rw [ratVec, candGS, getD_map_range n _ _ u.2, sum_map_range, Finset.sum_apply,
+  rw [ratVec, candGS, getD_map_range n _ _ u.isLt, sum_map_range, Finset.sum_apply,
     Finset.sum_range]
   push_cast
   refine Finset.sum_congr rfl fun l _ ↦ ?_

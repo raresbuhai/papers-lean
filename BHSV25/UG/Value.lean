@@ -78,7 +78,7 @@ theorem ugGraphValue_le' {G : UGGraphInstance} {c : ℝ} (hc : 0 ≤ c)
 theorem sum_range_getD {α : Type*} (l : List α) (d : α) (f : α → ℝ) :
     ∑ j ∈ range l.length, f (l.getD j d) = (l.map f).sum := by
   rw [Finset.sum_range (fun j ↦ f (l.getD j d))]
-  have h : ∀ i : Fin l.length, l.getD i d = l[i] := fun i ↦ List.getD_eq_getElem _ _ i.2
+  have h : ∀ i : Fin l.length, l.getD i d = l[i] := fun i ↦ List.getD_eq_getElem _ _ i.isLt
   simp_rw [h]
   rw [← List.sum_ofFn]
   congr 1

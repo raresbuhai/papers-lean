@@ -191,7 +191,7 @@ theorem gaussianReal_abs_sub_le_le (m a : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {t :
     ext x
     simp only [mem_ofPred_eq, mem_Icc, abs_le]
     constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
-  have hv0 : (0 : ℝ) < v := lt_of_le_of_ne v.2 (Ne.symm (NNReal.coe_ne_zero.mpr hv))
+  have hv0 : (0 : ℝ) < v := lt_of_le_of_ne v.property (Ne.symm (NNReal.coe_ne_zero.mpr hv))
   have hsv : 0 < √(v : ℝ) := sqrt_pos.mpr hv0
   rw [hS, measureReal_def, gaussianReal_apply_eq_integral _ hv,
     ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_Icc
@@ -251,7 +251,7 @@ theorem gaussianReal_window_ge {v : ℝ≥0} {φ τ K : ℝ} (hφ : 0 < φ) (hφ
         (measurableSet_lt measurable_const continuous_abs.measurable)]
       simp [Set.indicator, hτ.not_gt]
     linarith
-  have hv0 : (0 : ℝ) < v := lt_of_le_of_ne v.2 (Ne.symm (NNReal.coe_ne_zero.mpr hv))
+  have hv0 : (0 : ℝ) < v := lt_of_le_of_ne v.property (Ne.symm (NNReal.coe_ne_zero.mpr hv))
   set σ := √(v : ℝ) with hσdef
   have hσ : 0 < σ := sqrt_pos.mpr hv0
   have hσ2 : σ ^ 2 = v := sq_sqrt hv0.le

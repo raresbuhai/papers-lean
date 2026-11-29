@@ -394,7 +394,7 @@ theorem bound_le {η ρ R δ : ℝ} (hη : 0 < η) (hρ0 : 0 < ρ) (hρ1 : ρ �
     _ ≤ 3 * Y ^ D * exp (-((D : ℝ) * Real.log Y + Real.log (3 / δ))) := by
         gcongr
     _ = δ := by
-        have e1 : Y ^ D = exp (D * Real.log Y) := by rw [Real.exp_nat_mul, Real.exp_log hY0]
+        have e1 : Y ^ D = exp (D * Real.log Y) := by rw [Real.exp_natCast_mul, Real.exp_log hY0]
         have e2 : (D : ℝ) * Real.log Y + -((D : ℝ) * Real.log Y + Real.log (3 / δ)) =
             -Real.log (3 / δ) := by ring
         rw [e1, mul_assoc, ← Real.exp_add, e2, Real.exp_neg, Real.exp_log (by positivity)]

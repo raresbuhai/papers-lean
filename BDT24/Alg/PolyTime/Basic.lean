@@ -40,8 +40,8 @@ variable {α : Type} {input : α ↪ List Bool}
 theorem binAdd' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add.comp (g := fun a ↦ (f a, g a))
-    (hf.prod hg).tidy)
+  (ComputableInPolyTime.binary_add.comp (g := fun a ↦ (f a, g a))
+    (hf.prod hg))
 
 /-- The smaller of two binary naturals. -/
 theorem binMin' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
@@ -81,7 +81,7 @@ theorem int_neg' {f : α → ℤ} (hf : ComputableInPolyTime f input encIntBin) 
 theorem int_add' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encIntBin :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_add' hf.tidy hg.tidy)
+  (ComputableInPolyTime.intBin_add' hf hg)
 
 /-- `List.zipWith`, for a function with the input. -/
 theorem zipWith' {β γ δ : Type} {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
@@ -93,8 +93,8 @@ theorem zipWith' {β γ δ : Type} {encB : β ↪ List Bool} {encC : γ ↪ List
     ComputableInPolyTime (fun a ↦ List.zipWith (f a) (u a) (v a)) input (encList encD) := by
   have hz : ComputableInPolyTime (fun a ↦ (u a).zip (v a)) input
       (encList (encPair encB encC)) :=
-    .of_tidy ((ComputableTidilyInPolyTime.zip encB encC).comp (g := fun a ↦ (u a, v a))
-      (hu.prod hv).tidy)
+    ((ComputableInPolyTime.zip encB encC).comp (g := fun a ↦ (u a, v a))
+      (hu.prod hv))
   have h := mapWithInput (f := fun a (x : β × γ) ↦ f a x.1 x.2) hz hf
   refine h.of_enc_eq fun a ↦ ?_
   rw [List.map_zip_eq_zipWith]
@@ -319,7 +319,7 @@ theorem bitsNat_eq_ofBits (l : List Bool) : bitsNat l = ofBits l := by
 theorem bitsNat' {f : α → List Bool} (hf : ComputableInPolyTime f input encBits) :
     ComputableInPolyTime (fun a ↦ bitsNat (f a)) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ ofBits (f a)) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.bitsToNat.comp hf.tidy)
+    (ComputableInPolyTime.bitsToNat.comp hf)
   exact h.of_enc_eq fun a ↦ by rw [bitsNat_eq_ofBits]
 
 /-- **The own sample**, cell by cell. -/

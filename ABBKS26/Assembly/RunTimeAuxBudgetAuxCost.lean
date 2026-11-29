@@ -88,20 +88,20 @@ theorem pow {f g : α → ℕ} (hf : Feasible size f encIn encUnary)
     Feasible size (fun a ↦ f a ^ g a) encIn encUnary := by
   have hbin : ComputableInPolyTime (fun p : ℕ × ℕ ↦ p.1 ^ p.2)
       (encPair encUnary encUnary) encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_pow'
-      (ComputableTidilyInPolyTime.unary_to_binary.comp
-        (ComputableTidilyInPolyTime.fst encUnary encUnary))
-      (ComputableTidilyInPolyTime.snd encUnary encUnary))
+    (ComputableInPolyTime.binary_pow'
+      (ComputableInPolyTime.unary_to_binary.comp
+        (ComputableInPolyTime.fst encUnary encUnary))
+      (ComputableInPolyTime.snd encUnary encUnary))
   exact (post hbin (hf.prod hg)).unaryOfBinary hp
 
 theorem power_certificate {f : α → β} (hf : Feasible size f encIn encMid)
-    (hs : ∀ a, 1 ≤ size a) : ∃ E, ComputableTidilyInO f encIn encMid
+    (hs : ∀ a, 1 ≤ size a) : ∃ E, ComputableInO f encIn encMid
       (fun a ↦ size a ^ E) (fun a ↦ size a ^ E) := by
   obtain ⟨T, S, hT, hS, h⟩ := hf
   obtain ⟨ct, dt, hct⟩ := hT.exists_le
   obtain ⟨cs, ds, hcs⟩ := hS.exists_le
   refine ⟨max dt ds, (h.mono (ct * 2 ^ dt + cs * 2 ^ ds) (fun a ↦ ?_)
-    (fun a ↦ ?_)).tidy⟩
+    (fun a ↦ ?_))⟩
   · calc T a ≤ ct * (2 * size a) ^ dt :=
           (hct a).trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by have := hs a; omega) _))
       _ = ct * 2 ^ dt * size a ^ dt := by rw [mul_pow]; ring
@@ -139,10 +139,10 @@ theorem guard {p : α → Prop} [DecidablePred p] {f : α → ℕ} {oldSize : α
     · exact (hsp a).trans (Nat.mul_le_mul_left cs
         (Nat.pow_le_pow_left (Nat.add_le_add_right (hs a ha) 1) ds))
     · exact Nat.zero_le _
-  have h := hc.tidy.ite hf.tidy (ComputableTidilyInO.const (encIn := encIn)
+  have h := hc.ite hf (ComputableInO.const (encIn := encIn)
     (encMid := encUnary) 0)
   simp only [decide_eq_true_eq] at h
-  refine ⟨_, _, ?_, ?_, h.computableInO⟩
+  refine ⟨_, _, ?_, ?_, h⟩
   · exact hTc.add ((ht'.add hlen).mono fun a ↦ by split_ifs <;> omega)
   · exact hSc.add ((hs'.add hlen).mono fun a ↦ by split_ifs <;> omega)
 
@@ -163,38 +163,37 @@ private theorem sqrtStep_iterate (n k : ℕ) :
       omega
 
 theorem sqrt_polytime : ComputableInPolyTime Nat.sqrt encUnary encUnary := by
-  have hs : ComputableTidilyInPolyTime (fun p : ℕ × ℕ ↦ sqrtStep p.1 p.2)
+  have hs : ComputableInPolyTime (fun p : ℕ × ℕ ↦ sqrtStep p.1 p.2)
       (encPair encUnary encUnary) encUnary := by
     unfold sqrtStep
-    have hc : ComputableTidilyInPolyTime (fun p : ℕ × ℕ ↦
+    have hc : ComputableInPolyTime (fun p : ℕ × ℕ ↦
         decide ((p.2 + 1) * (p.2 + 1) ≤ p.1)) (encPair encUnary encUnary) encBool :=
-      ComputableTidilyInPolyTime.unary_le' (by fun_prop) (by fun_prop)
+      ComputableInPolyTime.unary_le' (by fun_prop) (by fun_prop)
     simpa only [decide_eq_true_eq] using hc.ite'
-      (show ComputableTidilyInPolyTime (fun p : ℕ × ℕ ↦ p.2 + 1)
+      (show ComputableInPolyTime (fun p : ℕ × ℕ ↦ p.2 + 1)
         (encPair encUnary encUnary) encUnary from by fun_prop)
-      (ComputableTidilyInPolyTime.snd encUnary encUnary)
-  have h := ComputableTidilyInPolyTime.iterateWith_of_bounded_growth
+      (ComputableInPolyTime.snd encUnary encUnary)
+  have h := ComputableInPolyTime.iterateWith_of_bounded_growth
     (par := id) (count := id) (init := fun _ : ℕ ↦ 0) (step := sqrtStep)
     (encIn := encUnary) (encPar := encUnary) (encState := encUnary)
     (by fun_prop) (by fun_prop) (by fun_prop) hs (PolyBounded.const 1)
     (fun n i ↦ by simp only [encUnary_apply, List.length_replicate, sqrtStep]; split_ifs <;>
       omega)
-  convert h.computableInPolyTime using 1
+  convert h using 1
   funext n
   exact (sqrtStep_iterate n n).trans (Nat.min_eq_right (Nat.sqrt_le_self n)) |>.symm
 
 theorem unpair_polytime : ComputableInPolyTime Nat.unpair encUnary
     (encPair encUnary encUnary) := by
-  have hs := sqrt_polytime.tidy
-  apply ComputableInPolyTime.of_tidy
+  have hs := sqrt_polytime
   unfold Nat.unpair
   dsimp only
-  have hc : ComputableTidilyInPolyTime (fun n : ℕ ↦ decide (n - n.sqrt * n.sqrt < n.sqrt))
-      encUnary encBool := ComputableTidilyInPolyTime.unary_lt' (by fun_prop) hs
+  have hc : ComputableInPolyTime (fun n : ℕ ↦ decide (n - n.sqrt * n.sqrt < n.sqrt))
+      encUnary encBool := ComputableInPolyTime.unary_lt' (by fun_prop) hs
   simpa only [decide_eq_true_eq] using hc.ite'
-    (show ComputableTidilyInPolyTime (fun n : ℕ ↦ (n - n.sqrt * n.sqrt, n.sqrt))
+    (show ComputableInPolyTime (fun n : ℕ ↦ (n - n.sqrt * n.sqrt, n.sqrt))
       encUnary (encPair encUnary encUnary) from by fun_prop)
-    (show ComputableTidilyInPolyTime (fun n : ℕ ↦ (n.sqrt, n - n.sqrt * n.sqrt - n.sqrt))
+    (show ComputableInPolyTime (fun n : ℕ ↦ (n.sqrt, n - n.sqrt * n.sqrt - n.sqrt))
       encUnary (encPair encUnary encUnary) from by fun_prop)
 
 def HasCost (f : ℕ → ℕ) : Prop :=
@@ -252,7 +251,7 @@ theorem comp {f g : ℕ → ℕ} (hf : HasCost f) (hg : HasCost g) :
     omega
   · exact Feasible.post (f := fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦
         (p.2.1, p.2.2 + p.1.2 + 1))
-      (ComputableInPolyTime.of_tidy (by fun_prop)) (hgm'.prod hfm')
+      (by fun_prop) (hgm'.prod hfm')
 
 theorem pair {f g : ℕ → ℕ} (hf : HasCost f) (hg : HasCost g) :
     HasCost (fun n ↦ Nat.pair (f n) (g n)) := by
@@ -273,7 +272,7 @@ theorem pair {f g : ℕ → ℕ} (hf : HasCost f) (hg : HasCost g) :
     omega
   · exact Feasible.post (f := fun p : (ℕ × ℕ) × (ℕ × ℕ) ↦
         (Nat.pair p.1.1 p.2.1, Nat.pair p.1.1 p.2.1 + p.1.2 + p.2.2 + 1))
-      (ComputableInPolyTime.of_tidy (by fun_prop))
+      (by fun_prop)
       ((hfm.resize htf').prod (hgm.resize htg'))
 
 private abbrev State := ℕ × ℕ × ℕ
@@ -379,7 +378,7 @@ private theorem recStep_feasible {g tg : ℕ → ℕ}
     dsimp [size, recStep]
     omega
   have ha : Feasible size arg (encPair encUnary encState) encUnary :=
-    Feasible.of_polytime (ComputableInPolyTime.of_tidy (by dsimp [arg]; fun_prop)) hlen
+    Feasible.of_polytime (by dsimp [arg]; fun_prop) hlen
   have hm' := hm.comp ha (PolyBounded.self.mono (fun p ↦ by
     dsimp [size, recStep, arg]
     omega))
@@ -388,7 +387,7 @@ private theorem recStep_feasible {g tg : ℕ → ℕ}
   exact Feasible.post (f := fun p : (ℕ × State) × (ℕ × ℕ) ↦
       (p.1.2.1 + 1, p.2.1,
         p.1.2.2.2 + p.1.1 + p.1.2.1 + p.1.2.2.1 + p.2.2 + 1))
-    (ComputableInPolyTime.of_tidy (by fun_prop)) (hid.prod hm')
+    (by fun_prop) (hid.prod hm')
 
 theorem prec {f g : ℕ → ℕ} (hf : HasCost f) (hg : HasCost g) :
     HasCost (Nat.unpaired fun a n ↦
@@ -426,7 +425,7 @@ theorem prec {f g : ℕ → ℕ} (hf : HasCost f) (hg : HasCost g) :
     omega)
   have hi := Feasible.post (encOut := encState) (f := fun p : ℕ × (ℕ × ℕ) ↦
       (0, p.2.1, p.1 + p.2.2 + 1))
-    (ComputableInPolyTime.of_tidy (by fun_prop)) (hpar.prod hf')
+    (by fun_prop) (hpar.prod hf')
   have hl := Feasible.post (f := fun n : ℕ ↦ List.replicate n true)
     (show ComputableInPolyTime (fun n : ℕ ↦ List.replicate n true) encUnary encBits from
       .of_eq fun _ ↦ rfl) hcount
@@ -524,7 +523,7 @@ theorem prec {f g : ℕ → ℕ} (hf : HasCost f) (hg : HasCost g) :
     ComputableInPolyTime.id' hlen
   have hout := Feasible.post (encOut := encPair encUnary encUnary)
     (f := fun p : ℕ × State ↦ (p.2.2.1, p.1 + p.2.2.2 + 1))
-    (ComputableInPolyTime.of_tidy (by fun_prop)) (hid.prod hloop')
+    (by fun_prop) (hid.prod hloop')
   simpa only [id_eq, st, recState_value, t, Nat.unpaired] using hout
 
 end HasCost
@@ -537,9 +536,9 @@ theorem primrec_hasCost {f : ℕ → ℕ} (hf : Primrec f) : HasCost f := by
   | zero => exact HasCost.of_polytime (.const 0) (.const 0)
   | succ =>
     exact HasCost.of_polytime
-      (ComputableInPolyTime.of_tidy (by
-        change ComputableTidilyInPolyTime (fun n : ℕ ↦ n + 1) encUnary encUnary
-        fun_prop)) Primrec.succ.to_comp
+      (by
+        change ComputableInPolyTime (fun n : ℕ ↦ n + 1) encUnary encUnary
+        fun_prop) Primrec.succ.to_comp
   | left =>
     exact HasCost.of_polytime
       ((ComputableInPolyTime.fst encUnary encUnary).comp unpair_polytime)
@@ -594,17 +593,17 @@ theorem parameter_polytime : ComputableInPolyTime (fun x : Input ↦ ⌈1 / x.wm
 
 theorem valid_polytime : ComputableInPolyTime (fun x : Input ↦ decide (Exec.Valid x))
     encInput encBool := by
-  have hrect : ComputableTidilyInPolyTime
+  have hrect : ComputableInPolyTime
       (fun x : Input ↦ x.points.all fun row ↦ decide (row.length = dim x.points))
       encInput encBool :=
-    ComputableTidilyInPolyTime.allWith
+    ComputableInPolyTime.allWith
       (test := fun p : ℕ × List ℚ ↦ decide (p.2.length = p.1))
-      (ComputableTidilyInPolyTime.decide_eq'
-        ((ComputableTidilyInPolyTime.length_list encRat).comp
-          (ComputableTidilyInPolyTime.snd encUnary (encList encRat)))
-        (ComputableTidilyInPolyTime.fst encUnary (encList encRat)))
-      dim_polytime.tidy Exec.points_polytime.tidy
-  have hrect' : ComputableTidilyInPolyTime
+      (ComputableInPolyTime.decide_eq'
+        ((ComputableInPolyTime.length_list encRat).comp
+          (ComputableInPolyTime.snd encUnary (encList encRat)))
+        (ComputableInPolyTime.fst encUnary (encList encRat)))
+      dim_polytime Exec.points_polytime
+  have hrect' : ComputableInPolyTime
       (fun x : Input ↦ decide (∀ row ∈ x.points, row.length = dim x.points))
       encInput encBool := by
     convert hrect using 1
@@ -616,10 +615,10 @@ theorem valid_polytime : ComputableInPolyTime (fun x : Input ↦ decide (Exec.Va
   have h2 := ComputableInPolyTime.rat_le'
     (ComputableInPolyTime.rat_mul' (ComputableInPolyTime.rat_natCast' Exec.k_polytime)
       wmin_polytime) (ComputableInPolyTime.const 1)
-  have h3 := ComputableTidilyInPolyTime.binary_le' (ComputableTidilyInPolyTime.const 1)
-    Exec.k_polytime.tidy
+  have h3 := ComputableInPolyTime.binary_le' (ComputableInPolyTime.const 1)
+    Exec.k_polytime
   have h4 := ComputableInPolyTime.rat_lt' (ComputableInPolyTime.const 0) delta_polytime
-  exact .of_tidy (h0.tidy.decide_and (h1.tidy.decide_and
-    (h2.tidy.decide_and (h3.decide_and (h4.tidy.decide_and hrect')))))
+  exact h0.decide_and (h1.decide_and
+    (h2.decide_and (h3.decide_and (h4.decide_and hrect'))))
 
 end ABBKS26.Assembly.RunTimeAuxBudgetAuxCost

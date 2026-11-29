@@ -60,7 +60,7 @@ theorem prog_polytime :
   unfold prog
   have h := SoS.Solver.PDTestRat.test_polytime.comp (shiftedRows_polytime.comp
     (snd encNat (encList (encList encRat))))
-  exact .of_tidy (ComputableTidilyInPolyTime.optionIsSome h.tidy)
+  exact ComputableInPolyTime.optionIsSome h
 
 end AlgAux
 
@@ -68,10 +68,10 @@ open Turing.MultiTapeTM in
 /-- **The algorithm runs in polynomial time.** -/
 theorem specAlg_runsInTime : ∃ c : ℕ,
     RunsInTime encRatMatrix Encoding.encBool specAlg fun x ↦ ((encRatMatrix x).length + 2) ^ c := by
-  obtain ⟨d, e, hd⟩ := AlgAux.prog_polytime.tidy.exists_degree
-  have h := hd.inO.of_encIn_eq (encIn' := encRatMatrix) (fun x : RatMatrix ↦ (x.1, rows x.2))
+  obtain ⟨d, e, hd⟩ := AlgAux.prog_polytime.exists_degree
+  have h := hd.inO.of_encIn_eq (encD := encRatMatrix) (fun x : RatMatrix ↦ (x.1, rows x.2))
     fun _ ↦ rfl
-  obtain ⟨c, hc, -⟩ := h.computableInO
+  obtain ⟨c, hc, -⟩ := h
   refine ⟨d, c, ?_⟩
   refine hc.mono (fun x ↦ ?_) (fun x ↦ ?_)
   all_goals
@@ -80,7 +80,7 @@ theorem specAlg_runsInTime : ∃ c : ℕ,
         (encRatMatrix x).length := rfl
     have h2 : ((encRatMatrix x).length + 1) ^ d ≤ ((encRatMatrix x).length + 2) ^ d :=
       Nat.pow_le_pow_left (Nat.le_succ _) d
-    beta_reduce
+    dsimp only [Function.comp_apply]
     rw [hlen]
     omega
 

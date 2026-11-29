@@ -84,7 +84,7 @@ theorem permCube_negC {R : ℕ} {π : List ℕ} (hπ : ∀ i : Fin R, π.getD i 
 /-- The entries of a valid table are labels. -/
 theorem getD_lt_of_valid {R : ℕ} {c : UGConstraint} (hc : c.2.length = R)
     (hlt : ∀ a ∈ c.2, a < R) (i : Fin R) : c.2.getD i 0 < R := by
-  have hi : (i : ℕ) < c.2.length := hc ▸ i.2
+  have hi : (i : ℕ) < c.2.length := hc ▸ i.isLt
   rw [List.getD_eq_getElem _ _ hi]
   exact hlt _ (List.getElem_mem hi)
 
@@ -160,7 +160,7 @@ theorem self_noclash {m n : ℕ} {cs : List UGConstraint} (hv : UGValid (m, n, P
   intro j
   have hval := hv _ hc
   obtain ⟨hidx, hget, -⟩ := perm_table (R := P.R) hval.2.2.1 hval.2.2.2.1 hval.2.2.2.2 j
-  have hgetq : (P.conV cs v q).2.getD ((P.conV cs v p).2.idxOf j.1) 0 = j := heq ▸ hget
+  have hgetq : (P.conV cs v q).2.getD ((P.conV cs v p).2.idxOf j.val) 0 = j := heq ▸ hget
   have h1 := hall _ (List.mem_range.mpr hidx)
   rw [P.fixedAt_rvS cs v p _ j hget, P.fixedAt_rvS cs v q _ j hgetq, P.zAt_rvS cs v p _ j hget,
     P.zAt_rvS cs v q _ j hgetq] at h1
@@ -308,8 +308,8 @@ theorem sound {G : UGInstance} (hG : Good P.R G) (hL : ldeg G.2.2.2 ≠ 0) (hR :
         (f ((nbrs cs u).getD k default).1.2
           (permCube ((nbrs cs u).getD k default).2 (mix a z y))) := by
       intro y
-      simp only [hg, avgTable, hlen u u.2]
-      rw [list_sum_eq_fin (hlen u u.2)
+      simp only [hg, avgTable, hlen u u.isLt]
+      rw [list_sum_eq_fin (hlen u u.isLt)
         (fun c ↦ bitVal (f c.1.2 (permCube c.2 (mix a z y))))]
       field_simp
     rw [Finset.mul_expect, Finset.expect_congr rfl fun y _ ↦ e1 y, Finset.expect_sum_comm]

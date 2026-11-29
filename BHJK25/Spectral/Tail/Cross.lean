@@ -92,7 +92,7 @@ theorem sampleLaw_crossSum_le {γ : ℝ} (h0 : 0 ≤ γ) (h1 : γ ≤ 1) (k : �
   calc (1 + γ / 2) ^ (2 * k + 1) ≤ Real.exp (γ / 2) ^ (2 * k + 1) := by
         gcongr
         linarith [Real.add_one_le_exp (γ / 2)]
-    _ = Real.exp (((2 * k + 1 : ℕ) : ℝ) * (γ / 2)) := (Real.exp_nat_mul _ _).symm
+    _ = Real.exp (((2 * k + 1 : ℕ) : ℝ) * (γ / 2)) := (Real.exp_natCast_mul _ _).symm
     _ ≤ Real.exp (γ * ((k : ℝ) + 1)) := Real.exp_le_exp.2 (by push_cast; nlinarith)
 
 end BHJK25.Spectral.TailAux

@@ -92,7 +92,7 @@ theorem toMat_map_range (N : ℕ) (F : ℕ → ℕ → ℤ) :
     toMat N ((List.range N).map fun u ↦ (List.range N).map fun v ↦ F u v) =
       fun u v : Fin N ↦ F u v := by
   funext u v
-  rw [toMat, getD_map_range N _ _ u.2, getD_map_range N _ _ v.2]
+  rw [toMat, getD_map_range N _ _ u.isLt, getD_map_range N _ _ v.isLt]
 
 theorem toMat_mulL (N : ℕ) (X Y : List (List ℤ)) :
     toMat N (mulL N X Y) = toMat N X * toMat N Y := by

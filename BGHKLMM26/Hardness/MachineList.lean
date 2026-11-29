@@ -130,23 +130,23 @@ variable {α : Type} {input : α ↪ List Bool}
 
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 theorem binMod' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a % g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_mod' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_mod' hf hg)
 
 theorem binAdd' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_add' hf hg)
 
 /-- The value of a computed bit string, in binary. -/
 theorem bitsVal' {l : α → List Bool} (hl : ComputableInPolyTime l input encBits) :
     ComputableInPolyTime (fun a ↦ bitsVal (l a)) input encNat := by
   rw [bitsVal_eq_ofBits]
-  exact .of_tidy (ComputableTidilyInPolyTime.bitsToNat.comp hl.tidy)
+  exact ComputableInPolyTime.bitsToNat.comp hl
 
 theorem bitsValL' {l : α → List Bool} (hl : ComputableInPolyTime l input (encList encBool)) :
     ComputableInPolyTime (fun a ↦ bitsVal (l a)) input encNat :=

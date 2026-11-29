@@ -246,7 +246,7 @@ theorem exists_stationary_stable (hM : IsModel M) {π : Fin k → ℝ} (hπ : Is
   calc |p a - π a| = ‖(p - π) a‖ := by rw [Real.norm_eq_abs, Pi.sub_apply]
     _ ≤ ‖p - π‖ := norm_le_pi_norm _ a
     _ ≤ K * ‖stabMap M (p - π)‖ := ZeroHomClass.bound_of_antilipschitz (stabMap M) hK (p - π)
-    _ ≤ K * ε := mul_le_mul_of_nonneg_left hFn K.2
+    _ ≤ K * ε := mul_le_mul_of_nonneg_left hFn K.property
 
 variable (M)
 

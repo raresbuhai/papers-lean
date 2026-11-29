@@ -165,7 +165,7 @@ theorem exists_computableInTimeAndSpace_take {encA : α ↪ List Bool} {encB : �
         (by fun_prop)
     have hb : ComputableInPolyTime (fun y : α × List ℕ ↦ y.2.map fun c ↦ decide (c = 1))
         (encPair encA (encList encUnary)) encBits :=
-      .of_tidy (ComputableTidilyInPolyTime.listToBits.comp hc.tidy)
+      (ComputableInPolyTime.listToBits.comp hc)
     exact hA.comp ((ComputableInPolyTime.fst _ _).prod hb)
   obtain ⟨TL, SL, hTL, hSL, hL⟩ := hN.exists_computableInO
   obtain ⟨TC, SC, hTC, hSC, hC⟩ := hA'.exists_computableInO
@@ -175,7 +175,7 @@ theorem exists_computableInTimeAndSpace_take {encA : α ↪ List Bool} {encB : �
   obtain ⟨cSC, dSC, hSC'⟩ := hSC.exists_le
   have hfst := ComputableInO.fst encA encBits
   have hsnd := ComputableInO.snd encA encBits
-  have hmap := (Universal.computableTidilyInDegree_map_eBit.inO_one.computableInO).comp' hsnd
+  have hmap := (Universal.computableInDegree_map_eBit.inO_one).comp' hsnd
   have hlen := hL.comp' hfst
   have htake := ComputableInO.take' hmap hlen
   have htr := ComputableInO.prod hfst htake
@@ -274,8 +274,8 @@ theorem natCard_window (P : List Bool → Prop) (o T q : ℕ) :
     ((blocksEquiv o T q).subtypeEquiv fun t ↦ by rw [window_blocksEquiv]).symm
   have e₂ : {t : ((Fin o → Bool) × (Fin T → Bool)) × (Fin q → Bool) // P (List.ofFn t.1.2)} ≃
       ((Fin o → Bool) × {w : Fin T → Bool // P (List.ofFn w)}) × (Fin q → Bool) :=
-    { toFun t := ((t.1.1.1, ⟨t.1.1.2, t.2⟩), t.1.2)
-      invFun s := ⟨((s.1.1, s.1.2.1), s.2), s.1.2.2⟩
+    { toFun t := ((t.val.1.1, ⟨t.val.1.2, t.property⟩), t.val.2)
+      invFun s := ⟨((s.1.1, s.1.2.val), s.2), s.1.2.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [Nat.card_congr (e₁.trans e₂), Nat.card_prod, Nat.card_prod]

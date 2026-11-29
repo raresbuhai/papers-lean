@@ -959,10 +959,10 @@ theorem card_acc_ge (H : Hyp X) (hLS : X.I.centers LS = X.S) (hLSm : ∀ i ∈ L
     refine ⟨mem_univ _, ?_⟩
     obtain ⟨j, hj, hjl⟩ := mem_image.1 hus.2
     obtain ⟨c, hc, hjc⟩ := mem_biUnion.1 hj
-    have e : smp X LS us = j.1 := hjl.symm
+    have e : smp X LS us = j.val := hjl.symm
     unfold AccN
     rw [e]
-    refine ⟨j.2, c, hc, ?_, fun hts ↦ ?_⟩
+    refine ⟨j.isLt, c, hc, ?_, fun hts ↦ ?_⟩
     · by_cases hts : t < X.s
       · rw [gam, ite_eq_left hts] at hjc
         exact pcore_mono hv (six_eps_le_kappa H.eps_lt _) c hjc
@@ -982,7 +982,7 @@ theorem card_acc_ge (H : Hyp X) (hLS : X.I.centers LS = X.S) (hLSm : ∀ i ∈ L
     rw [hMdef, hGs, sum_image Fin.val_injective.injOn, accSet, sum_biUnion hpd]
     refine sum_congr rfl fun c _ ↦ ?_
     unfold Ctx.costS Instance.costOn
-    exact sum_congr rfl fun j _ ↦ csW_getD hLS hLSm j.2
+    exact sum_congr rfl fun j _ ↦ csW_getD hLS hLSm j.isLt
   have hpunch : ∑ c ∈ X.O1 \ hit X Λ₁, X.costS (X.core (gam X t c) c) -
       X.ε ^ 6 * ∑ c ∈ X.O1 \ hit X Λ₁, ((X.C c).card * X.per c) ≤
         ∑ c ∈ X.O1 \ hit X Λ₁, X.costS (pcore X (gam X t c) c) := by
@@ -1008,7 +1008,7 @@ theorem card_acc_ge (H : Hyp X) (hLS : X.I.centers LS = X.S) (hLSm : ∀ i ∈ L
     intro i hi
     rw [csW_length]
     obtain ⟨j, -, rfl⟩ := mem_image.1 hi
-    exact j.2
+    exact j.isLt
   have hw := card_wsample (b := X.b) (csW_nonneg hv hLSm) hWposQ Gs hGsl
   rw [hW, ← hMdef] at hw
   have hGc : (Gs.card : ℝ) ≤ X.I.n := by
@@ -1156,7 +1156,7 @@ def sel {K : ℕ} (t : Fin K × Fin K × Fin K) (r : ℕ) : Fin K :=
 
 /-- A vector of `2 s` triples as a vector of `6 s` chunks. -/
 def spread {s K : ℕ} (v : Fin (2 * s) → Fin K × Fin K × Fin K) (i : Fin (6 * s)) : Fin K :=
-  sel (v ⟨i.1 / 3, by have := i.2; omega⟩) (i.1 % 3)
+  sel (v ⟨i.val / 3, by have := i.isLt; omega⟩) (i.val % 3)
 
 theorem toCh_spread_apply {s K : ℕ} (v : Fin (2 * s) → Fin K × Fin K × Fin K) {i : ℕ}
     (hi : i < 2 * s) {r : ℕ} (hr : r < 3) :
@@ -1188,8 +1188,8 @@ theorem spread_injective {s K : ℕ} :
   intro v v' h
   funext i
   have key : ∀ r < 3, sel (v i) r = sel (v' i) r := fun r hr ↦ by
-    have h1 := toCh_spread_apply v i.2 hr
-    rw [h, toCh_spread_apply v' i.2 hr] at h1
+    have h1 := toCh_spread_apply v i.isLt hr
+    rw [h, toCh_spread_apply v' i.isLt hr] at h1
     exact Fin.ext h1.symm
   exact Prod.ext (key 0 (by norm_num)) (Prod.ext (key 1 (by norm_num)) (key 2 (by norm_num)))
 

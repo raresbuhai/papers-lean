@@ -43,10 +43,10 @@ distinct rows of `M`. -/
 theorem card_reps_eq (M : Matrix (Fin k) (Fin k) ℝ) (π : Fin k → ℝ) :
     Fintype.card (Reps M π) = Nat.card (Set.range M) := by
   rw [← Nat.card_eq_fintype_card]
-  refine Nat.card_eq_of_bijective (fun i ↦ ⟨M i.1, i.1, rfl⟩) ⟨fun i j hij ↦ ?_, fun r ↦ ?_⟩
-  · have h : M i.1 = M j.1 := congrArg Subtype.val hij
-    have h2 : rowRep M π i.1 = rowRep M π j.1 := (rowRep_eq_rowRep_iff (M := M) π).2 h
-    rw [i.2, j.2] at h2
+  refine Nat.card_eq_of_bijective (fun i ↦ ⟨M i.val, i.val, rfl⟩) ⟨fun i j hij ↦ ?_, fun r ↦ ?_⟩
+  · have h : M i.val = M j.val := congrArg Subtype.val hij
+    have h2 : rowRep M π i.val = rowRep M π j.val := (rowRep_eq_rowRep_iff (M := M) π).2 h
+    rw [i.property, j.property] at h2
     exact Subtype.ext h2
   · obtain ⟨_, a, rfl⟩ := r
     exact ⟨toRep M π a, Subtype.ext (row_rowRep (M := M) π a)⟩
@@ -62,7 +62,7 @@ theorem numColored_ge_contract_grid (G : Graph) (χ : Fin G.1 → Fin k) (S : Fi
     (hB : ∀ y, y ∉ B → clusterIdxC (List.ofFn us)
       (gridCenters m Sg Kg (Nat.sqrt G.1) (List.ofFn fun j ↦ (ts j : ℕ))) y =
         e (contract M π χ y)) :
-    ∑ i : Reps M π, max 0 (2 * ((part G χ i.1).card : ℝ) - (part G (contract M π χ) i).card) -
+    ∑ i : Reps M π, max 0 (2 * ((part G χ i.val).card : ℝ) - (part G (contract M π χ) i).card) -
         2 * S.card - 2 * B.card ≤
       G.numColored K₀ (gridAlg m K₀ Sg Kg Bg U (G.1, adjTable G)) := by
   set p := clustersC G.1 (List.ofFn us)
@@ -70,7 +70,7 @@ theorem numColored_ge_contract_grid (G : Graph) (χ : Fin G.1 → Fin k) (S : Fi
   set q : Fin G.1 → ℕ := fun y ↦ clusterIdxC (List.ofFn us)
     (gridCenters m Sg Kg (Nat.sqrt G.1) (List.ofFn fun j ↦ (ts j : ℕ))) y with hq
   set I : ℕ → Finset (Fin G.1) := fun j ↦
-    if h : j < m then part G χ (e.symm ⟨j, h⟩).1 \ S else ∅ with hI
+    if h : j < m then part G χ (e.symm ⟨j, h⟩).val \ S else ∅ with hI
   have hIind : ∀ j, G.2.IsIndepSet (I j : Set (Fin G.1)) := by
     intro j
     simp only [hI]
@@ -85,23 +85,23 @@ theorem numColored_ge_contract_grid (G : Graph) (χ : Fin G.1 → Fin k) (S : Fi
     rw [sum_range]
     exact (Equiv.sum_comp e (fun j ↦ F j)).symm
   rw [hreindex] at hspec
-  have hIe : ∀ i : Reps M π, I (e i) = part G χ i.1 \ S := by
+  have hIe : ∀ i : Reps M π, I (e i) = part G χ i.val \ S := by
     intro i
     simp only [hI, Fin.is_lt, ↓reduceDIte, Fin.eta, Equiv.symm_apply_apply]
   have hR : ∀ i : Reps M π, classSet G m p (e i) = univ.filter fun y ↦ q y = e i := by
     intro i
     ext y
-    rw [classSet, mem_filter, mem_filter, hp, getD_clustersC _ _ y.2]
+    rw [classSet, mem_filter, mem_filter, hp, getD_clustersC _ _ y.isLt]
   -- the bound for each group
   have hgroup : ∀ i : Reps M π,
-      max 0 (2 * ((part G χ i.1).card : ℝ) - (part G (contract M π χ) i).card) -
+      max 0 (2 * ((part G χ i.val).card : ℝ) - (part G (contract M π χ) i).card) -
         (2 * (S ∩ part G (contract M π χ) i).card + (B ∩ part G (contract M π χ) i).card +
           (B ∩ univ.filter fun y ↦ q y = e i).card) ≤
       max 0 (((classSet G m p (e i) ∩ I (e i)).card : ℝ) -
         (classSet G m p (e i) \ I (e i)).card) := by
     intro i
     rw [hIe, hR]
-    have h := card_inter_sub_card_sdiff_ge (univ.filter fun y ↦ q y = e i) (part G χ i.1)
+    have h := card_inter_sub_card_sdiff_ge (univ.filter fun y ↦ q y = e i) (part G χ i.val)
       (part G (contract M π χ) i) S B (part_subset_part_contract χ i)
       (fun y hy hyB ↦ by
         rw [mem_filter]
@@ -122,18 +122,18 @@ theorem numColored_ge_contract_grid (G : Graph) (χ : Fin G.1 → Fin k) (S : Fi
         (B ∩ part G (contract M π χ) i).card + (B ∩ univ.filter fun y ↦ q y = e i).card := by
       positivity
     have := max_zero_le_add_abs
-      (((univ.filter fun y ↦ q y = e i) ∩ (part G χ i.1 \ S)).card -
-        ((univ.filter fun y ↦ q y = e i) \ (part G χ i.1 \ S)).card : ℝ)
-      (2 * ((part G χ i.1).card : ℝ) - (part G (contract M π χ) i).card)
-    have hle : max 0 (2 * ((part G χ i.1).card : ℝ) - (part G (contract M π χ) i).card) ≤
-        max 0 ((((univ.filter fun y ↦ q y = e i) ∩ (part G χ i.1 \ S)).card : ℝ) -
-          ((univ.filter fun y ↦ q y = e i) \ (part G χ i.1 \ S)).card) +
+      (((univ.filter fun y ↦ q y = e i) ∩ (part G χ i.val \ S)).card -
+        ((univ.filter fun y ↦ q y = e i) \ (part G χ i.val \ S)).card : ℝ)
+      (2 * ((part G χ i.val).card : ℝ) - (part G (contract M π χ) i).card)
+    have hle : max 0 (2 * ((part G χ i.val).card : ℝ) - (part G (contract M π χ) i).card) ≤
+        max 0 ((((univ.filter fun y ↦ q y = e i) ∩ (part G χ i.val \ S)).card : ℝ) -
+          ((univ.filter fun y ↦ q y = e i) \ (part G χ i.val \ S)).card) +
         (2 * ((S ∩ part G (contract M π χ) i).card : ℝ) +
           (B ∩ part G (contract M π χ) i).card + (B ∩ univ.filter fun y ↦ q y = e i).card) := by
       refine max_le (by positivity) ?_
       linarith [le_max_right (0 : ℝ) ((((univ.filter fun y ↦ q y = e i) ∩
-        (part G χ i.1 \ S)).card : ℝ) - ((univ.filter fun y ↦ q y = e i) \
-          (part G χ i.1 \ S)).card)]
+        (part G χ i.val \ S)).card : ℝ) - ((univ.filter fun y ↦ q y = e i) \
+          (part G χ i.val \ S)).card)]
     linarith
   -- the sums of the losses
   have hS' : ∑ i : Reps M π, ((S ∩ part G (contract M π χ) i).card : ℝ) = S.card :=
@@ -175,7 +175,7 @@ theorem expander_numColored_grid (hM : IsModel M) (hπ : IsStationary M π) (hk 
       (∀ b, |∑ a, p a * M a b - p b| ≤ ε) → ∀ a, |p a - π a| ≤ C * ε)
     {αN : ℝ} (hαN : 0 < αN)
     (hsepN : ∀ i j : Reps M π, i ≠ j → ∃ l : Reps M π,
-      αN ≤ |∑ b ∈ rowGroup M l.1, M i.1 b - ∑ b ∈ rowGroup M l.1, M j.1 b|)
+      αN ≤ |∑ b ∈ rowGroup M l.val, M i.val b - ∑ b ∈ rowGroup M l.val, M j.val b|)
     {πmin : ℝ} (hπmin : 0 < πmin) (hπle : ∀ a, πmin ≤ π a)
     {θ : ℝ} (hθ : 0 < θ) (hθα : (2 * θ) ^ 2 * (2 / (πmin / 2)) ≤ (αN / 2) ^ 2 / 2)
     {δ lam η : ℝ} (hδ0 : 0 ≤ δ) (hδk : k * δ < 1) (hδC : C * δ ≤ πmin / 2)
@@ -254,8 +254,8 @@ theorem expander_numColored_grid (hM : IsModel M) (hπ : IsStationary M π) (hk 
   set χ' := contract M π χ with hχ'
   have hsize : ∀ i : Reps M π, πmin / 2 * G.1 ≤ (part G χ' i).card := by
     intro i
-    refine (hsize0 i.1).trans ?_
-    change ((part G χ i.1).card : ℝ) ≤ (part G (contract M π χ) i).card
+    refine (hsize0 i.val).trans ?_
+    change ((part G χ i.val).card : ℝ) ≤ (part G (contract M π χ) i).card
     exact_mod_cast card_le_card (part_subset_part_contract χ i)
   have hne : ∀ i : Reps M π, (part G χ' i).Nonempty := by
     intro i
@@ -273,12 +273,12 @@ theorem expander_numColored_grid (hM : IsModel M) (hπ : IsStationary M π) (hk 
     have hj := pmodel_contract_close χ hmod' j l (hne j)
     have hdiff : αN / 2 ≤ |pmodel G χ' i l - pmodel G χ' j l| := by
       have := abs_sub_abs_le_abs_sub
-        (∑ b ∈ rowGroup M l.1, M i.1 b - ∑ b ∈ rowGroup M l.1, M j.1 b)
+        (∑ b ∈ rowGroup M l.val, M i.val b - ∑ b ∈ rowGroup M l.val, M j.val b)
         (pmodel G χ' i l - pmodel G χ' j l)
-      have e : ∑ b ∈ rowGroup M l.1, M i.1 b - ∑ b ∈ rowGroup M l.1, M j.1 b -
+      have e : ∑ b ∈ rowGroup M l.val, M i.val b - ∑ b ∈ rowGroup M l.val, M j.val b -
           (pmodel G χ' i l - pmodel G χ' j l) =
-          -(pmodel G χ' i l - ∑ b ∈ rowGroup M l.1, M i.1 b) +
-            (pmodel G χ' j l - ∑ b ∈ rowGroup M l.1, M j.1 b) := by ring
+          -(pmodel G χ' i l - ∑ b ∈ rowGroup M l.val, M i.val b) +
+            (pmodel G χ' j l - ∑ b ∈ rowGroup M l.val, M j.val b) := by ring
       rw [e] at this
       have := this.trans (abs_add_le _ _)
       rw [abs_neg] at this
@@ -306,7 +306,7 @@ theorem expander_numColored_grid (hM : IsModel M) (hπ : IsStationary M π) (hk 
   have hacc := numColored_ge_contract_grid G χ S hS hm le_rfl (Fintype.equivFin (Reps M π))
     Sg Kg Bg U hB1 hB2 us hus ts B hBy
   have hcardc : ∀ i : Reps M π,
-      ((part G (contract M π χ) i).card : ℝ) = ∑ a ∈ rowGroup M i.1, s a :=
+      ((part G (contract M π χ) i).card : ℝ) = ∑ a ∈ rowGroup M i.val, s a :=
     fun i ↦ card_part_contract χ i
   simp only [hcardc] at hacc
   have halpha := sub_sum_max_le_alpha (M := M) hπ.1 G.1 s hs (by positivity) hclose hn

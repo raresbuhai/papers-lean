@@ -84,8 +84,8 @@ theorem verify_agrees {n d : ℕ} (p : StepParams) (pts : Points) (e : Edge n d)
     ComputableInPolyTime (fun x ↦ windowL (d x) (pts x) (e x)) input encIndices := by
   have hv : ComputableInPolyTime (fun q : α × ℕ ↦ (pts q.1).getD q.2 [])
       (encPair input encNat) encVector :=
-    .of_tidy (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector) []
-      (hp.comp (fst _ _)).tidy (snd _ _).tidy)
+    (ComputableInPolyTime.listGetD_binary (encL := encList encVector) []
+      (hp.comp (fst _ _)) (snd _ _))
   have hstat : ComputableInPolyTime (fun q : α × ℕ ↦ (e q.1).2.2.1)
       (encPair input encNat) encStatistic := by fun_prop
   have hvalue := eval_polytime (hd.comp (fst _ _)) hstat hv
@@ -169,7 +169,7 @@ theorem distance_agrees {n : ℕ} (N A B : Finset (Fin n)) :
     (hB : ComputableInPolyTime B input encIndices) :
     ComputableInPolyTime (fun x ↦ distanceL (N x) (A x) (B x)) input encUnary := by
   unfold distanceL
-  exact (ComputableInPolyTime.of_tidy ComputableTidilyInPolyTime.unary_min).comp
+  exact (ComputableInPolyTime.unary_min).comp
     ((symmetricCount_polytime hA hB).prod
       (symmetricCount_polytime hA (difference_polytime hN hB)))
 

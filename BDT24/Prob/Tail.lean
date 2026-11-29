@@ -49,12 +49,12 @@ theorem chi_upper (n : ℕ) (σ2 : NNReal) (hσ : 0 < σ2) :
           (Measure.pi fun _ : Fin n ↦ gaussianReal 0 σ2) t :=
         measure_ge_le_exp_mul_mgf _ (by positivity) (mgf_pos_iff.1 hpos)
     _ = (Real.exp (-(51 / 10000)) * (√(99 / 100))⁻¹) ^ n := by
-        rw [T.mgf_sum_sq_pi, hM, mul_pow, ← Real.exp_nat_mul]
+        rw [T.mgf_sum_sq_pi, hM, mul_pow, ← Real.exp_natCast_mul]
         congr 2
         linear_combination (-(51 / 50) * (n : ℝ)) * htv
     _ ≤ Real.exp (-(1 / 100000)) ^ n := pow_le_pow_left₀ (by positivity) T.upper_factor n
     _ = Real.exp (-(n : ℝ) / 100000) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         ring_nf
 
 /-- **The lower tail of the squared norm.** -/
@@ -80,12 +80,12 @@ theorem chi_lower (n : ℕ) (σ2 : NNReal) (hσ : 0 < σ2) :
           (Measure.pi fun _ : Fin n ↦ gaussianReal 0 σ2) t :=
         measure_le_le_exp_mul_mgf _ ht0 (mgf_pos_iff.1 hpos)
     _ = (Real.exp (49 / 10000) * (√(101 / 100))⁻¹) ^ n := by
-        rw [T.mgf_sum_sq_pi, hM, mul_pow, ← Real.exp_nat_mul]
+        rw [T.mgf_sum_sq_pi, hM, mul_pow, ← Real.exp_natCast_mul]
         congr 2
         linear_combination (-(49 / 50) * (n : ℝ)) * htv
     _ ≤ Real.exp (-(1 / 100000)) ^ n := pow_le_pow_left₀ (by positivity) T.lower_factor n
     _ = Real.exp (-(n : ℝ) / 100000) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         ring_nf
 
 /-- **Gaussian tails**, for variance at most `2`. -/

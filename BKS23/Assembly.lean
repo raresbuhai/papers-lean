@@ -1161,7 +1161,7 @@ theorem prob_not_noBiclique_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1 / 10) 
     {k : ℕ} (hp1 : (p : ℝ) < 1) (hsize : (n : ℝ) ^ (1 / 2 + ε) / (1 - p) ^ (1 / ε) ≤ k)
     (hkn : k ≤ n) {U : Finset (Fin n)} (hU : U.card = k) :
     (G(Fin n, p)).real {R | ¬ Random.NoBiclique U (Algorithm.rootCeil n (2 * t)) R} ≤ 1 / 200 := by
-  have hp0 : (0 : ℝ) ≤ p := p.2.1
+  have hp0 : (0 : ℝ) ≤ p := p.property.1
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hL.one_le
   have hn0 : (0 : ℝ) < n := by linarith
   set Δ := Algorithm.rootCeil n (2 * t)
@@ -1173,7 +1173,7 @@ theorem prob_not_noBiclique_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1 / 10) 
     have := Real.add_one_le_exp (-(1 - (p : ℝ))); linarith
   have h2 : (p : ℝ) ^ Δ ≤ Real.exp (-((1 - p) * Δ)) := by
     calc (p : ℝ) ^ Δ ≤ Real.exp (-(1 - p)) ^ Δ := pow_le_pow_left₀ hp0 h1 Δ
-      _ = Real.exp (-((1 - p) * Δ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-((1 - p) * Δ)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have h3 : (n : ℝ) ^ (ε / 2) ≤ (1 - p) * Δ := by
     have hq := one_sub_ge hp1 hε hL.one_le hkn hsize
     have hΔ := rootCeil_ge (m := 2 * t) (by omega) hL.one_le

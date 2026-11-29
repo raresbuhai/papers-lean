@@ -383,7 +383,7 @@ theorem add (hp : CoeffDegree p n) (hq : CoeffDegree q n) : CoeffDegree (p + q) 
 
 theorem sub (hp : CoeffDegree p n) (hq : CoeffDegree q n) : CoeffDegree (p - q) n := by
   intro μ
-  rw [coeff_sub]
+  rw [AddMonoidAlgebra.coeff_sub_apply]
   exact (totalDegree_sub _ _).trans (max_le (hp μ) (hq μ))
 
 theorem mul (hp : CoeffDegree p m) (hq : CoeffDegree q n) : CoeffDegree (p * q) (m + n) := by

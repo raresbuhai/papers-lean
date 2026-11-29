@@ -56,16 +56,16 @@ theorem card_agree {n : ℕ} (T : Finset (Fin n)) (w : Fin n → Bool) :
     (univ.filter fun z : Fin n → Bool ↦ ∀ i ∈ T, z i = w i).card = 2 ^ (n - T.card) := by
   classical
   let e : {z : Fin n → Bool // ∀ i ∈ T, z i = w i} ≃ ({i : Fin n // i ∉ T} → Bool) :=
-    { toFun := fun z i ↦ z.1 i.1
+    { toFun := fun z i ↦ z.val i.val
       invFun := fun y ↦ ⟨fun i ↦ if h : i ∈ T then w i else y ⟨i, h⟩, fun i hi ↦ by simp [hi]⟩
       left_inv := fun z ↦ by
         ext i
         by_cases h : i ∈ T
-        · simp [h, z.2 i h]
+        · simp [h, z.property i h]
         · simp [h]
       right_inv := fun y ↦ by
         ext i
-        simp [i.2] }
+        simp [i.property] }
   rw [← Fintype.card_subtype, Fintype.card_congr e, Fintype.card_fun, Fintype.card_bool,
     Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe]
 
@@ -231,7 +231,7 @@ theorem sum_agree (hu : u < n) {I S : Finset ℕ} (hT : ∀ i ∈ insert u (I �
         exact Fin.ext hiu
       · rcases hi with hi | hi
         · exact absurd hi hiu
-        · exact (hP i hi i.2).symm
+        · exact (hP i hi i.isLt).symm
   have hcongr : ∀ (z : Fin n → Bool) (b : Bool), (∀ i ∈ T', z i = zOf samples n u k b i) →
       gZ samples n u I S z / cZ samples n (I ∪ S) z =
         gZ samples n u I S (zOf samples n u k b) /

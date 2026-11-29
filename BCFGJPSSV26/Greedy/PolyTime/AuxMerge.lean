@@ -207,7 +207,7 @@ theorem binSearchR {f : α → ℚ} {b : α → ℕ} {pre : α → List (List AA
 theorem takeG {β : Type} {e : β ↪ List Bool} {l : α → List β} {t : α → ℕ}
     (hl : ComputableInPolyTime l input (encList e)) (ht : ComputableInPolyTime t input encUnary) :
     ComputableInPolyTime (fun a ↦ (l a).take (t a)) input (encList e) :=
-  .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hl.tidy ht.tidy)
+  (ComputableInPolyTime.listTakeWithInput hl ht)
 
 theorem sandwichB {x y k : α → ℕ} (hx : ComputableInPolyTime x input encNat)
     (hy : ComputableInPolyTime y input encNat) (hk : ComputableInPolyTime k input encNat) :
@@ -321,9 +321,9 @@ theorem walkPhaseR {p : α → ℕ} {f : α → ℚ} {b : α → ℕ} {pre : α 
   have hff := firstFlipO (kB c hX) (mapWithInput (f := fun a w ↦
     (ctx c (X a)).cnt (f a) (pre a) w.1) hpts (toBin (cntU c (hX.comp (fst _ _))
       (hf.comp (fst _ _)) (hpre.comp (fst _ _)) ((fst _ _).comp (snd _ _)))))
-  have hrev := ComputableTidilyInPolyTime.listReverseWithInput hpts.tidy
-  have hlast := ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.listHeadDWithInput
-    (([] : List AAtom), Ctx.WKind.init) hrev)
+  have hrev := ComputableInPolyTime.listReverseWithInput hpts
+  have hlast := ComputableInPolyTime.listHeadDWithInput hrev
+    (ComputableInPolyTime.const (([] : List AAtom), Ctx.WKind.init))
   have hnone := stepCR c hX hf hb hpre hHp (const none) (const [])
     (dropS ((fst _ _).comp hlast) (lenL hHp)) hd
   have hpts' := hpts.comp (fst input encUnary)

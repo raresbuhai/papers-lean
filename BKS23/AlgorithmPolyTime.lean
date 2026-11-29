@@ -218,8 +218,8 @@ theorem core_run_polytime : ComputableInPolyTime
 theorem moments_polytime : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ moments p.1.1 p.1.2 p.2)
     (encPair (encPair encInput encUnary) encUnary) encRaw := by
   unfold moments
-  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput core_run_polytime.tidy
-    (ComputableTidilyInPolyTime.const []))
+  exact ComputableInPolyTime.optionGetDWithInput core_run_polytime
+    (ComputableInPolyTime.const [])
 
 /-! ### Tuples -/
 
@@ -551,23 +551,23 @@ theorem exists_alg_inO : ∃ E : ℕ, ∀ t : ℕ, ∃ c : ℕ,
         (encPair encInput encBits xr).length))
       (fun xr ↦ c * (((encInput xr.1).length + 2) ^ (E * (t + 1)) +
         (encPair encInput encBits xr).length)) := by
-  obtain ⟨dP, eP, hP⟩ := problem_polytime.tidy.exists_degree
+  obtain ⟨dP, eP, hP⟩ := problem_polytime.exists_degree
   obtain ⟨cP, hcP⟩ := hP.2
   obtain ⟨K, D, hbud⟩ := exists_budget_inO
-  obtain ⟨dr, er, hr⟩ := run_polytime.tidy.exists_degree
+  obtain ⟨dr, er, hr⟩ := run_polytime.exists_degree
   set G := max dP (max D dr) with hG
   refine ⟨8 * (eP + 1) * G, fun t ↦ ?_⟩
   set encXR := encPair encInput encBits
   -- The pipeline: `(x, t)`, the problem, the budget, and the algorithm.
-  have h1 : ComputableTidilyInO (fun xr : Input × List Bool ↦ (xr.1, t)) encXR
+  have h1 : ComputableInO (fun xr : Input × List Bool ↦ (xr.1, t)) encXR
       (encPair encInput encUnary) (fun xr ↦ (encXR xr).length + (encXR xr).length)
       (fun xr ↦ (encXR xr).length + (encXR xr).length) :=
-    (ComputableTidilyInO.fst encInput encBits).prod (ComputableTidilyInO.const t)
+    (ComputableInO.fst encInput encBits).prod (ComputableInO.const t)
   have h2 := hP.inO.comp h1
   have h3 := hbud.comp h2
   have h4 := h1.prod h3
   have h5 := hr.inO.comp h4
-  obtain ⟨c, hc, -⟩ := h5.computableInO
+  obtain ⟨c, hc, -⟩ := h5
   -- The algorithm is this pipeline.
   replace hc : ComputableInTimeAndSpace (alg t) encXR encOutput _ _ := hc
   -- The bounds.

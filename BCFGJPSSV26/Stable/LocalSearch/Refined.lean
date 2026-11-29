@@ -202,7 +202,7 @@ theorem refined_ls (hv : I.Valid) {N : ℕ} (hN : 200 ≤ N) {S B : Finset (Fin 
     omega
   obtain ⟨b, hb, 𝒮, hgood, hmult⟩ := G.exists_swap_families hN hstar hcard
   have hmem : ∀ (r : Fin b) (i : Fin (𝒮 r).length), (𝒮 r)[i] ∈ 𝒮 r :=
-    fun r i ↦ List.getElem_mem i.2
+    fun r i ↦ List.getElem_mem i.isLt
   have hpick : ∀ (r : Fin b) (j : Fin I.n), ∃ i : Fin (𝒮 r).length, μB j ∈ ((𝒮 r)[i]).Rs := by
     intro r j
     obtain ⟨σ, hσ, hv'⟩ := (hgood r).coverR (μB j) (hB j)

@@ -146,7 +146,7 @@ theorem certificate_of_center_bound
   have hr4 := hp.reference_resilient_at .identical M ε w η Δ D ω r params N I hI 4
     (by omega) (by omega) (by decide)
   have htop : J.sup id ≤ 4 * t := Finset.sup_le hJt
-  obtain ⟨s, hs⟩ := Finset.nonempty_iff_ne_empty.mpr hJe
+  obtain ⟨s, hs⟩ := Finset.ne_empty_iff_nonempty.mp hJe
   have hs0 := hJ s hs
   have hssup : s ≤ J.sup id := Finset.le_sup (f := id) hs
   have hres := hp.reference_resilient_at .identical M ε w η Δ D ω r params N I hI

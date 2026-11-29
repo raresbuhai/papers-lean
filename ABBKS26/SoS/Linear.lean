@@ -228,13 +228,15 @@ theorem aeval (h : LinDerives A k M g) (φ : σ → MvPolynomial τ ℝ) {e : �
       (mul_le_mul hm (pow_le_pow_right₀ hβ hmd) (pow_nonneg (by linarith) _) hM)
   refine ⟨⟨MvPolynomial.aeval φ P.mult0, fun j ↦ MvPolynomial.aeval φ (P.mult (c j)),
     P.isSumSq_mult0.map _, fun j ↦ (P.isSumSq_mult _).map _,
-    (totalDegree_aeval_le φ hd _).trans (Nat.mul_le_mul_right e P.degree_mult0),
+    (totalDegree_aeval_le (f := φ) _ fun i _ ↦ hd i).trans
+      (Nat.mul_le_mul_right e P.degree_mult0),
     fun j hj ↦ ?_, ?_⟩, hnorm _ h0 P.degree_mult0, fun j ↦ ?_⟩
   · have hz : P.mult (c j) ≠ 0 := fun hz ↦ hj (by simp [hz])
     have hdeg := P.degree_mult (c j) hz
     rw [hget]
     calc _ ≤ (P.mult (c j)).totalDegree * e + (A.get (c j)).totalDegree * e :=
-          Nat.add_le_add (totalDegree_aeval_le φ hd _) (totalDegree_aeval_le φ hd _)
+          Nat.add_le_add (totalDegree_aeval_le (f := φ) _ fun i _ ↦ hd i)
+            (totalDegree_aeval_le (f := φ) _ fun i _ ↦ hd i)
       _ = ((P.mult (c j)).totalDegree + (A.get (c j)).totalDegree) * e := by ring
       _ ≤ k * e := Nat.mul_le_mul_right e hdeg
   · conv_lhs => rw [P.eq_sum, map_add, map_sum]

@@ -102,7 +102,7 @@ variable (k z) in
 open Classical in
 /-- The pairs `(u, e)` with `e` vanishing outside the set of `u`. -/
 noncomputable def edges : List (Lft k z × Fn k) :=
-  (Finset.univ.filter fun p : Lft k z × Fn k ↦ Supp p.1.2.1 p.2).toList
+  (Finset.univ.filter fun p : Lft k z × Fn k ↦ Supp p.1.2.val p.2).toList
 
 variable (k z) in
 /-- **The instance**: `|Lft|` left vertices, `|Cls|` right vertices, `2^k` labels. -/
@@ -111,7 +111,7 @@ noncomputable def kvInst : UGInstance :=
     (edges k z).map fun p ↦ (((lIdx k z p.1 : ℕ), (rIdx k (tgt p.1 p.2) : ℕ)), table p.1 p.2))
 
 /-- The pairs listed are those with `e` vanishing outside the set of `u`. -/
-theorem mem_edges {p : Lft k z × Fn k} : p ∈ edges k z ↔ Supp p.1.2.1 p.2 := by
+theorem mem_edges {p : Lft k z × Fn k} : p ∈ edges k z ↔ Supp p.1.2.val p.2 := by
   simp [edges]
 
 /-- The constraint of the pair `(u, e)`. -/
@@ -123,7 +123,7 @@ theorem kvInst_cons : (kvInst k z).2.2.2 = (edges k z).map kvCon := rfl
 
 /-- The constraints of the instance are those of the pairs `(u, e)`. -/
 theorem mem_kvInst {c : UGConstraint} :
-    c ∈ (kvInst k z).2.2.2 ↔ ∃ p : Lft k z × Fn k, Supp p.1.2.1 p.2 ∧ c = kvCon p := by
+    c ∈ (kvInst k z).2.2.2 ↔ ∃ p : Lft k z × Fn k, Supp p.1.2.val p.2 ∧ c = kvCon p := by
   rw [kvInst_cons, List.mem_map]
   constructor
   · rintro ⟨p, hp, rfl⟩; exact ⟨p, mem_edges.1 hp, rfl⟩
@@ -140,7 +140,7 @@ open Classical in
 /-- The number of constraints with a property `P` is the number of pairs `(u, e)` with it. -/
 theorem length_filter_kvInst (P : UGConstraint → Prop) [DecidablePred P] :
     ((kvInst k z).2.2.2.filter fun c ↦ P c).length =
-      (Finset.univ.filter fun p : Lft k z × Fn k ↦ Supp p.1.2.1 p.2 ∧ P (kvCon p)).card := by
+      (Finset.univ.filter fun p : Lft k z × Fn k ↦ Supp p.1.2.val p.2 ∧ P (kvCon p)).card := by
   rw [kvInst_cons, List.filter_map, List.length_map, edges, length_filter_toList,
     Finset.filter_filter]
   congr 1
@@ -151,13 +151,13 @@ theorem card_supp (Z : Finset (Pt k)) [DecidablePred (Supp Z)] :
   classical
   rw [← Fintype.card_subtype]
   have e : {e : Fn k // Supp Z e} ≃ (Z → ZMod 2) :=
-    { toFun e x := e.1 x
+    { toFun e x := e.val x
       invFun g := ⟨fun x ↦ if h : x ∈ Z then g ⟨x, h⟩ else 0, fun x hx ↦ by simp [hx]⟩
       left_inv e := by
         ext x
         by_cases hx : x ∈ Z
         · simp [hx]
-        · simp [hx, e.2 x hx]
+        · simp [hx, e.property x hx]
       right_inv g := by
         funext x
         simp }
@@ -167,7 +167,7 @@ theorem card_supp (Z : Finset (Pt k)) [DecidablePred (Supp Z)] :
 /-- **Simplicity**: from one left vertex, two noises vanishing outside its set of `z < 2^k / 2`
 points reach different classes. -/
 theorem eq_of_tgt_eq (hk : 1 ≤ k) (hz : 2 * z < 2 ^ k) {u : Lft k z} {e e' : Fn k}
-    (he : Supp u.2.1 e) (he' : Supp u.2.1 e') (h : tgt u e = tgt u e') : e = e' := by
+    (he : Supp u.2.val e) (he' : Supp u.2.val e') (h : tgt u e = tgt u e') : e = e' := by
   rw [tgt_eq, tgt_eq] at h
   obtain ⟨s, hs⟩ := (mem_walsh_iff _).1 (QuotientAddGroup.eq.1 (add_left_cancel h))
   by_cases hs0 : s = 0
@@ -175,14 +175,14 @@ theorem eq_of_tgt_eq (hk : 1 ≤ k) (hz : 2 * z < 2 ^ k) {u : Lft k z} {e e' : F
     rw [hs0, h0, neg_add_eq_zero] at hs
     exact hs
   · exfalso
-    have hsub : (Finset.univ.filter fun x ↦ chi s x ≠ 0) ⊆ u.2.1 := by
+    have hsub : (Finset.univ.filter fun x ↦ chi s x ≠ 0) ⊆ u.2.val := by
       intro x hx
       by_contra hxZ
       refine (Finset.mem_filter.1 hx).2 ?_
       rw [← hs]
       simp [he x hxZ, he' x hxZ]
     have hle := Finset.card_le_card hsub
-    rw [card_chi_ne_zero hs0, u.2.2] at hle
+    rw [card_chi_ne_zero hs0, u.2.property] at hle
     have h2 : 2 ^ k = 2 * 2 ^ (k - 1) := by
       rw [← pow_succ']; congr 1; omega
     omega
@@ -207,7 +207,7 @@ theorem kvInst_good (hk : 1 ≤ k) (hz : 2 * z < 2 ^ k) : Hard.GoodI (2 ^ k) (kv
   · refine ⟨2 ^ z, fun u hu ↦ ?_⟩
     rw [length_filter_kvInst]
     set w := (lIdx k z).symm ⟨u, hu⟩
-    rw [show 2 ^ z = (Finset.univ.filter (Supp w.2.1)).card by rw [card_supp, w.2.2]]
+    rw [show 2 ^ z = (Finset.univ.filter (Supp w.2.val)).card by rw [card_supp, w.2.property]]
     have hw : ∀ p : Lft k z × Fn k, (kvCon p).1.1 = u → p.1 = w := fun p h ↦
       (Equiv.eq_symm_apply _).2 (Fin.ext h)
     refine Finset.card_nbij' (fun p ↦ p.2) (fun e ↦ (w, e)) (fun p hp ↦ ?_) (fun e he ↦ ?_)
@@ -221,7 +221,7 @@ theorem kvInst_good (hk : 1 ≤ k) (hz : 2 * z < 2 ^ k) : Hard.GoodI (2 ^ k) (kv
     · obtain ⟨-, -, hp2⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hp)
       exact Prod.ext (hw p hp2).symm rfl
   · refine ⟨(Finset.univ.filter fun q : {Z : Finset (Pt k) // Z.card = z} × Fn k ↦
-      Supp q.1.1 q.2).card, fun v hv ↦ ?_⟩
+      Supp q.1.val q.2).card, fun v hv ↦ ?_⟩
     rw [length_filter_kvInst]
     set P := (rIdx k).symm ⟨v, hv⟩
     have hP : ∀ p : Lft k z × Fn k, (kvCon p).1.2 = v → p.1.1 + (p.2 : Cls k) = P :=
@@ -287,8 +287,8 @@ theorem kv_close (hz : 2 * z ≤ 2 ^ k) {c₁ c₂ : UGConstraint} (hc₁ : c₁
     ⟪tvec (rep (tgt u e₁) + chi (labOf k j₁)), tvec (rep (tgt u e₂) + chi (labOf k j₂))⟫
   rw [inner_tvec, rep_tgt_add, rep_tgt_add, hs]
   have hc := corr_ge_of_eqOn (rep u.1 + e₁ + chi (labOf k j₂ - kap u e₂))
-    (rep u.1 + e₂ + chi (labOf k j₂ - kap u e₂)) u.2.1 fun x hx ↦ by simp [he₁ x hx, he₂ x hx]
-  rw [u.2.2] at hc
+    (rep u.1 + e₂ + chi (labOf k j₂ - kap u e₂)) u.2.val fun x hx ↦ by simp [he₁ x hx, he₂ x hx]
+  rw [u.2.property] at hc
   have hN : (0 : ℝ) < 2 ^ k := by positivity
   have ha0 : 0 ≤ 2 * (z : ℝ) / 2 ^ k := by positivity
   have ha1 : 2 * (z : ℝ) / 2 ^ k ≤ 1 := by

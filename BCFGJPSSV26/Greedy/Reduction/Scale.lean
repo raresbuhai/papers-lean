@@ -150,7 +150,7 @@ theorem coreOK_scaled {c : Consts} (hc : c.Good) {I : Instance} (hI : I.Valid) (
   have hentry : ∀ (j : Fin I.n) (i : Fin I.m),
       ((scaledTable c (toRaw I) Λ).getD j []).getD i 0 =
         trunc c I.n Λ (I.d (.inl j) (.inr i)) := fun j i ↦ by
-    rw [scaledTable_getD, ite_eq_left ⟨j.2, i.2⟩, ← Raw.fdist_toRaw (.inl j) i]
+    rw [scaledTable_getD, ite_eq_left ⟨j.isLt, i.isLt⟩, ← Raw.fdist_toRaw (.inl j) i]
     rfl
   refine ⟨fun j i ↦ ?_, fun j i ↦ ?_, fun j i ↦ ?_, fun j i ↦ ?_, hn, hI.one_le_k, hkn, hkm⟩
   · exact (hentry j i).trans (scaledSpace_d j i).symm
@@ -230,8 +230,8 @@ theorem minQ_map_eq_inf' {I : Instance} {S : List ℕ} (hS : S ≠ []) (hm : ∀
   obtain ⟨hmem, hle⟩ := Combine.minQ_spec (l := S.map g) (by simpa using hS)
   refine le_antisymm (le_inf' _ _ fun i hi ↦ ?_) ?_
   · have hi' := Instance.mem_centers.1 hi
-    have := hle _ (List.mem_map.2 ⟨i.1, hi', rfl⟩)
-    rwa [hg i.1 hi'] at this
+    have := hle _ (List.mem_map.2 ⟨i.val, hi', rfl⟩)
+    rwa [hg i.val hi'] at this
   · obtain ⟨i₀, hi₀, hq⟩ := List.mem_map.1 hmem
     rw [← hq, hg i₀ hi₀]
     exact inf'_le _ (Instance.mem_centers.2 hi₀)
@@ -253,7 +253,7 @@ theorem coreCost_scaled_eq {c : Consts} (hc : c.Good) {I : Instance} (hI : I.Val
   refine minQ_map_eq_inf' hS hm fun i hi ↦ ?_
   rw [scaledSpace_d]
   change ((scaledTable c (toRaw I) Λ).getD j []).getD i 0 = _
-  rw [scaledTable_getD, ite_eq_left ⟨j.2, hm i hi⟩, ← Raw.fdist_toRaw (.inl j) ⟨i, hm i hi⟩]
+  rw [scaledTable_getD, ite_eq_left ⟨j.isLt, hm i hi⟩, ← Raw.fdist_toRaw (.inl j) ⟨i, hm i hi⟩]
   rfl
 
 /-- **Untruncated outputs**: a list of facilities of scaled cost below `M` costs at most `t`

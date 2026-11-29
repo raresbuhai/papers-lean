@@ -280,7 +280,7 @@ theorem prune11 (R : RBM n m) {ζ γ : ℝ} {d D s : ℕ} (hζ : 0 < ζ) (hγ : 
     · rw [Fin.valEmbedding_apply, map_val_erase]
       refine sort_mem_candList hne.map (by rw [card_map]; exact hcard) fun j hj ↦ ?_
       obtain ⟨b, hb, rfl⟩ := mem_map.1 hj
-      refine ⟨b.2, fun h ↦ huI (Fin.ext h ▸ hb), fun h ↦ ?_⟩
+      refine ⟨b.isLt, fun h ↦ huI (Fin.ext h ▸ hb), fun h ↦ ?_⟩
       obtain ⟨c, hc, hcb⟩ := mem_map.1 h
       have : c = b := Fin.ext hcb
       exact disjoint_left.1 hdisj hb (this ▸ hc)
@@ -404,7 +404,7 @@ theorem alg6_correct (thr : Input → Option ℚ) (hthr : ThrSpec6 thr) (n m : �
   have hout := prune6 R hα' hγ' hd hmin hW hL hDeg hs u _ t ht1 ht2 (hacc u)
   rw [← hout]
   simp only [alg6, ite_eq_left hwf, hthr_eq, outNbhd]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range u.2]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range u.isLt]
   simp
 
 /-- **Correctness of the algorithm of Theorem 11.** -/
@@ -437,7 +437,7 @@ theorem alg11_correct (thr : Input → Option (ℚ × ℚ)) (hthr : ThrSpec11 th
           t₂).erase i)).any fun l ↦ decide (t₃ < empNuL (sampleList X) n u l.toFinset
             ((greedy (fun I S ↦ empNuL (sampleList X) n u I S) n u (2 ^ s) t₂).erase i))) := by
     simp only [alg11, ite_eq_left hwf, hthr_eq, outNbhd]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range u.2]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range u.isLt]
     simp
   rw [hget]
   exact hout

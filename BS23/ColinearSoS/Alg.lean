@@ -257,7 +257,7 @@ theorem toFinsupp_pairExp (a b : Fin d) :
     Mono.toFinsupp d (pairExp d a b) = Finsupp.single a 1 + Finsupp.single b 1 := by
   ext i
   rw [Mono.toFinsupp_apply, pairExp, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range i.2, Option.map_some, Option.getD_some, Finsupp.add_apply,
+    List.getElem?_range i.isLt, Option.map_some, Option.getD_some, Finsupp.add_apply,
     Finsupp.single_apply, Finsupp.single_apply]
   simp only [Fin.ext_iff]
   split_ifs <;> omega
@@ -314,7 +314,7 @@ theorem colLabels_eq_of_hasMoments {k : ℕ} (hk : 2 ≤ k) (hd : 0 < d) {wmin :
   set out := outC wmin Lb Y with hout
   refine ⟨⟨jstarOut d out, jstarOut_lt hd out⟩, fun i => ?_, ?_⟩
   · rw [← momOut_eq hℓ hE, ← momOut_eq hℓ hE]
-    exact_mod_cast momOut_le_jstarOut out i.2
+    exact_mod_cast momOut_le_jstarOut out i.isLt
   · have hah : (fun i : Fin d => E (X i * X ⟨jstarOut d out, jstarOut_lt hd out⟩)) =
         fun i => (ahatOut d out i : ℝ) := by
       funext i

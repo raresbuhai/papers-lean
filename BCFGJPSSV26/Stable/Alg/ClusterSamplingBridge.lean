@@ -24,9 +24,10 @@ namespace KSData
 /-- The sum of a function over a list of distinct numbers below `n`. -/
 theorem cast_sum_map_eq {n : ℕ} {L : List ℕ} (hL : L.Nodup) (hn : ∀ j ∈ L, j < n)
     (f : ℕ → ℚ) :
-    ((L.map f).sum : ℝ) = ∑ j ∈ (univ : Finset (Fin n)).filter (fun j ↦ j.1 ∈ L), (f j.1 : ℝ) := by
+    ((L.map f).sum : ℝ) =
+      ∑ j ∈ (univ : Finset (Fin n)).filter (fun j ↦ j.val ∈ L), (f j.val : ℝ) := by
   classical
-  have hmap : ((univ : Finset (Fin n)).filter fun j ↦ j.1 ∈ L).map Fin.valEmbedding =
+  have hmap : ((univ : Finset (Fin n)).filter fun j ↦ j.val ∈ L).map Fin.valEmbedding =
       L.toFinset := by
     ext j
     simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply,
@@ -54,17 +55,17 @@ theorem exists_eq_of_injOn {α β : Type*} {A : Finset α} {L : List β}
 /-- **Weighted sampling from a list of distinct centers**: a set `A` of them is sampled by at
 least `2^b w(A)/W - |A|` chunks. -/
 theorem card_sample_ge {m b : ℕ} {cand : List ℕ} (hnd : cand.Nodup) (hlt : ∀ i ∈ cand, i < m)
-    (g : ℕ → ℚ) (f : Fin m → ℝ) (hgf : ∀ c : Fin m, c.1 ∈ cand → (g c.1 : ℝ) = f c)
-    (hf : ∀ c : Fin m, c.1 ∈ cand → 0 ≤ f c) (A : Finset (Fin m)) (hA : ∀ c ∈ A, c.1 ∈ cand)
+    (g : ℕ → ℚ) (f : Fin m → ℝ) (hgf : ∀ c : Fin m, c.val ∈ cand → (g c.val : ℝ) = f c)
+    (hf : ∀ c : Fin m, c.val ∈ cand → 0 ≤ f c) (A : Finset (Fin m)) (hA : ∀ c ∈ A, c.val ∈ cand)
     (hpos : 0 < ∑ c ∈ A, f c) :
-    (2 ^ b : ℝ) * (∑ c ∈ A, f c) / (∑ c ∈ (univ.filter fun c : Fin m ↦ c.1 ∈ cand), f c) -
+    (2 ^ b : ℝ) * (∑ c ∈ A, f c) / (∑ c ∈ (univ.filter fun c : Fin m ↦ c.val ∈ cand), f c) -
         A.card ≤
       ((univ : Finset (Fin (2 ^ b))).filter fun u ↦
-        ∃ c ∈ A, c.1 = cand.getD (wsample b (cand.map g) u.1) 0).card := by
+        ∃ c ∈ A, c.val = cand.getD (wsample b (cand.map g) u.val) 0).card := by
   classical
   set w := cand.map g with hw
-  set G : Finset ℕ := A.image fun c ↦ cand.idxOf c.1 with hG
-  have hinj : Set.InjOn (fun c : Fin m ↦ cand.idxOf c.1) A := by
+  set G : Finset ℕ := A.image fun c ↦ cand.idxOf c.val with hG
+  have hinj : Set.InjOn (fun c : Fin m ↦ cand.idxOf c.val) A := by
     intro c hc c' hc' he
     have h1 := List.getElem_idxOf (List.idxOf_lt_length_of_mem (hA c hc))
     have h2 := List.getElem_idxOf (List.idxOf_lt_length_of_mem (hA c' hc'))
@@ -75,7 +76,7 @@ theorem card_sample_ge {m b : ℕ} {cand : List ℕ} (hnd : cand.Nodup) (hlt : �
     obtain ⟨c, hc, rfl⟩ := mem_image.1 hi
     rw [hw, List.length_map]
     exact List.idxOf_lt_length_of_mem (hA c hc)
-  have hgetD : ∀ c ∈ A, cand.getD (cand.idxOf c.1) 0 = c.1 := by
+  have hgetD : ∀ c ∈ A, cand.getD (cand.idxOf c.val) 0 = c.val := by
     intro c hc
     have hlt' := List.idxOf_lt_length_of_mem (hA c hc)
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt', Option.getD_some,
@@ -84,14 +85,14 @@ theorem card_sample_ge {m b : ℕ} {cand : List ℕ} (hnd : cand.Nodup) (hlt : �
     rw [hG, sum_image hinj]
     refine sum_congr rfl fun c hc ↦ ?_
     have hlt' := List.idxOf_lt_length_of_mem (hA c hc)
-    have : w.getD (cand.idxOf c.1) 0 = g c.1 := by
+    have : w.getD (cand.idxOf c.val) 0 = g c.val := by
       rw [hw, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hlt',
         Option.map_some, Option.getD_some, List.getElem_idxOf hlt']
     rw [this, hgf c (hA c hc)]
-  have hW : (w.sum : ℝ) = ∑ c ∈ (univ.filter fun c : Fin m ↦ c.1 ∈ cand), f c := by
+  have hW : (w.sum : ℝ) = ∑ c ∈ (univ.filter fun c : Fin m ↦ c.val ∈ cand), f c := by
     rw [hw, cast_sum_map_eq hnd hlt]
     exact sum_congr rfl fun c hc ↦ hgf c (mem_filter.1 hc).2
-  have hAsub : A ⊆ univ.filter fun c : Fin m ↦ c.1 ∈ cand :=
+  have hAsub : A ⊆ univ.filter fun c : Fin m ↦ c.val ∈ cand :=
     fun c hc ↦ mem_filter.2 ⟨mem_univ _, hA c hc⟩
   have hWge : ∑ c ∈ A, f c ≤ (w.sum : ℝ) := by
     rw [hW]
@@ -106,7 +107,7 @@ theorem card_sample_ge {m b : ℕ} {cand : List ℕ} (hnd : cand.Nodup) (hlt : �
   have h := card_wsample (b := b) hnn hWpos G hGlt
   rw [hsumG, card_image_of_injOn hinj] at h
   have hsub : (univ.filter fun u : Fin (2 ^ b) ↦ wsample b w u ∈ G) ⊆
-      (univ.filter fun u : Fin (2 ^ b) ↦ ∃ c ∈ A, c.1 = cand.getD (wsample b w u.1) 0) := by
+      (univ.filter fun u : Fin (2 ^ b) ↦ ∃ c ∈ A, c.val = cand.getD (wsample b w u.val) 0) := by
     intro u hu
     rw [mem_filter] at hu ⊢
     obtain ⟨c, hc, he⟩ := mem_image.1 hu.2
@@ -141,7 +142,7 @@ theorem centers_cand (del : List ℕ) : K.X.I.centers (K.cand del) = K.LSp del :
 
 /-- The exact weights are the real ones. -/
 theorem wq_eq {ph : ℕ} {del : List ℕ} {D : List DumQ} (hD : (toRaw K.X.I).ValidDums D)
-    (hne : K.cand del ≠ []) (c : Fin K.X.I.m) : (K.wq ph del D c.1 : ℝ) = K.wt ph del D c := by
+    (hne : K.cand del ≠ []) (c : Fin K.X.I.m) : (K.wq ph del D c.val : ℝ) = K.wt ph del D c := by
   classical
   have hv := K.H.valid
   unfold wq wt
@@ -167,7 +168,7 @@ theorem wq_eq {ph : ℕ} {del : List ℕ} {D : List DumQ} (hD : (toRaw K.X.I).Va
     rw [cast_sum_map_eq hnd hn]
     unfold costMixOn
     have hset : ((univ : Finset (Fin K.X.I.n)).filter fun j ↦
-        j.1 ∈ (toRaw K.X.I).clusterMixQ (K.cand del) (K.Λ₁ ++ D) c) =
+        j.val ∈ (toRaw K.X.I).clusterMixQ (K.cand del) (K.Λ₁ ++ D) c) =
         clusterMix K.X.I (K.LSp del) (K.mixL D) c := by
       ext j
       rw [mem_filter, Raw.mem_clusterMixQ hne hFm hval, centers_cand, toDums_append]
@@ -303,7 +304,7 @@ theorem cc_of_empty {ph : ℕ} {del : List ℕ} {D : List DumQ} (h : K.GoodL ph 
 /-! ### The nearest other center -/
 
 theorem nearOther_spec {del : List ℕ} {l : ℕ} (hl : l < K.X.I.m) {w : Fin K.X.I.m}
-    (hw : w ∈ K.X.S) (hwd : w.1 ∉ del) (hwl : w.1 ≠ l) :
+    (hw : w ∈ K.X.S) (hwd : w.val ∉ del) (hwl : w.val ≠ l) :
     K.nearOther del l < K.X.I.m ∧ K.fac (K.nearOther del l) ∈ K.X.S ∧
       K.nearOther del l ∉ del ∧ K.nearOther del l ≠ l ∧
       ((toRaw K.X.I).fdist (K.X.I.n + l) (K.nearOther del l) : ℝ) =
@@ -312,18 +313,18 @@ theorem nearOther_spec {del : List ℕ} {l : ℕ} (hl : l < K.X.I.m) {w : Fin K.
   set F := K.LS.filter fun c ↦ decide (c ∉ del ∧ c ≠ l) with hF
   have hmemF : ∀ i, i ∈ F ↔ i ∈ K.LS ∧ i ∉ del ∧ i ≠ l := fun i ↦ by
     rw [hF, List.mem_filter, decide_eq_true_iff]
-  have hwF : w.1 ∈ F := (hmemF _).2 ⟨K.mem_S.1 hw, hwd, hwl⟩
+  have hwF : w.val ∈ F := (hmemF _).2 ⟨K.mem_S.1 hw, hwd, hwl⟩
   have hFne : F ≠ [] := List.ne_nil_of_mem hwF
   have hFm : ∀ i ∈ F, i < K.X.I.m := fun i hi ↦ K.hm i ((hmemF i).1 hi).1
   have hne := Instance.centers_nonempty hFne hFm
   have hq := Raw.nearQ_toRaw (I := K.X.I) (.inr (K.fac l)) hFne hFm
   rw [Instance.ptIdx_inr, K.fac_val hl] at hq
   set c' := K.X.I.near (K.X.I.centers F) hne (.inr (K.fac l)) with hc'
-  have he : K.nearOther del l = c'.1 := hq
-  have hc'F : c'.1 ∈ F := Instance.mem_centers.1 (Instance.near_mem hne _)
+  have he : K.nearOther del l = c'.val := hq
+  have hc'F : c'.val ∈ F := Instance.mem_centers.1 (Instance.near_mem hne _)
   obtain ⟨h1, h2, h3⟩ := (hmemF _).1 hc'F
   rw [he, K.fac_fin]
-  refine ⟨c'.2, K.mem_S.2 h1, h2, h3, ?_, ?_⟩
+  refine ⟨c'.isLt, K.mem_S.2 h1, h2, h3, ?_, ?_⟩
   · have := Raw.fdist_toRaw (I := K.X.I) (.inr (K.fac l)) c'
     rw [Instance.ptIdx_inr, K.fac_val hl] at this
     rw [this]
@@ -373,7 +374,7 @@ theorem Base.radius_nonneg {del : List ℕ} {D : List DumQ} (hb : K.Base del D)
 theorem Base.LSX_subset {del : List ℕ} {D : List DumQ} (hb : K.Base del D) :
     K.X.LSX K.w₁.OL ⊆ K.LSp del := fun c hc ↦ by
   refine K.mem_LSp.2 ⟨K.H.LSX_subset K.w₁ hc, fun hd ↦ ?_⟩
-  have := (hb.del_sub c.1 hd).2
+  have := (hb.del_sub c.val hd).2
   rw [K.fac_fin] at this
   exact (mem_sdiff.1 this).2 hc
 

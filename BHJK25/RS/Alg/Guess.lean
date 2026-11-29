@@ -112,7 +112,7 @@ theorem getD_table (M : Tensor k n) (tup : Fin k → Fin n) (h : Injective tup) 
         rw [Finset.card_image_of_injective _ h, Finset.card_univ, Fintype.card_fin]⟩ := by
   rw [← finFunctionFinEquiv_apply, List.getD_eq_getElem _ _ (by
     simp only [table, List.length_ofFn]
-    exact (finFunctionFinEquiv tup).2)]
+    exact (finFunctionFinEquiv tup).isLt)]
   simp only [table, List.getElem_ofFn, Fin.eta, Equiv.symm_apply_apply, h, ↓reduceDIte]
 
 /-- The tuple of the cell carrying bit `i` of side `s` of the column `v`. -/

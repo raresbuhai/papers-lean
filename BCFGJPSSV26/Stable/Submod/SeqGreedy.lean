@@ -68,7 +68,7 @@ private theorem midSet_rho (Lst : Fin ρ → Fin T → U) (V : Fin ρ → Fin T)
   congr 1
   ext j'
   simp only [mem_filter, mem_univ, true_and]
-  have := j'.2
+  have := j'.isLt
   omega
 
 private theorem midIdx_succ_of_ne (V : Fin ρ → Fin T) {t j : ℕ} (hj : j < ρ)
@@ -307,7 +307,7 @@ theorem pow_le_one_add_div_exp {T : ℕ} (hT : 0 < T) :
         apply mul_le_mul_of_nonneg_left h; positivity
   have h2 : Real.exp 1 ≤ (1 + 1 / T) ^ (T + 1) := by
     have : Real.exp 1 = Real.exp (1 / (T + 1)) ^ (T + 1) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; field_simp
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; field_simp
     rw [this]
     exact pow_le_pow_left₀ (Real.exp_pos _).le h1 _
   rw [le_div_iff₀ (Real.exp_pos _)]
@@ -323,7 +323,7 @@ theorem exp_inv_le_pow {T : ℕ} (hT : 0 < T) : 1 / Real.exp 1 ≤ ((T : ℝ) / 
   have hT' : (0 : ℝ) < T := by exact_mod_cast hT
   have h1 : (1 + 1 / (T : ℝ)) ^ T ≤ Real.exp 1 := by
     have : Real.exp 1 = Real.exp (1 / T) ^ T := by
-      rw [← Real.exp_nat_mul]; congr 1; field_simp
+      rw [← Real.exp_natCast_mul]; congr 1; field_simp
     rw [this]
     refine pow_le_pow_left₀ (by positivity) ?_ _
     have := Real.add_one_le_exp (1 / (T : ℝ))

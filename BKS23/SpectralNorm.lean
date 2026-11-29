@@ -219,7 +219,7 @@ def Crossing (U : Finset (Fin n)) : Fin n → List (Fin n) → Prop
 theorem walkProd_graphOf (q : ℝ) {U : Finset (Fin n)} (ω : RandomGraph.Pair (Fin n) → Prop) :
     ∀ (a : Fin n) (p : List (Fin n)), Crossing U a p →
       walkProd (cutMatrix q U (RandomGraph.graphOf ω)) a p =
-        ∏ e : RandomGraph.Pair (Fin n), RandomGraph.chi q (ω e) ^ Walk.cnt a p e.1
+        ∏ e : RandomGraph.Pair (Fin n), RandomGraph.chi q (ω e) ^ Walk.cnt a p e.val
   | a, [], _ => by simp [walkProd]
   | a, a' :: p, h => by
     have hne : a' ≠ a := fun h' ↦ by
@@ -232,8 +232,9 @@ theorem walkProd_graphOf (q : ℝ) {U : Finset (Fin n)} (ω : RandomGraph.Pair (
       congr 1
       rw [RandomGraph.graphOf_adj]
       exact propext ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨hne, h⟩⟩
-    have hpow : ∀ e : RandomGraph.Pair (Fin n), RandomGraph.chi q (ω e) ^ Walk.cnt a (a' :: p) e.1 =
-        RandomGraph.chi q (ω e) ^ Walk.cnt a' p e.1 *
+    have hpow : ∀ e : RandomGraph.Pair (Fin n),
+        RandomGraph.chi q (ω e) ^ Walk.cnt a (a' :: p) e.val =
+        RandomGraph.chi q (ω e) ^ Walk.cnt a' p e.val *
           if e₀ = e then RandomGraph.chi q (ω e) else 1 := by
       intro e
       rw [Walk.cnt_cons, pow_add]
@@ -251,14 +252,14 @@ pairs being independent. -/
 theorem integral_walkProd {q : I} {U : Finset (Fin n)} {a : Fin n} {p : List (Fin n)}
     (h : Crossing U a p) :
     ∫ R, walkProd (cutMatrix q U R) a p ∂G(Fin n, q) =
-      ∏ e : RandomGraph.Pair (Fin n), ∫ x, RandomGraph.chi q x ^ Walk.cnt a p e.1
+      ∏ e : RandomGraph.Pair (Fin n), ∫ x, RandomGraph.chi q x ^ Walk.cnt a p e.val
         ∂Ber(True, False, q) := by
   rw [RandomGraph.binomialRandom_eq_map_graphOf, integral_map
     RandomGraph.measurable_graphOf.aemeasurable Measurable.of_discrete.aestronglyMeasurable]
   simp_rw [walkProd_graphOf q _ a p h]
   rw [RandomGraph.coins, Measure.infinitePi_eq_pi]
   exact integral_fintype_prod_eq_prod (f := fun (e : RandomGraph.Pair (Fin n)) (x : Prop) ↦
-    RandomGraph.chi q x ^ Walk.cnt a p e.1)
+    RandomGraph.chi q x ^ Walk.cnt a p e.val)
 
 /-- The moments of a character: `E χ = 0`, and `|E χ^m| ≤ K^(m - 2)` for `K = √(charMax q)`. -/
 theorem abs_integral_chi_pow_le {q : I} (hq : 0 < (q : ℝ)) (hq1 : (q : ℝ) < 1) (m : ℕ) :
@@ -288,7 +289,7 @@ theorem abs_integral_chi_pow_le {q : I} (hq : 0 < (q : ℝ)) (hq1 : (q : ℝ) < 
 
 /-- The bound `∏_e K^(m_e - 2)` on the mean of the product along a walk. -/
 noncomputable def kappa (K : ℝ) (a : Fin n) (p : List (Fin n)) : ℝ :=
-  ∏ e : RandomGraph.Pair (Fin n), K ^ (Walk.cnt a p e.1 - 2)
+  ∏ e : RandomGraph.Pair (Fin n), K ^ (Walk.cnt a p e.val - 2)
 
 @[simp] theorem kappa_nil (K : ℝ) (a : Fin n) : kappa K a [] = 1 := by simp [kappa]
 
@@ -298,8 +299,8 @@ theorem kappa_nonneg {K : ℝ} (hK : 0 ≤ K) (a : Fin n) (p : List (Fin n)) : 0
 theorem kappa_cons (K : ℝ) {a b : Fin n} (hab : a ≠ b) (p : List (Fin n)) :
     kappa K b (a :: p) = kappa K a p * Walk.fac K a p b := by
   set e₀ : RandomGraph.Pair (Fin n) := ⟨s(a, b), by simpa using hab⟩
-  have hpt : ∀ e : RandomGraph.Pair (Fin n), K ^ (Walk.cnt b (a :: p) e.1 - 2) =
-      K ^ (Walk.cnt a p e.1 - 2) * if e₀ = e then Walk.fac K a p b else 1 := by
+  have hpt : ∀ e : RandomGraph.Pair (Fin n), K ^ (Walk.cnt b (a :: p) e.val - 2) =
+      K ^ (Walk.cnt a p e.val - 2) * if e₀ = e then Walk.fac K a p b else 1 := by
     intro e
     rw [Walk.cnt_cons]
     by_cases he : e₀ = e
@@ -328,7 +329,7 @@ theorem abs_integral_walkProd_le {q : I} (hq : 0 < (q : ℝ)) (hq1 : (q : ℝ) <
   split_ifs with hO
   · rw [mul_one, kappa]
     refine prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun e _ ↦ ?_
-    have he : Walk.cnt a p e.1 ≠ 1 := by
+    have he : Walk.cnt a p e.val ≠ 1 := by
       intro he
       unfold Walk.opens at hO
       rw [card_eq_zero, filter_eq_empty_iff] at hO
@@ -336,7 +337,7 @@ theorem abs_integral_walkProd_le {q : I} (hq : 0 < (q : ℝ)) (hq1 : (q : ℝ) <
     refine (abs_integral_chi_pow_le hq hq1 _).trans (le_of_eq ?_)
     rw [ite_eq_right he]
   · rw [mul_zero]
-    obtain ⟨e, he⟩ : ∃ e : RandomGraph.Pair (Fin n), Walk.cnt a p e.1 = 1 := by
+    obtain ⟨e, he⟩ : ∃ e : RandomGraph.Pair (Fin n), Walk.cnt a p e.val = 1 := by
       unfold Walk.opens at hO
       obtain ⟨e, he⟩ := card_ne_zero.1 hO
       exact ⟨e, (mem_filter.1 he).2⟩

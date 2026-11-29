@@ -179,7 +179,7 @@ theorem alg1_spec {n k : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (hS
     rw [hmap] at this
     exact Cleanup.isNClique_of_mem_cleanup this
   · rw [hmap]
-    refine Cleanup.mem_cleanup (List.mem_map.2 ⟨_, mem_candidates1 L out i.2 hτ, ?_⟩) hUc hother
+    refine Cleanup.mem_cleanup (List.mem_map.2 ⟨_, mem_candidates1 L out i.isLt hτ, ?_⟩) hUc hother
     have hround := roundSet_single (n := n) (E := E) (hM i.pos) i
     rw [← hU, vertexSet_refineSet G (good_roundSet n out _), hround]
   · have := Cleanup.length_cleanup_le (G := G) (C := C.map (vertexSet n)) hk hΔk h2

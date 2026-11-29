@@ -42,7 +42,7 @@ theorem nbrCount_graph (c : List ℕ) (y : Fin G.1) (a : ℕ) :
 theorem getD_uncolorStep (d : ℕ) (c : List ℕ) (y : Fin G.1) :
     (uncolorStep G.1 k d (adjTable G) c).getD y k =
       if violates G.1 k d (adjTable G) c y then k else c.getD y k :=
-  Net.getD_map_range G.1 _ k y.2
+  Net.getD_map_range G.1 _ k y.isLt
 
 open Classical in
 theorem violates_iff (d : ℕ) (c : List ℕ) (y : Fin G.1) :
@@ -211,7 +211,7 @@ theorem uncolor_spec (χ : Fin G.1 → Fin k) (hχ : ∀ u v, G.2.Adj u v → χ
     rw [mem_filter] at hy
     have hnv := uncolor_no_violates (k := k) d c y
     rw [← hc'] at hnv
-    have hχk : (χ y : ℕ) < k := (χ y).2
+    have hχk : (χ y : ℕ) < k := (χ y).isLt
     have h1 : ¬ 6 * k * (univ.filter fun z : Fin G.1 ↦
         G.2.Adj y z ∧ c'.getD z k = χ y).card < d := by
       intro hlt

@@ -149,14 +149,14 @@ theorem costQ_eq (I : Instance) {S : List ℕ} (hS : S ≠ []) (hm : ∀ i ∈ S
     (Set.finite_range _).bddBelow
   refine le_antisymm ?_ ?_
   · refine le_ciInf fun ⟨i, hi⟩ ↦ ?_
-    have hiS : i.1 ∈ S := by simpa [Instance.centers] using hi
-    have := hle _ (List.mem_map.2 ⟨i.1, hiS, rfl⟩)
-    rw [distTable_entry I j.2 i.2] at this
+    have hiS : i.val ∈ S := by simpa [Instance.centers] using hi
+    have := hle _ (List.mem_map.2 ⟨i.val, hiS, rfl⟩)
+    rw [distTable_entry I j.isLt i.isLt] at this
     simp only [Fin.eta] at this
     unfold Instance.dist
     exact_mod_cast this
   · refine (ciInf_le hbdd ⟨_, hc₀⟩).trans (le_of_eq ?_)
-    rw [← hq, distTable_entry I j.2 hi₀m]
+    rw [← hq, distTable_entry I j.isLt hi₀m]
     rfl
 
 /-! ### Choosing the cheapest valid candidate -/

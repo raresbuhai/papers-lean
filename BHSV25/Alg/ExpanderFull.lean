@@ -122,7 +122,7 @@ theorem abs_filter_error_le {n T K a : ℕ} (hn : 0 < n) (hK : 0 < K) (ha : T + 
       linarith [Real.exp_one_lt_three]
     calc (((1 : ℝ) / 2) ^ 2) ^ (a * n) ≤ Real.exp (-1) ^ (a * n) :=
           pow_le_pow_left₀ (by positivity) h4 _
-      _ = Real.exp (-(a * n : ℝ)) := by rw [← Real.exp_nat_mul]; push_cast; ring_nf
+      _ = Real.exp (-(a * n : ℝ)) := by rw [← Real.exp_natCast_mul]; push_cast; ring_nf
   have hX : (n : ℝ) + (T + 1) + K / 2 ≤ a * n := by
     have h1 : ((T : ℝ) + 2 + K) * n ≤ a * n :=
       mul_le_mul_of_nonneg_right (by exact_mod_cast ha) (by positivity)
@@ -137,7 +137,7 @@ theorem abs_filter_error_le {n T K a : ℕ} (hn : 0 < n) (hK : 0 < K) (ha : T + 
     have h := Real.add_one_le_exp 1
     calc (2 : ℝ) ^ (T + 1) ≤ Real.exp 1 ^ (T + 1) :=
           pow_le_pow_left₀ (by norm_num) (by linarith) _
-      _ = Real.exp (T + 1) := by rw [← Real.exp_nat_mul, mul_one]; push_cast; ring_nf
+      _ = Real.exp (T + 1) := by rw [← Real.exp_natCast_mul, mul_one]; push_cast; ring_nf
   calc Real.sqrt n * 2 ^ (T + 1) * ((1 : ℝ) / 2) ^ (2 * (a * n))
       ≤ Real.exp n * Real.exp (T + 1) * Real.exp (-(a * n : ℝ)) := by gcongr
     _ = Real.exp (n + (T + 1) - a * n) := by rw [← Real.exp_add, ← Real.exp_add]; ring_nf
@@ -166,7 +166,7 @@ theorem expNet_cover (G : Graph) (hreg : G.IsRegular) {lam θ : ℝ} (hθ0 : 0 <
     refine ⟨c, hc, ?_⟩
     have : (Net.ratVec G.1 c - w) ⬝ᵥ (Net.ratVec G.1 c - w) = 0 := by
       simp only [dotProduct]
-      exact Finset.sum_eq_zero fun i _ ↦ absurd i.2 (by omega)
+      exact Finset.sum_eq_zero fun i _ ↦ absurd i.isLt (by omega)
     rw [this]
     positivity
   have hcard : (univ.filter fun i ↦ θ / 2 ≤ |G.eig i|).card ≤ T :=
@@ -252,7 +252,7 @@ theorem isColoring_expAlg (hM : IsModel M) (hπ : IsStationary M π) (hk : 0 < k
       (∀ b, |∑ a, p a * M a b - p b| ≤ ε) → ∀ a, |p a - π a| ≤ C * ε)
     {αN : ℝ} (hαN : 0 < αN)
     (hsepN : ∀ i j : Reps M π, i ≠ j → ∃ l : Reps M π,
-      αN ≤ |∑ b ∈ rowGroup M l.1, M i.1 b - ∑ b ∈ rowGroup M l.1, M j.1 b|)
+      αN ≤ |∑ b ∈ rowGroup M l.val, M i.val b - ∑ b ∈ rowGroup M l.val, M j.val b|)
     {πmin : ℝ} (hπmin : 0 < πmin) (hπle : ∀ a, πmin ≤ π a)
     {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1) (hθα : (2 * θ) ^ 2 * (2 / (πmin / 2)) ≤ (αN / 2) ^ 2 / 2)
     {δ lam : ℝ} (hδ0 : 0 ≤ δ) (hδk : k * δ < 1) (hδC : C * δ ≤ πmin / 2)
@@ -448,7 +448,7 @@ theorem expanderColoring_distinctRows :
     have hn : G.1 = 0 := by
       by_contra h
       exact (χ ⟨0, Nat.pos_of_ne_zero h⟩).elim0
-    refine ⟨fun u _ _ _ ↦ absurd u.2 (by omega), ?_⟩
+    refine ⟨fun u _ _ _ ↦ absurd u.isLt (by omega), ?_⟩
     rw [hn, Nat.cast_zero, mul_zero]
     exact Nat.cast_nonneg _
   obtain ⟨π, hπ⟩ := exists_isStationary_of_ne_zero M hM hk.ne'

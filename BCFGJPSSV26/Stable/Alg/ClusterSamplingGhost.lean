@@ -48,11 +48,11 @@ theorem m_pos : 0 < K.X.I.m := K.H.valid.one_le_m
 /-- The facility of a number (reduced mod `m`). -/
 def fac (l : ℕ) : Fin K.X.I.m := ⟨l % K.X.I.m, Nat.mod_lt _ K.m_pos⟩
 
-theorem fac_val {l : ℕ} (h : l < K.X.I.m) : (K.fac l).1 = l := Nat.mod_eq_of_lt h
+theorem fac_val {l : ℕ} (h : l < K.X.I.m) : (K.fac l).val = l := Nat.mod_eq_of_lt h
 
 theorem fac_eq {l : ℕ} (h : l < K.X.I.m) : K.fac l = ⟨l, h⟩ := Fin.ext (K.fac_val h)
 
-@[simp] theorem fac_fin (i : Fin K.X.I.m) : K.fac i.1 = i := K.fac_eq i.2
+@[simp] theorem fac_fin (i : Fin K.X.I.m) : K.fac i.val = i := K.fac_eq i.isLt
 
 /-- One step of the cluster sampling. -/
 def step (st : KSState) (u : ℕ) : KSState :=
@@ -66,10 +66,10 @@ def cand (del : List ℕ) : List ℕ := K.LS.filter fun c ↦ decide (c ∉ del)
 /-- The kept centers `LS' = S \ R⁻`. -/
 noncomputable def LSp (del : List ℕ) : Finset (Fin K.X.I.m) := K.X.I.centers (K.cand del)
 
-theorem mem_S {c : Fin K.X.I.m} : c ∈ K.X.S ↔ c.1 ∈ K.LS := by
+theorem mem_S {c : Fin K.X.I.m} : c ∈ K.X.S ↔ c.val ∈ K.LS := by
   rw [← K.hLS, Instance.mem_centers]
 
-theorem mem_LSp {del : List ℕ} {c : Fin K.X.I.m} : c ∈ K.LSp del ↔ c ∈ K.X.S ∧ c.1 ∉ del := by
+theorem mem_LSp {del : List ℕ} {c : Fin K.X.I.m} : c ∈ K.LSp del ↔ c ∈ K.X.S ∧ c.val ∉ del := by
   rw [LSp, Instance.mem_centers, K.mem_S, cand, List.mem_filter, decide_eq_true_iff]
 
 theorem LSp_subset (del : List ℕ) : K.LSp del ⊆ K.X.S := fun _ h ↦ (K.mem_LSp.1 h).1
@@ -129,9 +129,9 @@ theorem toDums_eq_map {D : List DumQ} (hD : (toRaw K.X.I).ValidDums D) :
 noncomputable def OO : Finset (Fin K.X.I.m) := K.X.O2 K.w₁.OL \ K.X.OX K.w₁.OL
 
 /-- The point numbered `a` is a loose satellite of `c`. -/
-def Cand (c : Fin K.X.I.m) (a : ℕ) : Prop := ∃ i ∈ K.X.GamE c, a = K.X.I.n + i.1
+def Cand (c : Fin K.X.I.m) (a : ℕ) : Prop := ∃ i ∈ K.X.GamE c, a = K.X.I.n + i.val
 
-theorem cand_iff {c i : Fin K.X.I.m} : K.Cand c (K.X.I.n + i.1) ↔ i ∈ K.X.GamE c := by
+theorem cand_iff {c i : Fin K.X.I.m} : K.Cand c (K.X.I.n + i.val) ↔ i ∈ K.X.GamE c := by
   constructor
   · rintro ⟨i', hi', he⟩
     rwa [Fin.ext (Nat.add_left_cancel he)]
@@ -299,7 +299,7 @@ def cc (ph : ℕ) (del : List ℕ) (D : List DumQ) : Prop :=
   ∑ c ∈ K.GoodL ph del D, K.wt ph del D c < K.X.ε ^ 3 * K.X.opt
 
 /-- The satellites of `O_B` are kept. -/
-def GamSub (del : List ℕ) (D : List DumQ) : Prop := ∀ c ∈ K.X.GamOf (K.OB D), c.1 ∉ del
+def GamSub (del : List ℕ) (D : List DumQ) : Prop := ∀ c ∈ K.X.GamOf (K.OB D), c.val ∉ del
 
 /-! ### The invariant -/
 
@@ -319,12 +319,12 @@ structure Mid (del : List ℕ) (D : List DumQ) (l : ℕ) : Prop where
   lt : l < K.X.I.m
   mem : K.fac l ∈ K.X.S \ K.X.LSX K.w₁.OL
   nmem : l ∉ del
-  lose : ∀ c ∈ K.OB D, (∃ i ∈ K.X.Gam c, i.1 ∈ del) → K.fac l ∈ K.X.GamE c
+  lose : ∀ c ∈ K.OB D, (∃ i ∈ K.X.Gam c, i.val ∈ del) → K.fac l ∈ K.X.GamE c
 
 /-- The clause of the mode `DG`: `ℓ` is a satellite of a cluster `c₀` of `O_B`, with a kept
 satellite `w` at distance in `[ε per₀/2, 5 per₀)`. -/
 def DGc (del : List ℕ) (D : List DumQ) (l : ℕ) : Prop :=
-  ∃ c₀ ∈ K.OB D, K.fac l ∈ K.X.Gam c₀ ∧ ∃ w ∈ K.X.Gam c₀, w.1 ∉ del ∧
+  ∃ c₀ ∈ K.OB D, K.fac l ∈ K.X.Gam c₀ ∧ ∃ w ∈ K.X.Gam c₀, w.val ∉ del ∧
     K.X.ε * K.X.per c₀ / 2 ≤ K.X.dF (K.fac l) w ∧ K.X.dF (K.fac l) w < 5 * K.X.per c₀
 
 /-- The clause of the mode `RG`: `ℓ` is a loose satellite of a cluster of `O_B`. -/

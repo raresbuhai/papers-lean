@@ -241,7 +241,7 @@ theorem lower_tail_sum_sq_qz {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {
       _ = (-(l * s₂) + l ^ 2 * m₄ / 2) + 1 := by ring
       _ ≤ exp (-(l * s₂) + l ^ 2 * m₄ / 2) := add_one_le_exp _
   have hprod := Finset.prod_le_prod₀ (fun i _ ↦ mgf_nonneg) hfac
-  rw [Finset.prod_const, Finset.card_univ, ← exp_nat_mul] at hprod
+  rw [Finset.prod_const, Finset.card_univ, ← exp_natCast_mul] at hprod
   calc P.real {ω | ∑ i, Y i ω ^ 2 ≤ θ}
       ≤ exp (-(-l) * θ) * ∏ i, mgf (fun ω ↦ Y i ω ^ 2) P (-l) := hch
     _ ≤ exp (-(-l) * θ) * exp (Fintype.card ι * (-(l * s₂) + l ^ 2 * m₄ / 2)) :=

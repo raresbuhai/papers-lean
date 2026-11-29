@@ -98,7 +98,7 @@ theorem quorvPowExp_le {c : ℝ} {n d s : ℕ} (hcn : 0 ≤ c * n)
     · rw [hd, Nat.cast_zero, mul_zero]
       exact (pow_le_one₀ le_rfl zero_le_one).trans (Real.one_le_exp (by linarith))
     · have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-      rw [← Real.exp_log (by positivity : (0 : ℝ) < 2 * d), ← Real.exp_nat_mul]
+      rw [← Real.exp_log (by positivity : (0 : ℝ) < 2 * d), ← Real.exp_natCast_mul]
       apply Real.exp_le_exp.2
       push_cast
       linarith

@@ -11,6 +11,7 @@ Changes: module header (`module`, `public import`, `@[expose] public section`), 
 * `continuous_finset_prod`, `continuous_finset_sum`, `continuousOn_finset_sum` are
   `continuous_finsetProd`, `continuous_finsetSum`, `continuousOn_finsetSum`, and
   `Set.mem_setOf_eq` (deprecated) is `Set.mem_ofPred_eq`.
+* `Finset.nonempty_iff_ne_empty.mpr` (deprecated) is `Finset.ne_empty_iff_nonempty.mp`.
 * In `sectionPhaseTwoData_toNextSectionLeft_eq`, an `erw [PhaseTwoData.toNextSectionLeft_hatG2]`
   before the `simp`, and in `canonicalSectionOutput_toNextSectionLeft_eq`, `erw` instead of `rw`
   for `RawProcedureOutput.toNextSectionLeft_phaseTwo`: these lemmas are stated for
@@ -9809,7 +9810,7 @@ theorem canonicalPath_continuousWithinAt_of_run_some
         · exact canonicalPath_continuousWithinAt_case1_2_b_ii_of_run_some_leftJump_empty
             (I := I) hγ hγhi hlam h0lt hrun hempty hleftJump
         · have hne : (Advice.belowThresholdNononeSet I ℓ C.t1 lam).Nonempty := by
-            exact Finset.nonempty_iff_ne_empty.mpr hempty
+            exact Finset.ne_empty_iff_nonempty.mp hempty
           exact canonicalPath_continuousWithinAt_case1_2_b_i_of_run_some_leftJump
             (I := I) hγ hγhi hlam h0lt hrun
             (k := (Advice.belowThresholdNononeSet I ℓ C.t1 lam).max' hne)

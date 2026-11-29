@@ -46,7 +46,7 @@ theorem flipAlpha_involutive (v : Fin n) (i : Fin (rbits T n)) :
 
 theorem flip_alpha (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n) {v : Fin n}
     (hv : IsCol (layout h) v) (i : Fin (rbits T n)) {S : KSet k n}
-    (hS : S.1 = cell (layout h) 0 v i) {A : Finset (KSet k n)} (hA : ∀ S' ∈ A, IsCellOf h 0 S')
+    (hS : S.val = cell (layout h) 0 v i) {A : Finset (KSet k n)} (hA : ∀ S' ∈ A, IsCellOf h 0 S')
     (ω : Sample k T n) :
     encode h (flipAlpha v i ω) S = !encode h ω S ∧
       ∀ S' ∈ A, S' ≠ S → encode h (flipAlpha v i ω) S' = encode h ω S' := by
@@ -97,17 +97,17 @@ open Classical in
 noncomputable def betaCols (h : 2 * (k - 1) * ell k T n < n) (A : Finset (KSet k n))
     (v : Fin n) : Finset (Fin n) :=
   Finset.univ.filter fun w ↦ w ≠ v ∧ ∃ S' ∈ A, ∃ j : Fin (rbits T n),
-    IsCol (layout h) w ∧ S'.1 = cell (layout h) 1 w j
+    IsCol (layout h) w ∧ S'.val = cell (layout h) 1 w j
 
 theorem mem_betaCols {h : 2 * (k - 1) * ell k T n < n} {A : Finset (KSet k n)} {v w : Fin n} :
     w ∈ betaCols h A v ↔ w ≠ v ∧ ∃ S' ∈ A, ∃ j : Fin (rbits T n),
-      IsCol (layout h) w ∧ S'.1 = cell (layout h) 1 w j := by
+      IsCol (layout h) w ∧ S'.val = cell (layout h) 1 w j := by
   simp [betaCols]
 
 /-- Fewer columns than entries carry the other `β`-cells of `A`. -/
 theorem card_betaCols_lt (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n)
     {A : Finset (KSet k n)} {S : KSet k n} (hSA : S ∈ A) {v : Fin n} {i : Fin (rbits T n)}
-    (hS : S.1 = cell (layout h) 1 v i) :
+    (hS : S.val = cell (layout h) 1 v i) :
     (betaCols h A v).card < A.card := by
   classical
   let col : KSet k n → Fin n := fun S' ↦ if hc : IsCellOf h 1 S' then hc.choose else v
@@ -117,11 +117,11 @@ theorem card_betaCols_lt (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n)
     have hc : IsCellOf h 1 S' := ⟨w, j, hwc, hS'⟩
     refine Finset.mem_image.2 ⟨S', Finset.mem_erase.2 ⟨?_, hS'A⟩, ?_⟩
     · rintro rfl
-      exact hwv (cell_inj hk (layout_valid h) hwc j.2 i.2 (hS'.symm.trans hS)).2.1
+      exact hwv (cell_inj hk (layout_valid h) hwc j.isLt i.isLt (hS'.symm.trans hS)).2.1
     · change (if hc : IsCellOf h 1 S' then hc.choose else v) = w
       rw [dite_eq_left hc]
       obtain ⟨hc1, hc2⟩ := hc.choose_spec.choose_spec
-      exact (cell_inj hk (layout_valid h) hc1 hc.choose_spec.choose.2 j.2
+      exact (cell_inj hk (layout_valid h) hc1 hc.choose_spec.choose.isLt j.isLt
         (hc2.symm.trans hS')).2.1
   calc (betaCols h A v).card ≤ ((A.erase S).image col).card := Finset.card_le_card hsub
     _ ≤ (A.erase S).card := Finset.card_image_le
@@ -197,7 +197,7 @@ theorem sum_coeff_add {m : ℕ} (x : Fin m → Fld T n) (p : (Fld T n)[X]) (hp :
   simp_rw [add_mul]
 
 theorem betaVal_flipBeta (hk : 2 ≤ k) {S : KSet k n} (hSA : S ∈ A) (hAm : A.card ≤ mdeg T n)
-    (hS : S.1 = cell (layout h) 1 v i) (ω : Sample k T n) {w : Fin n}
+    (hS : S.val = cell (layout h) 1 v i) (ω : Sample k T n) {w : Fin n}
     (hw : w = v ∨ w ∈ betaCols h A v) :
     betaVal (layout h) (flipBeta h A v i ω) w =
       betaVal (layout h) ω w + if w = v then unitBit i else 0 := by
@@ -236,7 +236,7 @@ theorem betaVal_flipBeta (hk : 2 ≤ k) {S : KSet k n} (hSA : S ∈ A) (hAm : A.
       · simp [huw, hwv]
 
 theorem flip_beta (hk : 2 ≤ k) {S : KSet k n} (hSA : S ∈ A) (hAm : A.card ≤ mdeg T n)
-    (hv : IsCol (layout h) v) (hS : S.1 = cell (layout h) 1 v i) (ω : Sample k T n) :
+    (hv : IsCol (layout h) v) (hS : S.val = cell (layout h) 1 v i) (ω : Sample k T n) :
     encode h (flipBeta h A v i ω) S = !encode h ω S ∧
       ∀ S' ∈ A, S' ≠ S → encode h (flipBeta h A v i ω) S' = encode h ω S' := by
   refine ⟨?_, fun S' hS'A hne ↦ ?_⟩

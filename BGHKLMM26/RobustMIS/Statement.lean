@@ -126,14 +126,14 @@ theorem exists_ltf_le_ltfDist (f : (Fin R → Bool) → ℝ) :
       𝔼 x, |f x - Hard.bitVal (L x)| ≤ Hard.ltfDist f := by
   obtain ⟨⟨L, hL⟩, hmin⟩ :=
     Finite.exists_min fun L : {L : (Fin R → Bool) → Bool // Hard.IsLTF L} ↦
-      𝔼 x, |f x - Hard.bitVal (L.1 x)|
+      𝔼 x, |f x - Hard.bitVal (L.val x)|
   exact ⟨L, hL, le_ciInf hmin⟩
 
 /-- A function with values in `[0, 1]` is within `1` of the LTF `0`. -/
 theorem ltfDist_le_one {f : (Fin R → Bool) → ℝ} (hf : ∀ x, f x ∈ Set.Icc (0 : ℝ) 1) :
     Hard.ltfDist f ≤ 1 := by
   have hbdd : BddBelow (Set.range fun L : {L : (Fin R → Bool) → Bool // Hard.IsLTF L} ↦
-      𝔼 x, |f x - Hard.bitVal (L.1 x)|) := by
+      𝔼 x, |f x - Hard.bitVal (L.val x)|) := by
     refine ⟨0, ?_⟩
     rintro _ ⟨L, rfl⟩
     exact expect_nonneg fun x _ ↦ abs_nonneg _

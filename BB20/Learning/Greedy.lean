@@ -226,13 +226,13 @@ theorem greedy_spec (R : RBM n m) (u : Fin n) (nh : Finset ℕ → Finset ℕ �
   rcases I.eq_empty_or_nonempty with rfl | hne
   · rw [nu_empty]
     positivity
-  have hfix := greedy_fixed nh n u (2 ^ s) t u.2
+  have hfix := greedy_fixed nh n u (2 ^ s) t u.isLt
   rw [← hS'] at hfix
   have hmem : (I.map Fin.valEmbedding).sort (· ≤ ·) ∈
       candList n u (2 ^ s) (S'.map Fin.valEmbedding) := by
     refine sort_mem_candList (hne.map) (by rw [card_map]; exact hcard) fun i hi ↦ ?_
     obtain ⟨a, ha, rfl⟩ := mem_map.1 hi
-    refine ⟨a.2, fun h ↦ huI (Fin.ext h ▸ ha), fun h ↦ ?_⟩
+    refine ⟨a.isLt, fun h ↦ huI (Fin.ext h ▸ ha), fun h ↦ ?_⟩
     obtain ⟨b, hb, hba⟩ := mem_map.1 h
     have : b = a := Fin.ext hba
     exact disjoint_left.1 hdisj ha (this ▸ hb)

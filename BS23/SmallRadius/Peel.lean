@@ -191,8 +191,8 @@ theorem IsPeel.card_correct (h : IsPeel Rm Cs) {Etot E : ℝ} (hEE : E ≤ Etot)
     intro i₁ i₂ he
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-    · exact h.js_ne hEE hok hlt i₂.2 he
-    · exact h.js_ne hEE hok hlt i₁.2 he.symm
+    · exact h.js_ne hEE hok hlt i₂.isLt he
+    · exact h.js_ne hEE hok hlt i₁.isLt he.symm
   set π : Equiv.Perm (Fin k) := Equiv.ofBijective _ (Finite.injective_iff_bijective.1 hinj)
     with hπ
   have hπi : ∀ i, π i = js i := fun i => rfl
@@ -223,15 +223,15 @@ theorem IsPeel.card_correct (h : IsPeel Rm Cs) {Etot E : ℝ} (hEE : E ≤ Etot)
     have hx' : ¬ lab x = (π.symm (ℓ x) : ℕ) := (mem_filter.1 hx).2
     set i := π.symm (ℓ x) with hi
     have hji : js i = ℓ x := by rw [← hπi, hi, Equiv.apply_symm_apply]
-    have hxC : x ∉ Cs i := fun hC => hx' (hlab i i.2 x hC)
+    have hxC : x ∉ Cs i := fun hC => hx' (hlab i i.isLt x hC)
     rw [mem_biUnion]
     by_cases hR : x ∈ Rm i
-    · exact ⟨i, mem_range.2 i.2, mem_symmDiff.2 (Or.inr ⟨mem_inter.2
+    · exact ⟨i, mem_range.2 i.isLt, mem_symmDiff.2 (Or.inr ⟨mem_inter.2
         ⟨by simp [cluster, hji], hR⟩, hxC⟩)⟩
     · obtain ⟨r', hr', hxC'⟩ := h.exists_of_not_mem hR
-      refine ⟨r', mem_range.2 (hr'.trans i.2), mem_symmDiff.2 (Or.inl ⟨hxC', fun hT => ?_⟩)⟩
+      refine ⟨r', mem_range.2 (hr'.trans i.isLt), mem_symmDiff.2 (Or.inl ⟨hxC', fun hT => ?_⟩)⟩
       have h1 : ℓ x = js r' := by simpa [cluster] using (mem_inter.1 hT).1
-      exact h.js_ne hEE hok hr' i.2 (h1.symm.trans hji.symm)
+      exact h.js_ne hEE hok hr' i.isLt (h1.symm.trans hji.symm)
   have hcard : (G.card : ℝ) +
       ((univ.filter fun x : Fin n => ¬ lab x = (π.symm (ℓ x) : ℕ)).card : ℝ) = n := by
     have := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))

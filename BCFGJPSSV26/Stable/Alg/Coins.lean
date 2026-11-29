@@ -72,7 +72,7 @@ def block {R C : ℕ} {X : Type*} (u : Fin (R * C) → X) (t : Fin R) : Fin C �
 theorem toCh_lt {M K : ℕ} (u : Fin M → Fin K) (i : ℕ) (hK : 0 < K) : toCh u i < K := by
   unfold toCh
   split_ifs
-  · exact (u _).2
+  · exact (u _).isLt
   · exact hK
 
 theorem wsample_lt {b : ℕ} {w : List ℚ} (hw : w ≠ []) (u : ℕ) : wsample b w u < w.length := by
@@ -117,7 +117,7 @@ theorem card_cunif {b M v : ℕ} (hM : 0 < M) (hMK : M ≤ 2 ^ b) (hv : v < M) :
   have hcard : K / M ≤ (univ.filter fun u : Fin K ↦ cunif M u = v).card := by
     have hlt : ∀ t : Fin (K / M), v + t * M < K := by
       intro t
-      have h1 : ((t : ℕ) + 1) * M ≤ K / M * M := Nat.mul_le_mul_right _ t.2
+      have h1 : ((t : ℕ) + 1) * M ≤ K / M * M := Nat.mul_le_mul_right _ t.isLt
       have h2 := Nat.div_mul_le_self K M
       nlinarith
     have := card_le_card_of_injOn (s := (univ : Finset (Fin (K / M))))
@@ -291,7 +291,7 @@ theorem window_toCh_block {R C K : ℕ} (u : Fin (R * C) → Fin K) (t : Fin R) 
     have : (t : ℕ) * C + i < R * C := by
       calc (t : ℕ) * C + i < t * C + C := by omega
         _ = (t + 1) * C := by ring
-        _ ≤ R * C := Nat.mul_le_mul_right _ t.2
+        _ ≤ R * C := Nat.mul_le_mul_right _ t.isLt
     exact h2 this
   · rfl
 

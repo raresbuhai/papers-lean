@@ -74,7 +74,7 @@ def deg (a : Fin n) (p : List (Fin n)) (x : Fin n) : ℕ :=
 
 /-- The number of edges traversed exactly once. -/
 def opens (a : Fin n) (p : List (Fin n)) : ℕ :=
-  #{e : RandomGraph.Pair (Fin n) | cnt a p e.1 = 1}
+  #{e : RandomGraph.Pair (Fin n) | cnt a p e.val = 1}
 
 /-- The potential `Φ = ∑_x (D(x) - 2)⁺ + [D(a) ≥ 2]`. -/
 def pot (a : Fin n) (p : List (Fin n)) : ℕ :=
@@ -144,9 +144,9 @@ theorem opens_cons (hab : a ≠ b) :
     opens b (a :: p) + (if cnt a p s(a, b) = 1 then 1 else 0) =
       opens a p + if cnt a p s(a, b) = 0 then 1 else 0 := by
   set e₀ : RandomGraph.Pair (Fin n) := ⟨s(a, b), by simpa using hab⟩
-  have h := card_filter_add_ite (fun e : RandomGraph.Pair (Fin n) ↦ cnt a p e.1) e₀
+  have h := card_filter_add_ite (fun e : RandomGraph.Pair (Fin n) ↦ cnt a p e.val) e₀
   have hf : ∀ e : RandomGraph.Pair (Fin n),
-      cnt b (a :: p) e.1 = cnt a p e.1 + if e₀ = e then 1 else 0 := by
+      cnt b (a :: p) e.val = cnt a p e.val + if e₀ = e then 1 else 0 := by
     intro e
     rw [cnt_cons]
     congr 1

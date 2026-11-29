@@ -99,9 +99,9 @@ theorem card_repeat_le (S : Finset (Fin n)) :
     intro α hα
     simp only [mem_filter, mem_univ, true_and] at hα
     rw [mem_biUnion]
-    refine ⟨fun v ↦ (hα v v.2).choose, mem_univ _, ?_⟩
+    refine ⟨fun v ↦ (hα v v.property).choose, mem_univ _, ?_⟩
     simp only [hAdef, mem_filter, mem_univ, true_and]
-    exact fun v ↦ (hα v v.2).choose_spec
+    exact fun v ↦ (hα v v.property).choose_spec
   have hout : Fintype.card {v : Fin n // v ∉ S} + S.card = n := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin]
     have := card_le_univ S

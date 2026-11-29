@@ -184,8 +184,8 @@ theorem exists_kernel {K : ℕ} (low : ℕ → Prop) [DecidablePred low] (rows :
   · intro k _ hlow
     have hk : k ∉ s := by simp [hs, hlow]
     simp [hk]
-  · refine ⟨i₀.1, (Finset.mem_range.mp (Finset.mem_filter.mp i₀.2).1), ?_⟩
-    simpa [i₀.2] using hi₀
+  · refine ⟨i₀.val, (Finset.mem_range.mp (Finset.mem_filter.mp i₀.property).1), ?_⟩
+    simpa [i₀.property] using hi₀
   · intro a ha
     obtain ⟨i, rfl⟩ := List.mem_iff_get.mp ha
     have hi := congrFun hg i

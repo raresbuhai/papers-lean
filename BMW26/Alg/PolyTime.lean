@@ -241,8 +241,8 @@ theorem core_run_polytime (c : ℕ) : ComputableInPolyTime
 theorem momentsOf_polytime (c : ℕ) : ComputableInPolyTime
     (fun y : (ℕ × List Bool) × ℕ ↦ momentsOf c y.1 y.2) encY encRaw := by
   unfold momentsOf
-  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput (core_run_polytime c).tidy
-    (ComputableTidilyInPolyTime.const []))
+  exact ComputableInPolyTime.optionGetDWithInput (core_run_polytime c)
+    (ComputableInPolyTime.const [])
 
 theorem coeffAt_polytime : ComputableInPolyTime
     (fun x : ℕ × Solver.RawPoly × List ℕ ↦ coeffAt x.1 x.2.1 x.2.2)
@@ -403,8 +403,8 @@ theorem roundOut_polytime (c : ℕ) : ComputableInPolyTime
   have hk : ComputableInPolyTime (fun x : ℕ × ℕ × List (List ℚ) × List (ℕ × ℕ) ↦
       (Round.greedy x.1 (x.1 / x.2.1 ^ (c + 2)) (x.2.2.2.length / (4 * x.2.1))
         (x.2.2.2.map (Round.edgeVec x.1 x.2.2.1))).take x.2.1) enc (encList encVec) :=
-    .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput (greedy' (fst _ _) hT hm hvs).tidy
-      (by fun_prop : ComputableInPolyTime _ enc encUnary).tidy)
+    (ComputableInPolyTime.listTakeWithInput (greedy' (fst _ _) hT hm hvs)
+      (by fun_prop : ComputableInPolyTime _ enc encUnary))
   have h : ComputableInPolyTime (fun x : ℕ × ℕ × List (List ℚ) × List (ℕ × ℕ) ↦
       (List.range x.1).map fun v ↦ ((Round.greedy x.1 (x.1 / x.2.1 ^ (c + 2))
         (x.2.2.2.length / (4 * x.2.1)) (x.2.2.2.map (Round.edgeVec x.1 x.2.2.1))).take
@@ -448,14 +448,14 @@ open Turing.MultiTapeTM
 
 /-- **The algorithm runs in polynomial time.** -/
 theorem alg_runsInTime (c : ℕ) : ∃ k : ℕ, RunsInTime (alg c) (fun N ↦ (N + 2) ^ k) := by
-  obtain ⟨d, e, hd⟩ := (PT.runBudget_polytime c).tidy.exists_degree
+  obtain ⟨d, e, hd⟩ := (PT.runBudget_polytime c).exists_degree
   -- Reading `(n, adjTable G)` from the input: the encoded graph is its encoding.
-  have h1 : ComputableTidilyInO (fun xr : Graph × List Bool ↦ (xr.1.1, adjTable xr.1))
+  have h1 : ComputableInO (fun xr : Graph × List Bool ↦ (xr.1.1, adjTable xr.1))
       (encPair encGraph encBits) PT.encX
       (fun xr ↦ (encPair encGraph encBits xr).length)
       (fun xr ↦ (encPair encGraph encBits xr).length) :=
-    (ComputableTidilyInO.fst encGraph encBits).of_enc_eq fun _ ↦ rfl
-  obtain ⟨C, hC, -⟩ := (hd.inO.comp h1).computableInO
+    (ComputableInO.fst encGraph encBits).of_enc_eq fun _ ↦ rfl
+  obtain ⟨C, hC, -⟩ := hd.inO.comp h1
   replace hC : ComputableInTimeAndSpace (alg c) (encPair encGraph encBits) encOutput _ _ := hC
   refine ⟨d, C, hC.mono (fun xr ↦ ?_) (fun xr ↦ ?_)⟩
   all_goals

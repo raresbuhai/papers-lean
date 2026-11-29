@@ -246,7 +246,7 @@ theorem contDiff_succ_of_partials {n : ℕ} {f : ℝ × ℝ → ℝ} {g₁ g₂ 
   have hc : ∀ g : ℝ × ℝ → ℝ, Continuous g →
       Continuous fun p : ℝ × ℝ ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (g p) := by
     intro g hg
-    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp hg
+    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp hg
   have := hasStrictFDerivAt_uncurry_coprod (u := u) (f := fun x y ↦ f (x, y))
     (f₁ := fun x y ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (g₁ (x, y)))
     (f₂ := fun x y ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (g₂ (x, y)))

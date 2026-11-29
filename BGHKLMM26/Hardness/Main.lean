@@ -160,7 +160,7 @@ theorem card_ltfCuts_le_exp {R nV n : ℕ} (hn : n = nV * 2 ^ R) {A₀ : ℝ}
   calc (((2 : ℝ) ^ R + 1) ^ (R + 1)) ^ nV ≤ (Real.exp (2 ^ R / A₀)) ^ nV :=
         pow_le_pow_left₀ (by positivity) hA _
     _ = Real.exp (n / A₀) := by
-        rw [← Real.exp_nat_mul, hn]; push_cast; ring_nf
+        rw [← Real.exp_natCast_mul, hn]; push_cast; ring_nf
 
 /-- **Soundness**: a no-instance of Unique Games goes to a graph of Max-Cut value at most
 `s + C₀ λ` and maximum degree at most `Δ` with probability `9/10`, given the soundness and the
@@ -328,7 +328,7 @@ theorem ltf_count_le_exp {R : ℕ} {A : ℝ} (hA : 0 < A) (h : A * ((R : ℝ) + 
   calc ((2 : ℝ) ^ R + 1) ^ (R + 1) ≤ (Real.exp (R + 1)) ^ (R + 1) :=
         pow_le_pow_left₀ (by positivity) h1 _
     _ = Real.exp (((R : ℝ) + 1) ^ 2) := by
-        rw [← Real.exp_nat_mul]; push_cast; ring_nf
+        rw [← Real.exp_natCast_mul]; push_cast; ring_nf
     _ ≤ Real.exp (2 ^ R / A) := by
         apply Real.exp_le_exp.2
         rw [le_div_iff₀ hA]

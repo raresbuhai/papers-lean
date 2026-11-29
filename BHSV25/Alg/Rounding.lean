@@ -184,7 +184,7 @@ theorem isIndepSet_roundIndep (G : Graph) (b : List Bool) :
     G.2.IsIndepSet (G.vertexSet (roundIndep G.1 (adjTable G) b) : Set (Fin G.1)) := by
   intro u hu v hv _ hadj
   rw [Finset.mem_coe, mem_vertexSet_roundIndep] at hu hv
-  refine foldl_matchStep_not_both _ _ ((u : ℕ), (v : ℕ)) (mem_vertexPairs.2 ⟨u.2, v.2⟩) ?_
+  refine foldl_matchStep_not_both _ _ ((u : ℕ), (v : ℕ)) (mem_vertexPairs.2 ⟨u.isLt, v.isLt⟩) ?_
     ⟨hu, hv⟩
   classical
   rw [adjBit_adjTable]

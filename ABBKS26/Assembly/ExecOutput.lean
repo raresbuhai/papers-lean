@@ -107,8 +107,8 @@ private theorem finishL_polytime {α : Type} {enc : α ↪ List Bool}
   unfold finishL
   apply ite_decide
   · apply decide_or
-    · exact .of_tidy (ComputableTidilyInPolyTime.decide_ne
-        (unary_to_binary.comp hlen).tidy hk.tidy)
+    · exact ComputableInPolyTime.decide_ne
+        (unary_to_binary.comp hlen) hk
     · simpa only [Bool.decide_coe] using hany
   · exact replicate ((length_list _).comp hp) (const 0)
   · exact recluster_polytime.comp

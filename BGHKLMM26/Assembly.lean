@@ -357,7 +357,7 @@ theorem machine_ge_round0 (hI : Valid I) (hQ : 10 ≤ Q₀) (hb : branch0 Q₀ I
     hagree hx (integrable_yM hI)
   have hsum := sum_bad_le (μ := μ) B₁ B₂ (a := 1 / (rPar Q₀ I : ℝ) ^ 2) (b := 1 / bigU Q₀ I)
     (fun k ↦ measureReal_coord_gt k hR)
-    (fun i ↦ Robust.measureReal_abs_inner_add_le (hunit i i.2) measurable_const
+    (fun i ↦ Robust.measureReal_abs_inner_add_le (hunit i i.isLt) measurable_const
       (fun _ _ ↦ rfl) hU)
   have hW := totalWeight_nonneg hI
   have := mul_le_mul_of_nonneg_left hsum hW
@@ -419,7 +419,7 @@ theorem machine_ge_roundL (hI : Valid I) (hQ : 10 ≤ Q₀) (hb : branch0 Q₀ I
     (Sum.elim B₁ B₂) hB hagree hx (integrable_yM hI)
   have hsum := sum_bad_le (μ := μ) B₁ B₂ (a := 1 / (rPar Q₀ I : ℝ) ^ 2) (b := 1 / bigU Q₀ I)
     (fun k ↦ measureReal_coord_gt k hR)
-    (fun i ↦ Robust.measureReal_abs_inner_add_le (hunit i i.2) (hFm i)
+    (fun i ↦ Robust.measureReal_abs_inner_add_le (hunit i i.isLt) (hFm i)
       (fun y c ↦ by simp only [F]; rw [fvote_add_smul hI hQ]) hU)
   have hW := totalWeight_nonneg hI
   have := mul_le_mul_of_nonneg_left hsum hW
@@ -672,7 +672,7 @@ theorem dPar_le_of_maxDegreeLE {d : ℕ} (hd : 2 ≤ d) (hdeg : MaxDegreeLE I d)
     exact hdeg v)
 
 theorem clog_le_log {d : ℕ} (hd : 2 ≤ d) : (Nat.clog 2 d : ℝ) ≤ 3 * Real.log d := by
-  have h := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) (show 1 < d by omega)
+  have h := Nat.pow_pred_clog_lt_self 2 (show 1 < d by omega)
   have hd0 : (0 : ℝ) < d := by positivity
   have hlog2 := Real.log_two_gt_d9
   have hlogd : Real.log 2 ≤ Real.log d := Real.log_le_log (by norm_num) (by exact_mod_cast hd)

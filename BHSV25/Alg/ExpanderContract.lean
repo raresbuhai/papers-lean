@@ -45,28 +45,28 @@ noncomputable def toRep (a : Fin k) : Reps M π := ⟨rowRep M π a, rowRep_rowR
 
 variable {M π}
 
-theorem toRep_eq_iff {a : Fin k} {i : Reps M π} : toRep M π a = i ↔ M a = M i.1 := by
+theorem toRep_eq_iff {a : Fin k} {i : Reps M π} : toRep M π a = i ↔ M a = M i.val := by
   rw [Subtype.ext_iff, toRep]
   constructor
   · intro h
-    have h' : M (rowRep M π a) = M i.1 := congrArg M h
+    have h' : M (rowRep M π a) = M i.val := congrArg M h
     exact (row_rowRep π a).symm.trans h'
   · intro h
-    rw [← i.2]
+    rw [← i.property]
     exact (rowRep_eq_rowRep_iff π).2 h
 
 theorem mem_rowGroup_iff_toRep {b : Fin k} {i : Reps M π} :
-    b ∈ rowGroup M i.1 ↔ toRep M π b = i := by
+    b ∈ rowGroup M i.val ↔ toRep M π b = i := by
   rw [mem_rowGroup, toRep_eq_iff]
 
-theorem toRep_val (i : Reps M π) : toRep M π i.1 = i := toRep_eq_iff.2 rfl
+theorem toRep_val (i : Reps M π) : toRep M π i.val = i := toRep_eq_iff.2 rfl
 
-theorem rowGroup_toRep (a : Fin k) : rowGroup M (toRep M π a).1 = rowGroup M a :=
+theorem rowGroup_toRep (a : Fin k) : rowGroup M (toRep M π a).val = rowGroup M a :=
   rowGroup_eq_of_row_eq (row_rowRep π a)
 
 /-- A sum over the colors, grouped by groups of equal rows. -/
 theorem sum_reps_rowGroup {β : Type*} [AddCommMonoid β] (f : Fin k → β) :
-    ∑ i : Reps M π, ∑ b ∈ rowGroup M i.1, f b = ∑ b, f b := by
+    ∑ i : Reps M π, ∑ b ∈ rowGroup M i.val, f b = ∑ b, f b := by
   rw [← Finset.sum_fiberwise univ (toRep M π) f]
   refine sum_congr rfl fun i _ ↦ sum_congr ?_ fun _ _ ↦ rfl
   ext b
@@ -87,23 +87,23 @@ theorem exists_pos_forall {β : Type*} [Finite β] (P : β → ℝ → Prop)
 /-- **The rows of the contracted model are separated.** -/
 theorem exists_sep_contracted (hπ : IsStationary M π) :
     ∃ αN, 0 < αN ∧ ∀ i j : Reps M π, i ≠ j → ∃ l : Reps M π,
-      αN ≤ |∑ b ∈ rowGroup M l.1, M i.1 b - ∑ b ∈ rowGroup M l.1, M j.1 b| := by
+      αN ≤ |∑ b ∈ rowGroup M l.val, M i.val b - ∑ b ∈ rowGroup M l.val, M j.val b| := by
   refine exists_pos_forall (fun (p : Reps M π × Reps M π) v ↦ p.1 ≠ p.2 → ∃ l : Reps M π,
-    v ≤ |∑ b ∈ rowGroup M l.1, M p.1.1 b - ∑ b ∈ rowGroup M l.1, M p.2.1 b|) ?_ ?_
+    v ≤ |∑ b ∈ rowGroup M l.val, M p.1.val b - ∑ b ∈ rowGroup M l.val, M p.2.val b|) ?_ ?_
     |>.imp fun α h ↦ ⟨h.1, fun i j hij ↦ h.2 (i, j) hij⟩
   · rintro ⟨i, j⟩
     by_cases hij : i = j
     · exact ⟨1, one_pos, fun h ↦ absurd hij h⟩
-    have hrow : M i.1 ≠ M j.1 := by
+    have hrow : M i.val ≠ M j.val := by
       intro h
       apply hij
       rw [← toRep_val i]
       exact toRep_eq_iff.2 h
-    have : ¬ ∀ l, ∑ b ∈ rowGroup M l, M i.1 b = ∑ b ∈ rowGroup M l, M j.1 b :=
+    have : ¬ ∀ l, ∑ b ∈ rowGroup M l, M i.val b = ∑ b ∈ rowGroup M l, M j.val b :=
       fun h ↦ hrow (row_eq_of_sum_rowGroup_eq hπ h)
     push Not at this
     obtain ⟨l0, hl0⟩ := this
-    refine ⟨|∑ b ∈ rowGroup M l0, M i.1 b - ∑ b ∈ rowGroup M l0, M j.1 b|,
+    refine ⟨|∑ b ∈ rowGroup M l0, M i.val b - ∑ b ∈ rowGroup M l0, M j.val b|,
       abs_pos.2 (sub_ne_zero.2 hl0), fun _ ↦ ⟨toRep M π l0, ?_⟩⟩
     rw [rowGroup_toRep]
   · rintro p v w hwv h hne
@@ -122,7 +122,7 @@ noncomputable def contract (χ : Fin G.1 → Fin k) : Fin G.1 → Reps M π :=
   fun x ↦ toRep M π (χ x)
 
 theorem part_contract (χ : Fin G.1 → Fin k) (i : Reps M π) :
-    part G (contract M π χ) i = (rowGroup M i.1).biUnion (part G χ) := by
+    part G (contract M π χ) i = (rowGroup M i.val).biUnion (part G χ) := by
   ext x
   rw [mem_part, mem_biUnion, contract]
   constructor
@@ -140,23 +140,23 @@ theorem pairwiseDisjoint_part (χ : Fin G.1 → Fin k) (s : Finset (Fin k)) :
 
 theorem sum_part_contract {β : Type*} [AddCommMonoid β] (χ : Fin G.1 → Fin k) (i : Reps M π)
     (F : Fin G.1 → β) :
-    ∑ x ∈ part G (contract M π χ) i, F x = ∑ a ∈ rowGroup M i.1, ∑ x ∈ part G χ a, F x := by
+    ∑ x ∈ part G (contract M π χ) i, F x = ∑ a ∈ rowGroup M i.val, ∑ x ∈ part G χ a, F x := by
   rw [part_contract, sum_biUnion (pairwiseDisjoint_part χ _)]
 
 theorem wt_contract (χ : Fin G.1 → Fin k) (x : Fin G.1) (i : Reps M π) :
-    wt G (contract M π χ) x i = ∑ b ∈ rowGroup M i.1, wt G χ x b :=
+    wt G (contract M π χ) x i = ∑ b ∈ rowGroup M i.val, wt G χ x b :=
   sum_part_contract χ i (G.normAdj x)
 
 theorem card_part_contract (χ : Fin G.1 → Fin k) (i : Reps M π) :
-    ((part G (contract M π χ) i).card : ℝ) = ∑ a ∈ rowGroup M i.1, ((part G χ a).card : ℝ) := by
+    ((part G (contract M π χ) i).card : ℝ) = ∑ a ∈ rowGroup M i.val, ((part G χ a).card : ℝ) := by
   rw [part_contract, card_biUnion (pairwiseDisjoint_part χ _)]
   push_cast
   rfl
 
 theorem part_subset_part_contract (χ : Fin G.1 → Fin k) (i : Reps M π) :
-    part G χ i.1 ⊆ part G (contract M π χ) i := by
+    part G χ i.val ⊆ part G (contract M π χ) i := by
   rw [part_contract]
-  exact subset_biUnion_of_mem (part G χ) (self_mem_rowGroup i.1)
+  exact subset_biUnion_of_mem (part G χ) (self_mem_rowGroup i.val)
 
 /-- **Few edges inside the merged parts.** -/
 theorem intWt_contract_le (hM : IsModel M) (χ : Fin G.1 → Fin k) {δ : ℝ} (hδ : 0 ≤ δ)
@@ -201,37 +201,37 @@ theorem intWt_contract_le (hM : IsModel M) (χ : Fin G.1 → Fin k) {δ : ℝ} (
 theorem pmodel_contract_close (χ : Fin G.1 → Fin k) {δ : ℝ}
     (hmod : ∀ a b, |M a b - pmodel G χ a b| ≤ δ) (i l : Reps M π)
     (hne : (part G (contract M π χ) i).Nonempty) :
-    |pmodel G (contract M π χ) i l - ∑ b ∈ rowGroup M l.1, M i.1 b| ≤ k * δ := by
-  set N := ∑ b ∈ rowGroup M l.1, M i.1 b with hN
-  have hδ : 0 ≤ δ := (abs_nonneg _).trans (hmod i.1 i.1)
-  have hden : (0 : ℝ) < ∑ a ∈ rowGroup M i.1, ((part G χ a).card : ℝ) := by
+    |pmodel G (contract M π χ) i l - ∑ b ∈ rowGroup M l.val, M i.val b| ≤ k * δ := by
+  set N := ∑ b ∈ rowGroup M l.val, M i.val b with hN
+  have hδ : 0 ≤ δ := (abs_nonneg _).trans (hmod i.val i.val)
+  have hden : (0 : ℝ) < ∑ a ∈ rowGroup M i.val, ((part G χ a).card : ℝ) := by
     rw [← card_part_contract]
     exact_mod_cast hne.card_pos
   have hnum : ∑ x ∈ part G (contract M π χ) i, wt G (contract M π χ) x l =
-      ∑ a ∈ rowGroup M i.1, (part G χ a).card * ∑ b ∈ rowGroup M l.1, pmodel G χ a b := by
+      ∑ a ∈ rowGroup M i.val, (part G χ a).card * ∑ b ∈ rowGroup M l.val, pmodel G χ a b := by
     rw [sum_part_contract]
     refine sum_congr rfl fun a _ ↦ ?_
     simp only [wt_contract]
     rw [sum_comm, mul_sum]
     exact sum_congr rfl fun b _ ↦ (card_mul_pmodel χ a b).symm
-  have hrowN : ∀ a ∈ rowGroup M i.1, ∑ b ∈ rowGroup M l.1, M a b = N := by
+  have hrowN : ∀ a ∈ rowGroup M i.val, ∑ b ∈ rowGroup M l.val, M a b = N := by
     intro a ha
     rw [hN, mem_rowGroup.1 ha]
-  have hdiff : ∀ a ∈ rowGroup M i.1,
-      |∑ b ∈ rowGroup M l.1, pmodel G χ a b - N| ≤ k * δ := by
+  have hdiff : ∀ a ∈ rowGroup M i.val,
+      |∑ b ∈ rowGroup M l.val, pmodel G χ a b - N| ≤ k * δ := by
     intro a ha
     rw [← hrowN a ha, ← sum_sub_distrib]
     refine (abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ b ∈ rowGroup M l.1, |pmodel G χ a b - M a b| ≤ ∑ _b ∈ rowGroup M l.1, δ :=
+    calc ∑ b ∈ rowGroup M l.val, |pmodel G χ a b - M a b| ≤ ∑ _b ∈ rowGroup M l.val, δ :=
           sum_le_sum fun b _ ↦ by rw [abs_sub_comm]; exact hmod a b
       _ ≤ ∑ _b : Fin k, δ := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ hδ
       _ = k * δ := by simp
   rw [pmodel, hnum, card_part_contract]
   rw [div_sub' hden.ne', abs_div, abs_of_pos hden, div_le_iff₀ hden]
-  have : ∑ a ∈ rowGroup M i.1, (part G χ a).card * ∑ b ∈ rowGroup M l.1, pmodel G χ a b -
-      (∑ a ∈ rowGroup M i.1, ((part G χ a).card : ℝ)) * N =
-      ∑ a ∈ rowGroup M i.1, (part G χ a).card *
-        (∑ b ∈ rowGroup M l.1, pmodel G χ a b - N) := by
+  have : ∑ a ∈ rowGroup M i.val, (part G χ a).card * ∑ b ∈ rowGroup M l.val, pmodel G χ a b -
+      (∑ a ∈ rowGroup M i.val, ((part G χ a).card : ℝ)) * N =
+      ∑ a ∈ rowGroup M i.val, (part G χ a).card *
+        (∑ b ∈ rowGroup M l.val, pmodel G χ a b - N) := by
     rw [sum_mul, ← sum_sub_distrib]
     exact sum_congr rfl fun a _ ↦ by ring
   rw [this, mul_sum]

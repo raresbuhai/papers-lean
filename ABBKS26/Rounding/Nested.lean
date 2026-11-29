@@ -250,11 +250,11 @@ private theorem template_degree (A : FamilySystem d) (deg : ℕ) (hA : A.Valid d
       ((deg - A.families[A.slots[a]].totalDegree) / 2)
     have he := totalDegree_map_le (MvPolynomial.C : ℝ →+* NPoly) A.families[A.slots[a]]
     have hi := MvPolynomial.totalDegree_aeval_le
-      (Sum.elim (fun i : Fin d ↦ xiLin A deg a i.val) X)
-      (e := 1) (fun i ↦ by
+      (f := Sum.elim (fun i : Fin d ↦ xiLin A deg a i.val) X) (D := 1)
+      (A.families[A.slots[a]].map (MvPolynomial.C : ℝ →+* NPoly)) (fun i _ ↦ by
         cases i with
         | inl i => exact xiLin_degree A deg a i
-        | inr i => simp) (A.families[A.slots[a]].map (MvPolynomial.C : ℝ →+* NPoly))
+        | inr i => simp)
     refine (totalDegree_mul _ _).trans ?_
     simp only [Fin.getElem_fin] at hf hg he hi ⊢
     omega
@@ -973,7 +973,7 @@ private theorem gram_specialize (z : Fin d → NPoly) (start e deg : ℕ)
   have hmd (a : Fin L.length) :
       (aeval z (monomial L[a] (1 : NPoly))).totalDegree ≤ e := by
     rw [hm]
-    exact (MvPolynomial.totalDegree_aeval_le z hd _).trans (by
+    exact (MvPolynomial.totalDegree_aeval_le (f := z) _ fun i _ ↦ hd i).trans (by
       simpa only [mul_one] using
         (totalDegree_monomial_le L[a] (1 : ℝ)).trans
           (mem_monos.1 (List.getElem_mem a.isLt)))
@@ -1325,7 +1325,8 @@ private theorem matching_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ)
       (r μ).totalDegree ≤ deg ∧ SoS.coeffNorm1 (r μ) ≤ b := by
     have hm := (totalDegree_monomial_le μ (1 : ℝ)).trans (mem_monos.1 hμ)
     constructor
-    · exact (MvPolynomial.totalDegree_aeval_le z hd _).trans (by simpa using hm)
+    · exact (MvPolynomial.totalDegree_aeval_le (f := z) _ fun i _ ↦ hd i).trans
+        (by simpa using hm)
     · refine (SoS.coeffNorm1_aeval_le z hb hn _).trans ?_
       rw [SoS.coeffNorm1_monomial, abs_one, one_mul]
       exact pow_le_pow_right₀ hb hm

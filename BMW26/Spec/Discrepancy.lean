@@ -596,7 +596,7 @@ theorem exponent_le {η P L a b h q pp k : ℝ} (hη : 0 < η) (hη1 : η ≤ 1)
 
 theorem exp_neg_eq_pow {m : ℕ} (hm : 0 < m) (k s : ℕ) :
     Real.exp (-(12 * (k : ℝ) * (s : ℝ) * Real.log m)) = ((m : ℝ)⁻¹) ^ (12 * k * s) := by
-  rw [← Real.exp_log (by positivity : (0 : ℝ) < (m : ℝ)⁻¹), ← Real.exp_nat_mul,
+  rw [← Real.exp_log (by positivity : (0 : ℝ) < (m : ℝ)⁻¹), ← Real.exp_natCast_mul,
     Real.log_inv]
   congr 1
   push_cast

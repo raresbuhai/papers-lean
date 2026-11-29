@@ -271,7 +271,7 @@ theorem gaussian_linear_window
       have he' : φ ^ 9 ≤ Real.exp (-(z - m) ^ 2 / (2 * σ ^ 2)) := by
         calc φ ^ 9 = Real.exp (9 * Real.log φ) := by
               simpa only [Nat.cast_ofNat, Real.exp_log hφ0] using
-                (Real.exp_nat_mul (Real.log φ) 9).symm
+                (Real.exp_natCast_mul 9 (Real.log φ)).symm
           _ ≤ _ := Real.exp_le_exp.mpr he
       have hden : Real.sqrt (2 * Real.pi * (v : ℝ)) = Real.sqrt (2 * Real.pi) * σ := by
         rw [Real.sqrt_mul (by positivity), show (v : ℝ) = σ ^ 2 from rfl,

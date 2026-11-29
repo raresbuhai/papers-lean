@@ -45,7 +45,7 @@ theorem card_filter_mod_eq_le (N n i : ℕ) :
     (t := range (N / n + 1)) (fun u ↦ (u : ℕ) / n) ?_ ?_
   · simpa using h
   · intro u _
-    have := Nat.div_le_div_right (c := n) u.2.le
+    have := Nat.div_le_div_right (c := n) u.isLt.le
     simp only [coe_range, Set.mem_Iio]
     omega
   · intro u hu u' hu' huu

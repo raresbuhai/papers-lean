@@ -293,15 +293,15 @@ private theorem base_feasible (clock : ℕ → ℕ)
   have hlen : PolyBounded (base clock) (fun a ↦ (encUnary a).length) :=
     PolyBounded.self.mono fun a ↦ by simpa only [encUnary_apply, List.length_replicate] using ha a
   have hm : Feasible (base clock) (fun a ↦ max 2 a) encUnary encUnary :=
-    Feasible.of_polytime (ComputableInPolyTime.of_tidy
-      (ComputableTidilyInPolyTime.unary_max.comp (g := fun a : ℕ ↦ (2, a))
+    Feasible.of_polytime (
+      (ComputableInPolyTime.unary_max.comp (g := fun a : ℕ ↦ (2, a))
         (by fun_prop))) hlen
   have hh := hcost.comp hm (PolyBounded.self.mono ht)
   have hid : Feasible (base clock) id encUnary encUnary :=
     Feasible.of_polytime ComputableInPolyTime.id' hlen
   have he := Feasible.post (encOut := encUnary)
     (f := fun p : (ℕ × ℕ) × ℕ ↦ p.1.1 + p.1.2 + p.2 + 1)
-    (ComputableInPolyTime.of_tidy (by fun_prop)) (hh.prod hid)
+    (by fun_prop) (hh.prod hid)
   have htwo : Feasible (base clock) (fun _ : ℕ ↦ 2) encUnary encUnary :=
     Feasible.of_polytime (.const 2) hlen
   have hp : PolyBounded (base clock) (fun a ↦ 2 ^ exponent clock a) :=
@@ -445,7 +445,7 @@ theorem budget_power_absorption (clock : ℕ → ℕ) (hc : Computable clock)
 /-- Simulate the fixed evaluator, count its steps, then write the clock-padded budget. -/
 theorem exists_budget_constructor (mode : Mode) :
     ∃ clock : ℕ → ℕ, Computable clock ∧ ∃ E : ℕ,
-      ComputableTidilyInO (budget clock mode) encInput encUnary
+      ComputableInO (budget clock mode) encInput encUnary
         (fun x ↦ measure (budget clock mode) x ^ E)
         (fun x ↦ measure (budget clock mode) x ^ E) := by
   obtain ⟨_, clock, hclock, _, hcost⟩ := primrec_hasCost RunTimeAux.H_primrec

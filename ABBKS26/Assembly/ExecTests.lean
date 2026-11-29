@@ -657,11 +657,10 @@ private theorem label_polytime {α : Type} {enc : α ↪ List Bool}
   unfold labelL
   apply optionGetDWithInput ?_ (const 0)
   apply findWithInput (range.comp hk)
-  apply ComputableInPolyTime.of_tidy
-  apply ComputableTidilyInPolyTime.allWithInput
-    (range.comp (hk.comp (fst _ _))).tidy
+  apply ComputableInPolyTime.allWithInput
+    (range.comp (hk.comp (fst _ _)))
   exact (wins_polytime (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)
-    (by fun_prop)).tidy
+    (by fun_prop))
 
 /-- Least-winner comparison and output writing have an absolute polynomial cost. -/
 theorem recluster_polytime : ComputableInPolyTime

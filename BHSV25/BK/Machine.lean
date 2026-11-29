@@ -50,17 +50,17 @@ variable {α : Type} {input : α ↪ List Bool}
 
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 theorem binMod' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a % g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_mod' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_mod' hf hg)
 
 theorem binDiv' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a / g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_div' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_div' hf hg)
 
 theorem lengthL' {β : Type} {enc : β ↪ List Bool} {l : α → List β}
     (hl : ComputableInPolyTime l input (encList enc)) :

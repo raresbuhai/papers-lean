@@ -254,9 +254,9 @@ theorem run_polytime : ComputableInPolyTime run
       (encPair encArgs encUnary) encPoints := by
     unfold block
     apply mapWithInput hN
-    exact .of_tidy (ComputableTidilyInPolyTime.listGetD_binary
+    exact ComputableInPolyTime.listGetD_binary
       (encA := encVector) (encL := encList encVector) []
-      (hx.comp (fst _ _)).tidy (snd _ _).tidy)
+      (hx.comp (fst _ _)) (snd _ _)
   have hF := (rounded_frame_polytime .identical).comp
     ((hd.prod (hp.prod ((const (1 / 2)).prod ((const 0).prod (const 1))))).prod
       (snd _ _))

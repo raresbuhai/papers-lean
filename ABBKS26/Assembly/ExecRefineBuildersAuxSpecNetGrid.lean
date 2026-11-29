@@ -28,16 +28,16 @@ def run (d m fuel : ℕ) (B : Points) : Points :=
 private theorem binary_add_of {α : Type} {enc : α ↪ List Bool} {m n : α → ℕ}
     (hm : ComputableInPolyTime m enc encNat) (hn : ComputableInPolyTime n enc encNat) :
     ComputableInPolyTime (fun a ↦ m a + n a) enc encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hm.tidy hn.tidy)
+  (ComputableInPolyTime.binary_add' hm hn)
 
 theorem coefficient_polytime_of {α : Type} {enc : α ↪ List Bool}
     {m j i : α → ℕ} (hm : ComputableInPolyTime m enc encNat)
     (hj : ComputableInPolyTime j enc encNat) (hi : ComputableInPolyTime i enc encUnary) :
     ComputableInPolyTime (fun a ↦ coefficient (m a) (j a) (i a)) enc encRat := by
   have hb := binary_add_of (binary_mul' (const 2) hm) (const 1)
-  have hdiv := ComputableTidilyInPolyTime.binary_div' hj.tidy (binary_pow' hb hi).tidy
-  have hmod := ComputableInPolyTime.of_tidy
-    (ComputableTidilyInPolyTime.binary_mod' hdiv hb.tidy)
+  have hdiv := ComputableInPolyTime.binary_div' hj (binary_pow' hb hi)
+  have hmod :=
+    (ComputableInPolyTime.binary_mod' hdiv hb)
   exact rat_sub' (rat_div' (rat_natCast' hmod) (rat_natCast' hm)) (const 1)
 
 theorem point_polytime_of {α : Type} {enc : α ↪ List Bool}

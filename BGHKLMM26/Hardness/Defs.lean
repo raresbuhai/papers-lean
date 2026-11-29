@@ -43,7 +43,7 @@ def IsLTF {R : ℕ} (L : Cube (Fin R) → Bool) : Prop :=
 
 /-- `dist(g, ℒ_R)`: the `L¹` distance from `g` to the nearest LTF, under the uniform measure. -/
 noncomputable def ltfDist {R : ℕ} (g : Cube (Fin R) → ℝ) : ℝ :=
-  ⨅ L : {L : Cube (Fin R) → Bool // IsLTF L}, 𝔼 x, |g x - bitVal (L.1 x)|
+  ⨅ L : {L : Cube (Fin R) → Bool // IsLTF L}, 𝔼 x, |g x - bitVal (L.val x)|
 
 /-- `Cut_ρ(g) = E[Cut(g(x), g(y))]` over `ρ`-correlated `x, y`, with `Cut(a, b) = a + b - 2ab`. -/
 noncomputable def cutValue (ρ : ℝ) {R : ℕ} (g : Cube (Fin R) → ℝ) : ℝ :=
@@ -176,7 +176,7 @@ def keptEdges (Δ : ℕ) (es : List (ℕ × ℕ)) : List (ℕ × ℕ) := es.fold
 
 /-- The graph on `0, …, n - 1` with the given edges. -/
 def graphOf (n : ℕ) (kept : List (ℕ × ℕ)) : Graph :=
-  ⟨n, SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept⟩
+  ⟨n, SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept⟩
 
 /-- A single vertex, output on instances that fail the check (on good instances, those with no
 constraints, whose value is `0`). Its Max-Cut value is `0` by convention, since it has no edges. -/

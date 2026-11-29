@@ -140,8 +140,8 @@ theorem layout_valid (h : 2 * (k - 1) * ell k T n < n) : (layout h).Valid := by
   rintro ⟨s, b, t⟩ ⟨s', b', t'⟩ he
   have he' : ((s : ℕ) * (k - 1) + b) * ell k T n + t =
       ((s' : ℕ) * (k - 1) + b') * ell k T n + t' := congrArg Fin.val he
-  obtain ⟨h1, h2⟩ := divmod_inj t.2 t'.2 he'
-  obtain ⟨h3, h4⟩ := divmod_inj b.2 b'.2 h1
+  obtain ⟨h1, h2⟩ := divmod_inj t.isLt t'.isLt he'
+  obtain ⟨h3, h4⟩ := divmod_inj b.isLt b'.isLt h1
   simp only [Prod.mk.injEq]
   exact ⟨Fin.ext h3, Fin.ext h4, Fin.ext h2⟩
 
@@ -149,18 +149,18 @@ theorem layout_valid (h : 2 * (k - 1) * ell k T n < n) : (layout h).Valid := by
 
 /-- `S` is the cell of a bit of side `s` of a column of the layout. -/
 abbrev IsCellOf (h : 2 * (k - 1) * ell k T n < n) (s : Fin 2) (S : KSet k n) : Prop :=
-  ∃ v, ∃ i : Fin (rbits T n), IsCol (layout h) v ∧ S.1 = cell (layout h) s v i
+  ∃ v, ∃ i : Fin (rbits T n), IsCol (layout h) v ∧ S.val = cell (layout h) s v i
 
 /-- At the cell of bit `i` of side `0` of a column `v`, the planted tensor has bit `i` of
 `α_v`. -/
 theorem encode_alpha (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n) (ω : Sample k T n)
     {v : Fin n} (hv : IsCol (layout h) v) (i : Fin (rbits T n)) {S : KSet k n}
-    (hS : S.1 = cell (layout h) 0 v i) : encode h ω S = (bitEquiv T n).symm (ω.2.1 v) i := by
+    (hS : S.val = cell (layout h) 0 v i) : encode h ω S = (bitEquiv T n).symm (ω.2.1 v) i := by
   have hα : IsCellOf h 0 S := ⟨v, i, hv, hS⟩
   unfold encode
   rw [dite_eq_left hα]
   obtain ⟨-, hS'⟩ := hα.choose_spec.choose_spec
-  obtain ⟨-, h1, h2⟩ := cell_inj hk (layout_valid h) hv i.2 hα.choose_spec.choose.2
+  obtain ⟨-, h1, h2⟩ := cell_inj hk (layout_valid h) hv i.isLt hα.choose_spec.choose.isLt
     (hS.symm.trans hS')
   rw [show hα.choose_spec.choose = i from Fin.ext h2.symm, ← h1]
 
@@ -168,7 +168,7 @@ theorem encode_alpha (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n) (ω : Samp
 `β_v`. -/
 theorem encode_beta (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n) (ω : Sample k T n)
     {v : Fin n} (hv : IsCol (layout h) v) (i : Fin (rbits T n)) {S : KSet k n}
-    (hS : S.1 = cell (layout h) 1 v i) :
+    (hS : S.val = cell (layout h) 1 v i) :
     encode h ω S = (bitEquiv T n).symm (betaVal (layout h) ω v) i := by
   have hnα : ¬IsCellOf h 0 S := by
     rintro ⟨w, j, hw, hS'⟩
@@ -177,7 +177,7 @@ theorem encode_beta (hk : 2 ≤ k) (h : 2 * (k - 1) * ell k T n < n) (ω : Sampl
   unfold encode
   rw [dite_eq_right hnα, dite_eq_left hβ]
   obtain ⟨-, hS'⟩ := hβ.choose_spec.choose_spec
-  obtain ⟨-, h1, h2⟩ := cell_inj hk (layout_valid h) hv i.2 hβ.choose_spec.choose.2
+  obtain ⟨-, h1, h2⟩ := cell_inj hk (layout_valid h) hv i.isLt hβ.choose_spec.choose.isLt
     (hS.symm.trans hS')
   rw [show hβ.choose_spec.choose = i from Fin.ext h2.symm, ← h1]
 

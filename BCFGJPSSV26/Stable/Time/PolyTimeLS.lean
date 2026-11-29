@@ -41,12 +41,12 @@ variable {α : Type} {input : α ↪ List Bool}
 theorem binMod' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a % g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_mod' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_mod' hf hg)
 
 theorem binDiv' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a / g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_div' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_div' hf hg)
 
 theorem length_encNat_le (a : ℕ) : (encNat a).length ≤ a := by
   rw [encNat_apply, Nat.size_eq_bits_len]

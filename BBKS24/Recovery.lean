@@ -86,7 +86,7 @@ theorem choose_three_le (k : ℕ) : (k.choose 3 : ℝ) ≤ k ^ 3 / 6 := by
 
 theorem exp_eight_ge : (2400 : ℝ) ≤ exp 8 := by
   have h := exp_one_gt_d9
-  have : exp 8 = exp 1 ^ 8 := by rw [← exp_nat_mul]; norm_num
+  have : exp 8 = exp 1 ^ 8 := by rw [← exp_natCast_mul]; norm_num
   rw [this]
   calc (2400 : ℝ) ≤ 2.7182818283 ^ 8 := by norm_num
     _ ≤ exp 1 ^ 8 := pow_le_pow_left₀ (by norm_num) h.le 8
@@ -166,7 +166,7 @@ theorem params {q : ℝ} (hq : 1 / 2 ≤ q) (hq1 : q < 1) {k : ℕ} {m C₁ : �
         _ ≤ (n : ℝ) ^ 4 := by
             have : (k : ℝ) ^ 4 ≤ (n : ℝ) ^ 4 := pow_le_pow_left₀ hkpos.le hknR 4
             nlinarith [pow_pos hkpos 4]
-        _ = exp (4 * Λ) := by rw [hnΛ, ← exp_nat_mul]; norm_num
+        _ = exp (4 * Λ) := by rw [hnΛ, ← exp_natCast_mul]; norm_num
     have h8 := exp_eight_ge
     have hΛ4 : Λ ≤ Λ ^ 4 := by nlinarith [pow_le_pow_right₀ hΛ1 (show 2 ≤ 4 by norm_num)]
     calc (k.choose 3 : ℝ) * k * (2 * exp (-(k * pplus q ^ 4 / 2) ^ 2 / (2 * (n * (B ^ 4) ^ 2))))

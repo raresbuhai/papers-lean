@@ -235,7 +235,7 @@ def thrBits (n : ℕ) (c : List ℚ) : List Bool := (List.range n).map fun i ↦
 theorem mem_vertexSet_thrBits (G : Graph) (c : List ℚ) (x : Fin G.1) :
     x ∈ G.vertexSet (thrBits G.1 c) ↔ 0 ≤ Net.vecOf G.1 c x := by
   rw [Graph.vertexSet, Finset.mem_filter,
-    List.getD_eq_getElem _ _ (by rw [thrBits, List.length_map, List.length_range]; exact x.2)]
+    List.getD_eq_getElem _ _ (by rw [thrBits, List.length_map, List.length_range]; exact x.isLt)]
   simp [thrBits, Net.vecOf]
 
 /-- **Misclassified vertices** [BHSV25, proof of Lemma 7.23]: thresholding `w` at `0`

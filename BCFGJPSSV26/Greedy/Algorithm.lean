@@ -108,7 +108,7 @@ theorem algMain_spec {c : Consts} (hc : c.Good) {I : Instance} (hI : I.Valid) :
     · simp only [List.length_singleton]
       omega
     · have : I.cost (I.centers [0]) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega)
+        Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega)
       rw [this]
       positivity
   · -- the trivial solution
@@ -261,7 +261,7 @@ theorem algLS_spec {I : Instance} (hI : I.Valid) :
     · simp only [List.length_singleton]
       omega
     · have : I.cost (I.centers [0]) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega)
+        Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega)
       rw [this]
       positivity
   · have hn : 1 ≤ I.n := by

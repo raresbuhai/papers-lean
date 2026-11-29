@@ -267,8 +267,8 @@ theorem n_polytime : ComputableInPolyTime (fun x : Input => x.n) encInput encNat
 theorem wf_polytime : ComputableInPolyTime wf encInput encBool := by
   unfold wf
   have hs := Thr.samples_polytime
-  have he := bool_not.comp' ((ComputableInPolyTime.of_tidy
-    (ComputableTidilyInPolyTime.listIsEmpty' encBits)).comp' hs)
+  have he := bool_not.comp' ((
+    (ComputableInPolyTime.listIsEmpty' encBits)).comp' hs)
   have ha := allWithInput (test := fun x (l : List Bool) => decide (l.length = x.n)) hs
     (decide_eq' (unary_to_binary.comp' (length_bits.comp' (snd _ _)))
       (n_polytime.comp' (fst _ _)))

@@ -133,7 +133,7 @@ noncomputable def reRatio {n : ℕ} {ι : Type*} [Fintype ι] (X : Matrix (Fin n
 
 theorem reConst_eq_iInf {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (X : Matrix (Fin n) ι ℝ) (S : Finset ι) :
-    reConst X S = ⨅ β : {β : ι → ℝ // β ∈ cone S ∧ ∃ j ∈ S, β j ≠ 0}, reRatio X S β.1 :=
+    reConst X S = ⨅ β : {β : ι → ℝ // β ∈ cone S ∧ ∃ j ∈ S, β j ≠ 0}, reRatio X S β.val :=
   rfl
 
 theorem reRatio_nonneg {n : ℕ} {ι : Type*} [Fintype ι] (X : Matrix (Fin n) ι ℝ)
@@ -144,12 +144,12 @@ theorem reRatio_nonneg {n : ℕ} {ι : Type*} [Fintype ι] (X : Matrix (Fin n) �
 theorem reConst_nonneg {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (X : Matrix (Fin n) ι ℝ) (S : Finset ι) : 0 ≤ reConst X S := by
   rw [reConst_eq_iInf]
-  exact Real.iInf_nonneg fun β ↦ reRatio_nonneg X S β.1
+  exact Real.iInf_nonneg fun β ↦ reRatio_nonneg X S β.val
 
 theorem reConst_empty {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (X : Matrix (Fin n) ι ℝ) : reConst X ∅ = 0 := by
   have : IsEmpty {β : ι → ℝ // β ∈ cone (∅ : Finset ι) ∧ ∃ j ∈ (∅ : Finset ι), β j ≠ 0} :=
-    ⟨fun β ↦ by simpa using β.2.2⟩
+    ⟨fun β ↦ by simpa using β.property.2⟩
   exact Real.iInf_of_isEmpty _
 
 /-- The constant is at most the ratio of every admissible vector. -/
@@ -159,7 +159,7 @@ theorem reConst_le_reRatio {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [reConst_eq_iInf]
   refine ciInf_le ⟨0, ?_⟩ (⟨β, hβ, hne⟩ : {β : ι → ℝ // β ∈ cone S ∧ ∃ j ∈ S, β j ≠ 0})
   rintro _ ⟨γ, rfl⟩
-  exact reRatio_nonneg X S γ.1
+  exact reRatio_nonneg X S γ.val
 
 /-- A coordinate vector of `S` is in the cone of `S`. -/
 theorem BS.single_mem_coneQx {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Finset ι} {j : ι}
@@ -179,7 +179,7 @@ theorem le_reConst {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι] (X : Mat
   have : Nonempty {β : ι → ℝ // β ∈ cone S ∧ ∃ j ∈ S, β j ≠ 0} :=
     ⟨⟨Pi.single j 1, BS.single_mem_coneQx hj, j, hj, by simp⟩⟩
   rw [reConst_eq_iInf]
-  exact le_ciInf fun β ↦ h β.1 β.2.1 β.2.2
+  exact le_ciInf fun β ↦ h β.val β.property.1 β.property.2
 
 /-- For columns of norm `√n` in `S`, the constant is at most `1` (the ratio of a coordinate vector
 of `S`). -/
@@ -198,13 +198,13 @@ theorem reConst_le_one {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A sum over the subtype `S` of a function vanishing off `S` is the sum over all indices. -/
 theorem BS.sum_coe_eq_sumQx {d : ℕ} {S : Finset (Fin d)} {g : Fin d → ℝ}
-    (hg : ∀ j ∉ S, g j = 0) : ∑ j : S, g j.1 = ∑ j, g j := by
+    (hg : ∀ j ∉ S, g j = 0) : ∑ j : S, g j.val = ∑ j, g j := by
   rw [Finset.sum_coe_sort S g]
   exact Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ hg j hj
 
 /-- The sum over `S'.subtype (· ∈ S)` is the sum over `S'` when `S' ⊆ S`. -/
 theorem BS.sum_subtype_eq_sumQx {d : ℕ} {S S' : Finset (Fin d)} (hS' : S' ⊆ S)
-    (g : Fin d → ℝ) : ∑ j ∈ S'.subtype (· ∈ S), g j.1 = ∑ j ∈ S', g j := by
+    (g : Fin d → ℝ) : ∑ j ∈ S'.subtype (· ∈ S), g j.val = ∑ j ∈ S', g j := by
   rw [Finset.sum_subtype_eq_sum_filter, Finset.filter_true_of_mem fun j hj ↦ hS' hj]
 
 /-- `γ_{S'}(X_S)` is at most the ratio of every admissible vector of `ℝ^d` supported on `S`. -/
@@ -212,7 +212,7 @@ theorem reConst_cols_le {n d : ℕ} (X : Matrix (Fin n) (Fin d) ℝ) {S S' : Fin
     (hS' : S' ⊆ S) {α : Fin d → ℝ} (hα : ∀ j ∉ S, α j = 0) (hcone : α ∈ cone S')
     (hne : ∃ j ∈ S', α j ≠ 0) :
     reConst (cols X S) (S'.subtype (· ∈ S)) ≤ reRatio X S' α := by
-  set α' : S → ℝ := fun j ↦ α j.1
+  set α' : S → ℝ := fun j ↦ α j.val
   have hmul : cols X S *ᵥ α' = X *ᵥ α := by
     ext i
     exact BS.sum_coe_eq_sumQx (g := fun j ↦ X i j * α j) fun j hj ↦ by simp [hα j hj]
@@ -235,7 +235,7 @@ theorem reConst_cols_le_one {n d : ℕ} {X : Matrix (Fin n) (Fin d) ℝ} {S S' :
     (hn : 0 < n) (hX : HasNormalizedColumns X) (hS' : S' ⊆ S) (hne : S'.Nonempty) :
     reConst (cols X S) (S'.subtype (· ∈ S)) ≤ 1 := by
   obtain ⟨j, hj⟩ := hne
-  exact reConst_le_one _ hn ⟨⟨j, hS' hj⟩, Finset.mem_subtype.2 hj⟩ fun j _ ↦ hX j.1
+  exact reConst_le_one _ hn ⟨⟨j, hS' hj⟩, Finset.mem_subtype.2 hj⟩ fun j _ ↦ hX j.val
 
 /-! ### Rotated designs -/
 

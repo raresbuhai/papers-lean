@@ -35,6 +35,12 @@ theorem pow_le_pow_of_le {x P k D : ℕ} (hx : x ≤ P) (hP : 1 ≤ P) (hk : k �
     x ^ k ≤ P ^ D :=
   (Nat.pow_le_pow_left hx k).trans (Nat.pow_le_pow_right hP hk)
 
+/-- The time bound of the tidy form of a machine within time `c (T + 1)` and space `c (S + 1)`,
+for `S ≤ T`. -/
+theorem tidy_cost_le (c k T S : ℕ) (h : S ≤ T) :
+    2 * (c * (T + 1)) + 3 * (c * (S + 1)) + k ≤ (5 * c + k) * (T + 1) := by
+  nlinarith
+
 /-- `(n + 1) 2^n ≤ (2^n + 1)^2`. -/
 theorem succ_mul_two_pow_le (n : ℕ) : (n + 1) * 2 ^ n ≤ (2 ^ n + 1) ^ 2 := by
   have h : n + 1 ≤ 2 ^ n + 1 := Nat.succ_le_succ (Nat.lt_two_pow_self).le
@@ -120,12 +126,13 @@ theorem runsInTimeWith_fix_pad {P α β : Type} {encP : P ↪ List Bool} {encIn 
   obtain ⟨d₂, e₂, h₂⟩ := hF₂.exists_degree
   obtain ⟨d₀, e₀, h₀⟩ := hU.exists_degree
   -- the machine on `(p, a)`: the paddings by doubling, then `U`
-  have hp1 := ComputableInO.unary_two_pow.tidy.comp h₁.inO.tidy
-  have hp2 := ComputableInO.unary_two_pow.tidy.comp h₂.inO.tidy
-  have hall := (ComputableTidilyInO.fst encP encIn).prod
-    ((hp1.prod hp2).prod (ComputableTidilyInO.snd encP encIn))
-  obtain ⟨cW, hWt, -⟩ := h₀.inO.tidy.comp hall
-  refine ⟨43 + cW * (8 * 9 ^ (d₀ + d₁ + d₂ + 2)), d₀ + d₁ + d₂ + 2, fun p ↦ ?_⟩
+  have hp1 := ComputableInO.unary_two_pow.comp h₁.inO
+  have hp2 := ComputableInO.unary_two_pow.comp h₂.inO
+  have hall := (ComputableInO.fst encP encIn).prod
+    ((hp1.prod hp2).prod (ComputableInO.snd encP encIn))
+  obtain ⟨cW, hWt, -⟩ := h₀.inO.comp hall
+  obtain ⟨kW, hWt⟩ := hWt.exists_computableTidilyInTimeAndSpace
+  refine ⟨43 + (5 * cW + kW) * (8 * 9 ^ (d₀ + d₁ + d₂ + 2)), d₀ + d₁ + d₂ + 2, fun p ↦ ?_⟩
   set w := Encoding.frame (encP p) with hw
   set L := (encP p).length with hL
   -- the machine writing `w` in front of its input
@@ -152,21 +159,26 @@ theorem runsInTimeWith_fix_pad {P α β : Type} {encP : P ↪ List Bool} {encIn 
       encUnary (2 ^ F₂ (p, a))) ++ encIn a)).length = _
     simp only [List.length_append, length_frame, encUnary_apply, List.length_replicate]
     omega
-  have key := pad_time_le cW d₀ d₁ d₂ L m (F₁ (p, a)) (F₂ (p, a))
+  have key := pad_time_le (5 * cW + kW) d₀ d₁ d₂ L m (F₁ (p, a)) (F₂ (p, a))
   have hnat : 2 * (2 + w.length) + 2 + (2 * m + 4) +
-      cW * ((Encoding.encPair encP encIn (p, a)).length +
+      (5 * cW + kW) * ((Encoding.encPair encP encIn (p, a)).length +
         (((Encoding.encPair encP encIn (p, a)).length + 1) ^ d₁ + (F₁ (p, a) + 1) * 2 ^ F₁ (p, a) +
           (((Encoding.encPair encP encIn (p, a)).length + 1) ^ d₂ +
             (F₂ (p, a) + 1) * 2 ^ F₂ (p, a)) + (Encoding.encPair encP encIn (p, a)).length) +
         ((Encoding.encPair encP (Encoding.encPair (Encoding.encPair encUnary encUnary) encIn)
           (p, ((2 ^ F₁ (p, a), 2 ^ F₂ (p, a)), a))).length + 1) ^ d₀ + 1) +
       4 * (Encoding.encPair encP encIn (p, a)).length + 9 ≤
-      (43 + cW * (8 * 9 ^ (d₀ + d₁ + d₂ + 2))) *
+      (43 + (5 * cW + kW) * (8 * 9 ^ (d₀ + d₁ + d₂ + 2))) *
         ((L + 1) ^ (d₀ + d₁ + d₂ + 2) * (m + 1) ^ (d₀ + d₁ + d₂ + 2) *
           ((2 ^ F₁ (p, a) + 1) * (2 ^ F₂ (p, a) + 1)) ^ (d₀ + d₁ + d₂ + 2)) := by
     rw [hwlen, hX, hY]
     exact key
-  refine le_trans hnat (Nat.cast_le.mp (le_trans (le_of_eq ?_) (Nat.le_ceil _)))
+  refine le_trans (le_trans ?_ hnat) (Nat.cast_le.mp (le_trans (le_of_eq ?_) (Nat.le_ceil _)))
+  · -- the tidy form of the machine on `(p, a)` costs at most `(5 cW + kW) (T + 1)`
+    refine Nat.add_le_add_right (Nat.add_le_add_right (Nat.add_le_add_left
+      (tidy_cost_le cW kW _ _ ?_) _) _) _
+    dsimp only
+    gcongr <;> exact Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
   push_cast
   ring
 

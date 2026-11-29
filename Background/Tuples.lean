@@ -92,7 +92,7 @@ theorem ofFn_mem_tuples {L n T : ℕ} (h : n ^ T ≤ L) (Q : Fin T → Fin n) :
   rw [mem_tuples h]
   refine ⟨by simp, fun x hx ↦ ?_⟩
   obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
-  exact (Q j).2
+  exact (Q j).isLt
 
 /-- Every tuple, cut or not, has length `T` and entries below `n`. -/
 theorem mem_tuples_le {L n T : ℕ} {q : List ℕ} (hq : q ∈ tuples L n T) :

@@ -144,7 +144,7 @@ theorem prod_one_sub_le_exp {cols : Finset V} {ρ : V → ℝ} {ρ₀ : ℝ}
       _ ≤ Real.exp (-(1 / 2 * ρ₀)) ^ cols.card :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-(1 / 2 * ρ₀))]) _
       _ = Real.exp (-(ρ₀ * cols.card / 2)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           ring
   · subst hempty

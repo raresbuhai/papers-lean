@@ -110,7 +110,7 @@ theorem exists_runsInTime : ∃ d, 2 ≤ d ∧ RunsInTime alg (fun N ↦ (N + 2)
   obtain ⟨cSC, dSC, hSC'⟩ := exists_le_pow hSC
   have hfst := ComputableInO.fst encInput encBits
   have hsnd := ComputableInO.snd encInput encBits
-  have hmap := (Universal.computableTidilyInDegree_map_eBit.inO_one.computableInO).comp' hsnd
+  have hmap := (Universal.computableInDegree_map_eBit.inO_one).comp' hsnd
   have hlen := hL.comp' hfst
   have htake := ComputableInO.take' hmap hlen
   have htr := ComputableInO.prod hfst htake

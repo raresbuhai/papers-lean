@@ -40,7 +40,7 @@ theorem eventually_sparsity_eq {C : ℝ} (hC : 0 < C) :
 theorem exp_quarter_div_sqrt_two_lt_one : Real.exp (1 / 4) / √2 < 1 := by
   rw [div_lt_one (by positivity)]
   have h4 : Real.exp (1 / 4) ^ 4 < √2 ^ 4 := by
-    rw [← Real.exp_nat_mul, show √2 ^ 4 = (√2 ^ 2) ^ 2 by ring, Real.sq_sqrt zero_le_two]
+    rw [← Real.exp_natCast_mul, show √2 ^ 4 = (√2 ^ 2) ^ 2 by ring, Real.sq_sqrt zero_le_two]
     norm_num
     linarith [Real.exp_one_lt_d9]
   exact lt_of_pow_lt_pow_left₀ 4 (by positivity) h4
@@ -81,7 +81,7 @@ theorem eventually_cross_bound {C ε : ℝ} (hC : 0 < C) (hε1 : ε < 1) (e : �
   have he0 : (0 : ℝ) ≤ e := Nat.cast_nonneg e
   refine ⟨?_, ?_⟩
   · have hpow : (n : ℝ) ^ e = Real.exp (e * L) := by
-      rw [Real.exp_nat_mul, Real.exp_log hn']
+      rw [Real.exp_natCast_mul, Real.exp_log hn']
     have hrhs : 1 / (n : ℝ) ^ e / 2 = Real.exp (-(e * L) - Real.log 2) := by
       rw [hpow, Real.exp_sub, Real.exp_neg, Real.exp_log two_pos]
       ring

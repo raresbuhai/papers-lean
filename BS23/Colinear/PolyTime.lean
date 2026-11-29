@@ -195,14 +195,14 @@ open Turing.MultiTapeTM
 polynomial time and ignores its coins. -/
 theorem colinearAlg_runsInTime : ∃ C : ℕ, RunsInTime encColinearInput encOutput
     (fun xr : ColinearInput × List Bool ↦ colinearAlg xr.1) (colinearTime C) := by
-  obtain ⟨d, e, hd⟩ := PT.algL_polytime.tidy.exists_degree
+  obtain ⟨d, e, hd⟩ := PT.algL_polytime.exists_degree
   -- Reading `(k, wmin, points)` from the input with the coins: it is the first frame.
-  have h1 : ComputableTidilyInO (fun xr : ColinearInput × List Bool ↦
+  have h1 : ComputableInO (fun xr : ColinearInput × List Bool ↦
       (xr.1.k, xr.1.wmin, xr.1.points)) (encPair encColinearInput encBits) PT.encX
       (fun xr ↦ (encPair encColinearInput encBits xr).length)
       (fun xr ↦ (encPair encColinearInput encBits xr).length) :=
-    (ComputableTidilyInO.fst encColinearInput encBits).of_enc_eq fun _ ↦ rfl
-  obtain ⟨c, hc, -⟩ := (hd.inO.comp h1).computableInO
+    (ComputableInO.fst encColinearInput encBits).of_enc_eq fun _ ↦ rfl
+  obtain ⟨c, hc, -⟩ := hd.inO.comp h1
   have heq : (fun xr : ColinearInput × List Bool ↦ colinearAlg xr.1) =
       PT.algL ∘ fun xr : ColinearInput × List Bool ↦ (xr.1.k, xr.1.wmin, xr.1.points) :=
     funext fun xr ↦ (PT.algL_eq xr.1).symm

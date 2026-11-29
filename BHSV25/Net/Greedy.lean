@@ -570,7 +570,7 @@ theorem greedy_resid_le (col a b : ℕ → Fin n → ℝ) (hab : ∀ v, col v = 
         ∑ i : Fin (T + 1), c i • b (x i) := by
       refine Fintype.sum_equiv (finCongr hL'len) _ _ fun j ↦ ?_
       simp only [finCongr_apply, hx]
-      rw [Fin.val_cast, List.getD_eq_getElem _ _ j.2]
+      rw [Fin.val_cast, List.getD_eq_getElem _ _ j.isLt]
       rfl
     have hsum2 : ∑ j : Fin L'.length, c (Fin.cast hL'len j) ^ 2 = ∑ i : Fin (T + 1), c i ^ 2 :=
       Fintype.sum_equiv (finCongr hL'len) _ _ fun j ↦ rfl

@@ -80,7 +80,7 @@ instance (p : I) : IsProbabilityMeasure (coins V p) := by
 /-- **`G(V, p)` is the graph of independent `p`-coins on the pairs.** -/
 theorem binomialRandom_eq_map_graphOf [Countable V] (p : I) :
     G(V, p) = (coins V p).map graphOf := by
-  have hrestr : Measurable fun (P : Sym2 V → Prop) (e : Pair V) ↦ P e.1 := by fun_prop
+  have hrestr : Measurable fun (P : Sym2 V → Prop) (e : Pair V) ↦ P e.val := by fun_prop
   have hgraph : Measurable (graphOf : (Pair V → Prop) → SimpleGraph V) := by
     rw [measurable_iff_adj]
     intro u v
@@ -92,7 +92,7 @@ theorem binomialRandom_eq_map_graphOf [Countable V] (p : I) :
   rw [binomialRandom_eq_map, setBernoulli_eq_map, Measure.map_map measurable_fromEdgeSet
     (by fun_prop)]
   have hfun : (fromEdgeSet ∘ fun P : Sym2 V → Prop ↦ {i | P i}) =
-      graphOf ∘ fun (P : Sym2 V → Prop) (e : Pair V) ↦ P e.1 := by
+      graphOf ∘ fun (P : Sym2 V → Prop) (e : Pair V) ↦ P e.val := by
     funext P
     ext u v
     simp only [Function.comp_apply, fromEdgeSet_adj, Set.mem_ofPred_eq, graphOf_adj]
@@ -101,7 +101,7 @@ theorem binomialRandom_eq_map_graphOf [Countable V] (p : I) :
     Measure.map_infinitePi_infinitePi_of_inj Subtype.val_injective, coins]
   congr 2
   funext e
-  have : (e.1 ∈ Sym2.diagSetᶜ) = True := eq_true e.2
+  have : (e.val ∈ Sym2.diagSetᶜ) = True := eq_true e.property
   rw [this]
 
 theorem measurable_graphOf : Measurable (graphOf : (Pair V → Prop) → SimpleGraph V) := by
@@ -298,9 +298,9 @@ instance (p : I) : IsProbabilityMeasure (cutLaw V U p) := by
 
 /-- The pair of `w ∈ U` and `v ∉ U`. -/
 def cutPair (x : {v // v ∉ U} × {w // w ∈ U}) : Pair V :=
-  ⟨s(x.2.1, x.1.1), by
+  ⟨s(x.2.val, x.1.val), by
     rw [Sym2.mk_isDiag_iff]
-    exact fun h ↦ x.1.2 (h ▸ x.2.2)⟩
+    exact fun h ↦ x.1.property (h ▸ x.2.property)⟩
 
 theorem cutPair_injective : Function.Injective (cutPair U) := by
   rintro ⟨⟨v, hv⟩, ⟨w, hw⟩⟩ ⟨⟨v', hv'⟩, ⟨w', hw'⟩⟩ h
@@ -318,7 +318,7 @@ theorem map_cut_binomialRandom [Countable V] (p : I) : G(V, p).map (cut U) = cut
     funext v w
     simp only [Function.comp_apply, cut, graphOf_adj, MeasurableEquiv.coe_curry,
       Function.curry_apply]
-    have hne : (w : V) ≠ v := fun h ↦ v.2 (h ▸ w.2)
+    have hne : (w : V) ≠ v := fun h ↦ v.property (h ▸ w.property)
     simp only [hne, ne_eq, not_false_eq_true, exists_true_left]
     rfl
   rw [binomialRandom_eq_map_graphOf, Measure.map_map (measurable_cut U) measurable_graphOf, hfun,
@@ -528,8 +528,8 @@ theorem prob_not_noBiclique (p : I) (ℓ₀ : ℕ) :
     (G(V, p)).real {R | ¬ NoBiclique U ℓ₀ R} ≤
       ∑ j ∈ Icc 1 U.card, ((U.card : ℝ) * Uᶜ.card * (p : ℝ) ^ ℓ₀) ^ j := by
   classical
-  have hp0 : (0 : ℝ) ≤ p := p.2.1
-  have hp1 : (p : ℝ) ≤ 1 := p.2.2
+  have hp0 : (0 : ℝ) ≤ p := p.property.1
+  have hp1 : (p : ℝ) ≤ 1 := p.property.2
   have hsub : {R : SimpleGraph V | ¬ NoBiclique U ℓ₀ R} ⊆
       ⋃ j ∈ Icc 1 U.card, ⋃ A ∈ (U.powersetCard (U.card - j)).filter (ℓ₀ ≤ ·.card),
         ⋃ B ∈ Uᶜ.powersetCard j, {R | ∀ a ∈ A, ∀ b ∈ B, R.Adj a b} := by

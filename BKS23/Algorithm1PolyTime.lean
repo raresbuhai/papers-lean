@@ -93,7 +93,7 @@ theorem delta1_polytime : ComputableInPolyTime (fun x : ℕ × ℕ ↦ delta1 x.
     toBinary' (unary_mul' (fst _ _) (unary_add' hlog (const 1)))
   have hq : ComputableInPolyTime (fun x : ℕ × ℕ ↦ x.2 * x.2 / (x.1 * (Nat.log 2 x.1 + 1)))
       (encPair encUnary encNat) encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_div' (binary_mul' (snd _ _) (snd _ _)).tidy hd.tidy)
+    (ComputableInPolyTime.binary_div' (binary_mul' (snd _ _) (snd _ _)) hd)
   exact binary_add.comp (g := fun x : ℕ × ℕ ↦ (x.2 * x.2 / (x.1 * (Nat.log 2 x.1 + 1)), 1))
     (hq.prod (const 1))
 
@@ -169,23 +169,23 @@ theorem exists_alg1_inO : ∃ d c : ℕ,
     ComputableInTimeAndSpace alg1 (encPair encInput encBits) encOutput
       (fun xr ↦ c * (((encInput xr.1).length + 2) ^ d + (encPair encInput encBits xr).length))
       (fun xr ↦ c * (((encInput xr.1).length + 2) ^ d + (encPair encInput encBits xr).length)) := by
-  obtain ⟨dP, eP, hP⟩ := problem_polytime.tidy.exists_degree
+  obtain ⟨dP, eP, hP⟩ := problem_polytime.exists_degree
   obtain ⟨cP, hcP⟩ := hP.2
   obtain ⟨K, D, hbud⟩ := exists_budget_inO
-  obtain ⟨dr, er, hr⟩ := run1_polytime.tidy.exists_degree
+  obtain ⟨dr, er, hr⟩ := run1_polytime.exists_degree
   set G := max dP (max D dr) with hG
   refine ⟨8 * (eP + 1) * G * (0 + 1), ?_⟩
   set encXR := encPair encInput encBits
   -- The pipeline: `(x, 0)`, the problem, the budget, and the algorithm.
-  have h1 : ComputableTidilyInO (fun xr : Input × List Bool ↦ (xr.1, 0)) encXR
+  have h1 : ComputableInO (fun xr : Input × List Bool ↦ (xr.1, 0)) encXR
       (encPair encInput encUnary) (fun xr ↦ (encXR xr).length + (encXR xr).length)
       (fun xr ↦ (encXR xr).length + (encXR xr).length) :=
-    (ComputableTidilyInO.fst encInput encBits).prod (ComputableTidilyInO.const 0)
+    (ComputableInO.fst encInput encBits).prod (ComputableInO.const 0)
   have h2 := hP.inO.comp h1
   have h3 := hbud.comp h2
   have h4 := h1.prod h3
   have h5 := hr.inO.comp h4
-  obtain ⟨c, hc, -⟩ := h5.computableInO
+  obtain ⟨c, hc, -⟩ := h5
   -- The algorithm is this pipeline.
   replace hc : ComputableInTimeAndSpace alg1 encXR encOutput _ _ := hc
   -- The bounds.

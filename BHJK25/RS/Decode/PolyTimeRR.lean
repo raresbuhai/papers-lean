@@ -111,7 +111,7 @@ theorem listTake' {β : Type} {encB : β ↪ List Bool} {l : α → List β} {n 
     (hl : ComputableInPolyTime l input (encList encB))
     (hn : ComputableInPolyTime n input encUnary) :
     ComputableInPolyTime (fun x ↦ (l x).take (n x)) input (encList encB) :=
-  .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hl.tidy hn.tidy)
+  (ComputableInPolyTime.listTakeWithInput hl hn)
 
 /-! ### Roth–Ruckenstein -/
 

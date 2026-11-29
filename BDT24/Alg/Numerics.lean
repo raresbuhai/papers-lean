@@ -392,7 +392,7 @@ theorem gaussianPDFReal_ge {R : ℕ} {c : ℝ} (hc : |c| ≤ R + 1) :
   have hexp : (1 / 2 : ℝ) ^ ((R + 1) ^ 2) ≤ rexp (-c ^ 2 / 2) := by
     have hl : (1 / 2 : ℝ) ^ ((R + 1) ^ 2) = rexp (-(((R + 1) ^ 2 : ℕ) : ℝ) * Real.log 2) := by
       rw [show (1 / 2 : ℝ) = rexp (-Real.log 2) by
-        rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num, ← Real.exp_nat_mul]
+        rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num, ← Real.exp_natCast_mul]
       ring_nf
     rw [hl, Real.exp_le_exp]
     have hlog : (1 / 2 : ℝ) ≤ Real.log 2 := by

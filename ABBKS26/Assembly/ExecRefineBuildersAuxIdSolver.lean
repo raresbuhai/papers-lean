@@ -24,7 +24,7 @@ def query (d K : ℕ) (A : List RawPoly) (ε Bd : ℚ) (fuel : ℕ) : NestedArgs
 private theorem add_polytime_of {α : Type} {enc : α ↪ List Bool} {m n : α → ℕ}
     (hm : ComputableInPolyTime m enc encNat) (hn : ComputableInPolyTime n enc encNat) :
     ComputableInPolyTime (fun a ↦ m a + n a) enc encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hm.tidy hn.tidy)
+  (ComputableInPolyTime.binary_add' hm hn)
 
 theorem layoutFuel_polytime_of {α : Type} {enc : α ↪ List Bool}
     {d K : α → ℕ} {A : α → List RawPoly}

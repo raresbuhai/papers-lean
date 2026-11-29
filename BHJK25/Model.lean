@@ -97,7 +97,7 @@ def entryBits (M : Tensor k n) : KSet k n → ℝ := fun S ↦ if M S then 1 els
 /-- The **relabelling** of a tensor by a permutation `σ` of `{0, …, n - 1}`: its entry at `σ(S)`
 is the entry of `M` at `S`. -/
 def relabel (σ : Equiv.Perm (Fin n)) (M : Tensor k n) : Tensor k n :=
-  fun S ↦ M ⟨S.1.map σ.symm.toEmbedding, by rw [Finset.card_map]; exact S.2⟩
+  fun S ↦ M ⟨S.val.map σ.symm.toEmbedding, by rw [Finset.card_map]; exact S.property⟩
 
 /-- A distribution on tensors is **`S_n`-invariant** [BHJK25, Conjecture 1.2] when relabelling
 does not change it: every tensor has the same probability as each of its relabellings. -/
@@ -147,19 +147,19 @@ theorem table_injective {M M' : Tensor k n} (h : table M = table M') : M = M' :=
   classical
   have h' := List.ofFn_injective h
   funext S
-  have hS := congrFun h' (finFunctionFinEquiv (S.1.orderEmbOfFin S.2))
+  have hS := congrFun h' (finFunctionFinEquiv (S.val.orderEmbOfFin S.property))
   have hinj : Function.Injective (finFunctionFinEquiv.symm
-      (finFunctionFinEquiv (S.1.orderEmbOfFin S.2))) := by
+      (finFunctionFinEquiv (S.val.orderEmbOfFin S.property))) := by
     rw [Equiv.symm_apply_apply]
-    exact (S.1.orderEmbOfFin S.2).injective
+    exact (S.val.orderEmbOfFin S.property).injective
   simp only [hinj, ↓reduceDIte] at hS
   have hset : (⟨Finset.univ.image (finFunctionFinEquiv.symm
-      (finFunctionFinEquiv (S.1.orderEmbOfFin S.2))), by
+      (finFunctionFinEquiv (S.val.orderEmbOfFin S.property))), by
         rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]⟩ :
       KSet k n) = S := by
     apply Subtype.ext
     simp only [Equiv.symm_apply_apply]
-    exact Finset.image_orderEmbOfFin_univ S.1 S.2
+    exact Finset.image_orderEmbOfFin_univ S.val S.property
   rwa [hset] at hS
 
 /-- A tensor input is encoded as `n` in binary followed by the table of the tensor. -/

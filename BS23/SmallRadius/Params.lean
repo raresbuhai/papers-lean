@@ -102,8 +102,8 @@ structure NumGuard (k : ℕ) (w R : ℚ) (n d : ℕ) : Prop where
 theorem numGuard_iff (k : ℕ) (w R : ℚ) (n d : ℕ) :
     NumGuard k w R n d ↔ 2 ≤ k ∧ 1 ≤ d ∧ 2 ^ 20 ≤ n ∧ (d + 1) ^ (4 * tDeg w R) ≤ n ∧
       2 ^ (4 * tDeg w R) ≤ n ∧ k ≤ n :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1,
-    h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.two_le_k, h.one_le_d, h.n_ge, h.dpow_le, h.tpow_le, h.k_le⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 instance (k : ℕ) (w R : ℚ) (n d : ℕ) : Decidable (NumGuard k w R n d) :=
   decidable_of_iff _ (numGuard_iff k w R n d).symm
@@ -135,7 +135,7 @@ theorem numGuardB_iff (k : ℕ) (w R : ℚ) (n d : ℕ) :
 theorem two_pow_clog_le {x : ℕ} (hx : 1 ≤ x) : 2 ^ Nat.clog 2 x ≤ 2 * x := by
   rcases hx.eq_or_lt with rfl | hx
   · simp
-  · have h := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) hx
+  · have h := Nat.pow_pred_clog_lt_self 2 hx
     have hpos := Nat.clog_pos (b := 2) (by norm_num) hx
     calc 2 ^ Nat.clog 2 x = 2 * 2 ^ (Nat.clog 2 x).pred := by
           rw [← pow_succ']

@@ -118,7 +118,7 @@ theorem ofFn_mem_ballTuples {L N T : ℕ} (h : BallBudget N T L) (f : Fin T → 
   rw [mem_ballTuples h, offSq_ofFn]
   refine ⟨⟨by simp, fun x hx ↦ ?_⟩, hf⟩
   obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
-  exact (f j).2
+  exact (f j).isLt
 
 theorem BallBudget.mono {N T L T' : ℕ} (h : BallBudget N T L) (hT : T' ≤ T) :
     BallBudget N T' L :=
@@ -332,10 +332,10 @@ theorem ballCount_le {N T i : ℕ} (hi : i ≤ T) :
             refine pow_le_pow_left₀ (by positivity) ?_ S
             linarith [Real.add_one_le_exp ((T : ℝ) / S)]
         _ = Real.exp T := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             congr 1
             field_simp
-        _ = Real.exp 1 ^ T := by rw [← Real.exp_nat_mul, mul_one]
+        _ = Real.exp 1 ^ T := by rw [← Real.exp_natCast_mul, mul_one]
         _ ≤ 3 ^ T := by
             refine pow_le_pow_left₀ (Real.exp_pos 1).le ?_ T
             exact Real.exp_one_lt_three.le

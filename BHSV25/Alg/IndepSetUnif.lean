@@ -173,7 +173,7 @@ theorem unif_pad_le {a K β r s t : ℕ} (x : ℕ × List Bool) (hK : 1 ≤ K)
     (2 ^ padU (a, K, β, r, s) x + 1) * (2 ^ 0 + 1) ≤ 4 * (30 * K) ^ t := by
   unfold padU
   have h1 : 2 ^ Nat.clog 2 (3 + 12 * K) ≤ 30 * K := by
-    have h := Nat.pow_pred_clog_lt_self one_lt_two (by omega : 1 < 3 + 12 * K)
+    have h := Nat.pow_pred_clog_lt_self 2 (by omega : 1 < 3 + 12 * K)
     have hpos : 0 < Nat.clog 2 (3 + 12 * K) := Nat.clog_pos one_lt_two (by omega)
     obtain ⟨k, hk⟩ : ∃ k, Nat.clog 2 (3 + 12 * K) = k + 1 :=
       ⟨_, (Nat.succ_pred_eq_of_pos hpos).symm⟩

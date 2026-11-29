@@ -90,7 +90,7 @@ theorem stabFL_getD (x : Raw) (f : ℚ) (j i : ℕ) :
 
 theorem stabFL_entry (f : ℚ) (j : Fin I.n) (i : Fin I.m) :
     ((stabFL (toRaw I) f).getD j []).getD i 0 = I.d (.inl j) (.inr i) / tFL (toRaw I) f + 1 := by
-  rw [stabFL_getD, ite_eq_left ⟨j.2, i.2⟩, ← Raw.fdist_toRaw (.inl j) i]
+  rw [stabFL_getD, ite_eq_left ⟨j.isLt, i.isLt⟩, ← Raw.fdist_toRaw (.inl j) i]
   rfl
 
 /-! ### The least positive distance -/

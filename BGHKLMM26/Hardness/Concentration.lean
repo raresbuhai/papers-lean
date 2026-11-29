@@ -209,7 +209,7 @@ theorem frac_sum_ge_hoeffding (Z : Ω → ℝ) {a : ℝ} (hZ : ∀ ω, a ≤ Z �
         · exact mean_nonneg fun _ ↦ (Real.exp_pos _).le
         · exact mean_exp_le_hoeffding Z hZ h0 _
     _ = Real.exp (-2 * S * t ^ 2) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1
         ring
 
@@ -305,7 +305,7 @@ theorem frac_sum_ge_bernstein (X : Ω → ℝ) {M σ2 : ℝ} (hM : ∀ ω, |X ω
         · exact mean_nonneg fun _ ↦ (Real.exp_pos _).le
         · exact mean_exp_le_bernstein X hM hσ hl0 hlM
     _ ≤ Real.exp (-(S * t ^ 2) / (4 * σ2 + 4 * M * t)) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add, ← hD]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add, ← hD]
         apply Real.exp_le_exp.2
         have e1 : -(l * (S * (mean X + t))) + S * (l * mean X + l ^ 2 * σ2) =
             S * (-(l * t) + l ^ 2 * σ2) := by ring
@@ -366,7 +366,7 @@ theorem card_hammingBall_le {n : ℕ} (f : Fin n → Bool) {δ : ℝ} (hδ0 : 0 
     rw [prod_ite, prod_const, prod_const_one, mul_one]
   have hpow : ∀ m : ℕ, δ ^ m = Real.exp (m * Real.log δ) := by
     intro m
-    rw [Real.exp_nat_mul, Real.exp_log hδ0]
+    rw [Real.exp_natCast_mul, Real.exp_log hδ0]
   refine (card_filter_le_sum _
     (fun g ↦ Real.exp (-Real.log δ * (δ * n)) * ∏ a, h a (g a)) ?_ ?_).trans ?_
   · intro g hg
@@ -387,7 +387,7 @@ theorem card_hammingBall_le {n : ℕ} (f : Fin n → Bool) {δ : ℝ} (hδ0 : 0 
           gcongr
           linarith [Real.add_one_le_exp δ]
       _ = Real.exp (δ * n * Real.log (Real.exp 1 / δ)) := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add, Real.log_div (Real.exp_ne_zero 1) hδ0.ne',
+          rw [← Real.exp_natCast_mul, ← Real.exp_add, Real.log_div (Real.exp_ne_zero 1) hδ0.ne',
             Real.log_exp]
           congr 1
           ring

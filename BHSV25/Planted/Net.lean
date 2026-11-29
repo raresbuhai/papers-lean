@@ -188,7 +188,7 @@ theorem expNet_cover_adjDiv (G : Graph) {d : ℝ} (hd : 0 < d) {θ : ℝ} (hθ0 
     refine ⟨c, hc, ?_⟩
     have : (Net.ratVec G.1 c - w) ⬝ᵥ (Net.ratVec G.1 c - w) = 0 := by
       simp only [dotProduct]
-      exact Finset.sum_eq_zero fun i _ ↦ absurd i.2 (by omega)
+      exact Finset.sum_eq_zero fun i _ ↦ absurd i.isLt (by omega)
     rw [this]
     positivity
   obtain ⟨c, hc, hcw⟩ := netGS_adjDiv_correct G hd (by positivity : 0 < θ / 2)
@@ -240,7 +240,7 @@ theorem numColored_gridAlg_ge (G : Graph) {k : ℕ} (hk : 0 < k) (χ : Fin G.1 �
       univ.filter fun y ↦ q y = j := by
     intro j
     ext y
-    rw [Alg.classSet, mem_filter, mem_filter, Alg.getD_clustersC _ _ y.2]
+    rw [Alg.classSet, mem_filter, mem_filter, Alg.getD_clustersC _ _ y.isLt]
   -- each term as a sum over the vertices
   have hterm : ∀ j, ((univ.filter fun y ↦ q y = j) ∩ I j).card -
       (((univ.filter fun y ↦ q y = j) \ I j).card : ℝ) =
@@ -277,7 +277,7 @@ theorem numColored_gridAlg_ge (G : Graph) {k : ℕ} (hk : 0 < k) (χ : Fin G.1 �
       by_cases h : q y = χ y
       · simp [h]
       · simp [h, Ne.symm h]
-    · have hne : q y ≠ χ y := fun h ↦ hyk (h ▸ (χ y).2)
+    · have hne : q y ≠ χ y := fun h ↦ hyk (h ▸ (χ y).isLt)
       rw [sum_eq_zero fun j hj ↦ by
         rw [mem_range] at hj
         simp [show q y ≠ j by omega]]

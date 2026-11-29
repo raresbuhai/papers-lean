@@ -924,7 +924,8 @@ theorem problem_valid (ht : 1 ≤ t) (hBd : 0 ≤ Bd) : (problem z b s t m K Bd 
       simp [coeff_X_pow]
     change 0 ≤ (C (Bd : ℝ) - ∑ k : Fin (lay n d s t Lb).N, X k ^ 2 :
       MvPolynomial (Fin (lay n d s t Lb).N) ℝ).coeff 0
-    simp only [coeff_sub, coeff_sum, h0, Finset.sum_const_zero, sub_zero, coeff_zero_C]
+    simp only [AddMonoidAlgebra.coeff_sub_apply, coeff_sum, h0, Finset.sum_const_zero, sub_zero,
+      coeff_zero_C]
     exact_mod_cast hBd
   · change 0 < (lay n d s t Lb).n + (lay n d s t Lb).d + 1 + (lay n d s t Lb).A +
       (lay n d s t Lb).B * (lay n d s t Lb).B

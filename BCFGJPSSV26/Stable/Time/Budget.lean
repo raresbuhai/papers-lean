@@ -172,7 +172,7 @@ theorem one_sub_q_pow_le (L : ℕ) : (1 - P.q L) ^ Par.R P.N L ≤ 1 / P.N := by
   calc (1 - P.q L) ^ Par.R P.N L ≤ Real.exp (-P.q L) ^ Par.R P.N L :=
         pow_le_pow_left₀ (by linarith [P.q_le_one L]) (Real.one_sub_le_exp_neg _) _
     _ = Real.exp (-P.N) := by
-        rw [← Real.exp_nat_mul, mul_neg, mul_comm, hqR]
+        rw [← Real.exp_natCast_mul, mul_neg, mul_comm, hqR]
     _ ≤ 1 / P.N := by
         rw [Real.exp_neg, ← one_div]
         exact one_div_le_one_div_of_le hN (by linarith [Real.add_one_le_exp (P.N : ℝ)])

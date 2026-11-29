@@ -24,12 +24,12 @@ private theorem binary_of_unary {n : α → ℕ}
 private theorem binary_add' {m n : α → ℕ}
     (hm : ComputableInPolyTime m enc encNat) (hn : ComputableInPolyTime n enc encNat) :
     ComputableInPolyTime (fun x ↦ m x + n x) enc encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hm.tidy hn.tidy)
+  (ComputableInPolyTime.binary_add' hm hn)
 
 private theorem problem_bits {P : α → SoS.Solver.Problem}
     (hP : ComputableInPolyTime P enc SoS.Solver.encProblem) :
     ComputableInPolyTime (fun x ↦ (SoS.Solver.encProblem (P x)).length) enc encUnary :=
-  length_bits.comp ((of_eq fun _ ↦ rfl).comp hP)
+  (encoding_length SoS.Solver.encProblem).comp hP
 
 private theorem pairExponent_time {n i j : α → ℕ}
     (hn : ComputableInPolyTime n enc encUnary)
@@ -109,7 +109,7 @@ private theorem moments_time {a : α → RoundArgs} {out : α → SoS.Solver.Out
     (ho : ComputableInPolyTime out enc SoS.Solver.encOutput) :
     ComputableInPolyTime (fun x ↦ moments (a x) (out x)) enc encMatrix := by
   have hget : ComputableInPolyTime (fun x ↦ (out x).getD []) enc SoS.Solver.encRawPoly :=
-    .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput ho.tidy (const []).tidy)
+    (ComputableInPolyTime.optionGetDWithInput ho (const []))
   unfold moments
   apply table_polytime (by fun_prop)
   exact SoS.Solver.Poly.coeff' (hn.comp (fst _ _)) (hget.comp (fst _ _))
@@ -119,7 +119,7 @@ private theorem moments_time {a : α → RoundArgs} {out : α → SoS.Solver.Out
 private theorem points_bits {B : α → Points}
     (hB : ComputableInPolyTime B enc encPoints) :
     ComputableInPolyTime (fun x ↦ (encPoints (B x)).length) enc encUnary :=
-  length_bits.comp ((of_eq fun _ ↦ rfl).comp hB)
+  (encoding_length encPoints).comp hB
 
 private theorem radiusRank_time : ComputableInPolyTime
     (fun a : RoundArgs ↦ (a.2.2.1, a.2.2.2.1)) encRoundArgs
@@ -258,8 +258,8 @@ private theorem greedy_bound_poly : PolyBounded
     (fun p ↦ (encPoints p.2).length + p.1.2.1 + 3) := by
   have hf := ((fst encUnary encMatrix).comp (snd encRoundArgs _)).comp
     (fst encGreedyPar encPoints)
-  exact ((points_bits (snd encGreedyPar encPoints)).tidy.polyBounded.add
-    hf.tidy.polyBounded).add (.const 3)
+  exact ((points_bits (snd encGreedyPar encPoints)).polyBounded.add
+    hf.polyBounded).add (.const 3)
 
 private theorem greedy_states (p : GreedyPar × Points) (i : ℕ) :
     (RoundAux.encState (((greedyStep p.1.1 p.1.2.1 p.1.2.2)^[i]) (false, p.2))).length ≤
@@ -276,30 +276,30 @@ private def greedyParStep (p : GreedyPar) (s : Bool × Points) : Bool × Points 
 private def greedyParCount (p : GreedyPar × Points) : ℕ :=
   min p.1.2.1 (greedyCap p.1.1.2.2.1 p.1.1.2.2.2.1)
 
-private theorem greedyParStep_time : ComputableTidilyInPolyTime
+private theorem greedyParStep_time : ComputableInPolyTime
     (fun p : GreedyPar × (Bool × Points) ↦ greedyParStep p.1 p.2)
     (encPair encGreedyPar RoundAux.encState) RoundAux.encState := by
-  exact greedyStep_time.tidy.of_enc_eq fun _ ↦ rfl
+  exact greedyStep_time.of_enc_eq fun _ ↦ rfl
 
-private theorem greedyParCount_time : ComputableTidilyInPolyTime greedyParCount
+private theorem greedyParCount_time : ComputableInPolyTime greedyParCount
     encGreedyInput encUnary := by
-  exact greedy_count_time.tidy.of_enc_eq fun _ ↦ rfl
+  exact greedy_count_time.of_enc_eq fun _ ↦ rfl
 
-private theorem greedy_iter_time : ComputableTidilyInPolyTime
+private theorem greedy_iter_time : ComputableInPolyTime
     (fun p : GreedyPar × Points ↦
       (greedyParStep p.1)^[greedyParCount p] (false, p.2))
     encGreedyInput RoundAux.encState := by
-  have hi : ComputableTidilyInPolyTime (fun p : GreedyPar × Points ↦ (false, p.2))
-      encGreedyInput RoundAux.encState := (const false).tidy.prod (snd _ _).tidy
-  exact ComputableTidilyInPolyTime.iterateWith (par := Prod.fst)
-    (step := greedyParStep) (fst encGreedyPar encPoints).tidy
+  have hi : ComputableInPolyTime (fun p : GreedyPar × Points ↦ (false, p.2))
+      encGreedyInput RoundAux.encState := (const false).prod (snd _ _)
+  exact ComputableInPolyTime.iterateWith (par := Prod.fst)
+    (step := greedyParStep) (fst encGreedyPar encPoints)
     greedyParCount_time hi greedyParStep_time greedy_bound_poly
     (fun p i _ ↦ greedy_states p i)
 
 private theorem greedy_time : ComputableInPolyTime
     (fun p : GreedyPar × Points ↦ greedy p.1.1 p.1.2.1 p.1.2.2 p.2)
     encGreedyInput encPoints := by
-  have h := (snd encBool encPoints).comp (.of_tidy greedy_iter_time)
+  have h := (snd encBool encPoints).comp (greedy_iter_time)
   exact h.of_enc_eq fun _ ↦ rfl
 
 private theorem outerStep_time {a : α → RoundArgs} {fuel : α → ℕ}
@@ -368,10 +368,10 @@ theorem plan_time : ComputableInPolyTime plan RoundAux.encArgsFuel encPoints := 
     (boundedArgs_count.comp ((fst _ _).comp (fst _ _)))
     (hf.comp (fst _ _)) (snd _ _)
   have hbound : PolyBounded (fun q : RoundArgs × ℕ ↦ (RoundAux.encArgsFuel q).length)
-      (fun q ↦ q.2 + 3) := hf.tidy.polyBounded.add (.const 3)
-  have hit := ComputableTidilyInPolyTime.iterateWith
-    (step := fun q s ↦ outerStep (a q) q.2 s) ComputableTidilyInPolyTime.id'
-    hcount.tidy ((const (encOut := encBool) false).prod (const [])).tidy hstep.tidy hbound
+      (fun q ↦ q.2 + 3) := hf.polyBounded.add (.const 3)
+  have hit := ComputableInPolyTime.iterateWith
+    (step := fun q s ↦ outerStep (a q) q.2 s) ComputableInPolyTime.id'
+    hcount ((const (encOut := encBool) false).prod (const [])) hstep hbound
     (fun q i _ ↦ by
       have hb := iterate_preserves (outerStep (a q) q.2)
         (fun s : Bool × Points ↦ (encPoints s.2).length ≤ q.2)
@@ -381,7 +381,7 @@ theorem plan_time : ComputableInPolyTime plan RoundAux.encArgsFuel encPoints := 
       rw [he]
       simpa only [Nat.mul_one, Nat.reduceAdd, Nat.add_comm] using
         Nat.add_le_add_right hb 3)
-  have hloop := (snd encBool encPoints).comp (.of_tidy hit)
+  have hloop := (snd encBool encPoints).comp (hit)
   have hP := (fst SoS.Solver.encProblem _).comp (fst encRoundArgs encUnary)
   have hn : ComputableInPolyTime (fun q : RoundArgs × ℕ ↦ q.1.1.numVars)
       RoundAux.encArgsFuel encNat := by fun_prop

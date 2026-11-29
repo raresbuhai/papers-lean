@@ -230,12 +230,12 @@ variable {Ω : Type} [Fintype Ω] [Nonempty Ω] {n : ℕ}
 omit [Fintype Ω] [Nonempty Ω] in
 theorem drops_le_sum (Δ : ℕ) (dec : Ω → Fin n × Fin n) {S : ℕ} (ω : Fin S → Ω) :
     (drops Δ dec ω : ℝ) ≤ nLoops (sampleEdge dec ω) + nReps (sampleEdge dec ω) +
-      ∑ a : Fin n, ((nTouch (sampleEdge dec ω) a.1 - Δ : ℕ) : ℝ) := by
+      ∑ a : Fin n, ((nTouch (sampleEdge dec ω) a.val - Δ : ℕ) : ℝ) := by
   have h := le_length_keptEdges_add Δ (range n) (sampleEdge dec ω)
-    (fun i ↦ ⟨mem_range.2 (dec (ω i)).1.2, mem_range.2 (dec (ω i)).2.2⟩)
+    (fun i ↦ ⟨mem_range.2 (dec (ω i)).1.isLt, mem_range.2 (dec (ω i)).2.isLt⟩)
   rw [← Fin.sum_univ_eq_sum_range (fun a ↦ nTouch (sampleEdge dec ω) a - Δ) n] at h
   have h' : drops Δ dec ω ≤ nLoops (sampleEdge dec ω) + nReps (sampleEdge dec ω) +
-      ∑ a : Fin n, (nTouch (sampleEdge dec ω) a.1 - Δ) := by
+      ∑ a : Fin n, (nTouch (sampleEdge dec ω) a.val - Δ) := by
     unfold drops keptS
     omega
   exact_mod_cast h'
@@ -348,7 +348,7 @@ theorem pow_div_factorial_le_of_le {y : ℝ} (hy : 0 ≤ y) {m : ℕ} (hm : 10 *
   · simp
   have hmr : (0 : ℝ) < m := by exact_mod_cast hm0
   have h1 : (m : ℝ) ^ m / m.factorial ≤ Real.exp 1 ^ m := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
     exact Real.pow_div_factorial_le_exp _ hmr.le m
   have h2 : y ^ m / m.factorial = (y / m) ^ m * ((m : ℝ) ^ m / m.factorial) := by
     rw [div_pow]
@@ -385,9 +385,9 @@ theorem geom_five_sixths_le (S : ℕ) : ∑ k ∈ range S, (5 / 6 : ℝ) ^ k ≤
 /-- **Expected overflow at a vertex**: the samples at `a` beyond the first `Δ`. -/
 theorem mean_overflow_le (dec : Ω → Fin n × Fin n) (a : Fin n) {D Δ S : ℕ} (hΔ : 10 * D ≤ Δ)
     (hS : (S : ℝ) * frac (fun x ↦ (dec x).1 = a ∨ (dec x).2 = a) ≤ 3 * D) :
-    mean (fun ω : Fin S → Ω ↦ ((nTouch (sampleEdge dec ω) a.1 - Δ : ℕ) : ℝ)) ≤ 6 := by
+    mean (fun ω : Fin S → Ω ↦ ((nTouch (sampleEdge dec ω) a.val - Δ : ℕ) : ℝ)) ≤ 6 := by
   classical
-  have hT : ∀ ω : Fin S → Ω, nTouch (sampleEdge dec ω) a.1 =
+  have hT : ∀ ω : Fin S → Ω, nTouch (sampleEdge dec ω) a.val =
       (univ.filter fun i ↦ (dec (ω i)).1 = a ∨ (dec (ω i)).2 = a).card := by
     intro ω
     unfold nTouch
@@ -396,7 +396,7 @@ theorem mean_overflow_le (dec : Ω → Fin n × Fin n) (a : Fin n) {D Δ S : ℕ
       (univ.filter fun i ↦ (dec (ω i)).1 = a ∨ (dec (ω i)).2 = a).card ≤ S := by
     intro ω
     exact (card_le_univ _).trans (by simp)
-  have h1 : (fun ω : Fin S → Ω ↦ ((nTouch (sampleEdge dec ω) a.1 - Δ : ℕ) : ℝ)) =
+  have h1 : (fun ω : Fin S → Ω ↦ ((nTouch (sampleEdge dec ω) a.val - Δ : ℕ) : ℝ)) =
       fun ω ↦ ∑ k ∈ range S, if Δ + 1 + k ≤
         (univ.filter fun i ↦ (dec (ω i)).1 = a ∨ (dec (ω i)).2 = a).card then (1 : ℝ) else 0 := by
     funext ω
@@ -434,7 +434,7 @@ theorem mean_drops_le {D Δ : ℕ} (hD : 1 ≤ D) (hΔ : 10 * D ≤ Δ) (dec : �
   have hL := mean_nLoops_le dec hmax (n * D)
   have hR := mean_nReps_le dec hmax (n * D)
   have hT : ∀ a : Fin n, mean (fun ω : Fin (n * D) → Ω ↦
-      ((nTouch (sampleEdge dec ω) a.1 - Δ : ℕ) : ℝ)) ≤ 6 := by
+      ((nTouch (sampleEdge dec ω) a.val - Δ : ℕ) : ℝ)) ≤ 6 := by
     intro a
     refine mean_overflow_le dec a hΔ ?_
     calc ((n * D : ℕ) : ℝ) * frac (fun x ↦ (dec x).1 = a ∨ (dec x).2 = a) ≤

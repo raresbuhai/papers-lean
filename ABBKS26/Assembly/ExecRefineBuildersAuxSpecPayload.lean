@@ -23,8 +23,8 @@ theorem magnitude_polytime : ComputableInPolyTime magnitude encRat encRat := by
     (FrameAux.Linear.rat_pow' (rat_div' id' (const 2)) (const 2))
 
 theorem exponent_polytime : ComputableInPolyTime exponent encRat encUnary :=
-  .of_tidy ((ComputableTidilyInPolyTime.encoding_length encRat).comp
-    magnitude_polytime.tidy)
+  ((ComputableInPolyTime.encoding_length encRat).comp
+    magnitude_polytime)
 
 theorem magnitude_le (w : ℚ) : magnitude w ≤ (2 : ℚ) ^ exponent w :=
   (le_abs_self _).trans (FrobSize.of_encoding (le_refl _)).magnitude

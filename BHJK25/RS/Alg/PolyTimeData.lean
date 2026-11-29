@@ -29,7 +29,7 @@ open Turing.MultiTapeTM ComputableInPolyTime
 
 theorem two_pow_clog_le (n : ℕ) : 2 ^ Nat.clog 2 n ≤ 2 * n + 1 := by
   rcases Nat.lt_or_ge 1 n with hn | hn
-  · have h := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) hn
+  · have h := Nat.pow_pred_clog_lt_self 2 hn
     obtain ⟨c, hc⟩ : ∃ c, Nat.clog 2 n = c + 1 :=
       ⟨_, (Nat.succ_pred_eq_of_pos (Nat.clog_pos (by norm_num) hn)).symm⟩
     rw [hc, Nat.pred_succ] at h
@@ -141,7 +141,7 @@ theorem irrPoly_eq (r : ℕ) : irrPoly r =
       (List.replicate r 0) := by
   unfold irrPoly
   congr 1
-  refine List.find?_congr fun fl hfl ↦ ?_
+  refine List.find?_congr rfl fun fl hfl ↦ ?_
   obtain ⟨a, -, rfl⟩ := List.mem_map.1 hfl
   change noZeroDivQ (2 ^ (bitsOf r a).length) (bitsOf r a) = _
   rw [FieldAux.length_bitsOf]

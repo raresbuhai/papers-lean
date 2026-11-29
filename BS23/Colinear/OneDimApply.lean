@@ -267,7 +267,7 @@ theorem two_pow_logInv_add_four_le {wmin : ℚ} (hw : 0 < wmin) (hw2 : wmin ≤ 
     exact_mod_cast (by linarith : (1 : ℚ) < ⌈wmin⁻¹⌉₊)
   have hpos : 0 < logInv wmin := Nat.clog_pos (by norm_num) hN1
   have hlt : 2 ^ (logInv wmin - 1) < ⌈wmin⁻¹⌉₊ := by
-    have := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) hN1
+    have := Nat.pow_pred_clog_lt_self 2 hN1
     rwa [Nat.pred_eq_sub_one] at this
   have hceil : (⌈wmin⁻¹⌉₊ : ℚ) < wmin⁻¹ + 1 := Nat.ceil_lt_add_one (by linarith)
   have h1 : 2 ^ (logInv wmin + 4) < 32 * ⌈wmin⁻¹⌉₊ := by

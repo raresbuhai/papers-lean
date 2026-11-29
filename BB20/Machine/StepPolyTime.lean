@@ -97,7 +97,7 @@ theorem okCand' {u : α → ℕ} {S I : α → List ℕ} (hu : ComputableInPolyT
     ComputableInPolyTime (fun a => okCand (u a) (S a) (I a)) input encBool := by
   unfold okCand
   have he := bool_not.comp'
-    ((ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.listIsEmpty' encUnary)).comp' hI)
+    ((ComputableInPolyTime.listIsEmpty' encUnary).comp' hI)
   have hm := bool_not.comp' (decide_mem hI hu)
   have ha := allWithInput (test := fun a i => !decide (i ∈ S a)) hI
     (bool_not.comp' (decide_mem (hS.comp' (fst _ _)) (snd _ _)))

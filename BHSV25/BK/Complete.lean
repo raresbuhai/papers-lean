@@ -46,7 +46,7 @@ theorem list_sum_eq_fin {l : List UGConstraint} {L : ℕ} (hl : l.length = L)
   subst hl
   rw [← Fin.sum_univ_fun_getElem l φ]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [List.getD_eq_getElem _ _ k.2]
+  rw [List.getD_eq_getElem _ _ k.isLt]
 
 theorem list_sum_one_sub {α : Type*} (l : List α) (φ : α → ℝ) :
     (l.map fun a ↦ 1 - φ a).sum = l.length - (l.map φ).sum := by
@@ -84,7 +84,7 @@ theorem conflict_iff (cs : List UGConstraint) (r r' : RV) :
   · rintro ⟨p, hp, q, hq, h⟩
     exact ⟨⟨p, hp⟩, ⟨q, hq⟩, h⟩
   · rintro ⟨p, q, h⟩
-    exact ⟨p, p.2, q, q.2, h⟩
+    exact ⟨p, p.isLt, q, q.isLt, h⟩
 
 /-- Adjacency in one copy, through the tuples. -/
 theorem adj_iff (cs : List UGConstraint) {m L : ℕ} (x y : Fin (P.nV m L)) :
@@ -112,7 +112,7 @@ theorem zAt_rvS (cs : List UGConstraint) {m L : ℕ} (v : P.Vtx m L) (p : Fin P.
 theorem conV_mem {cs : List UGConstraint} {m L : ℕ} (hlen : ∀ u < m, (nbrs cs u).length = L)
     (v : P.Vtx m L) (p : Fin P.t) : P.conV cs v p ∈ nbrs cs v.2 := by
   unfold conV
-  have h : (v.1.2 p : ℕ) < (nbrs cs v.2).length := by rw [hlen _ v.2.2]; exact (v.1.2 p).2
+  have h : (v.1.2 p : ℕ) < (nbrs cs v.2).length := by rw [hlen _ v.2.isLt]; exact (v.1.2 p).isLt
   rw [List.getD_eq_getElem _ _ h]
   exact List.getElem_mem h
 
@@ -148,11 +148,11 @@ theorem no_clash (hv : UGValid (m, n, P.R, cs)) {L : ℕ}
   obtain ⟨hc', hcu'⟩ := mem_nbrs (P.conV_mem hlen v' q)
   have hn : (P.conV cs v p).1.2 < n := (hv _ hc).2.1
   set i : ℕ := lab τ (P.conV cs v p).1.2 with hi
-  have hiR : i < P.R := by rw [hi, lab_of_lt τ hn]; exact (τ _).2
+  have hiR : i < P.R := by rw [hi, lab_of_lt τ hn]; exact (τ _).isLt
   have hj : (P.conV cs v p).2.getD i 0 = σ v.2 := by
-    rw [← hacc.1 p, hcu, lab_of_lt σ v.2.2]
+    rw [← hacc.1 p, hcu, lab_of_lt σ v.2.isLt]
   have hj' : (P.conV cs v' q).2.getD i 0 = σ v'.2 := by
-    rw [hi, hw, ← hacc'.1 q, hcu', lab_of_lt σ v'.2.2]
+    rw [hi, hw, ← hacc'.1 q, hcu', lab_of_lt σ v'.2.isLt]
   have h1 := hall i (List.mem_range.mpr hiR)
   rw [P.fixedAt_rvS cs v p i _ hj, P.fixedAt_rvS cs v' q i _ hj', P.zAt_rvS cs v p i _ hj,
     P.zAt_rvS cs v' q i _ hj', hz] at h1
@@ -193,7 +193,7 @@ theorem acc_count (hv : UGValid (m, n, P.R, cs)) {L : ℕ}
         (cs.map fun c ↦ ind (¬P.SatC σ τ c)).sum := by
       rw [sum_nbrs (G := (m, n, P.R, cs)) hv, ← Fin.sum_univ_eq_sum_range]
       exact sum_congr rfl fun u _ ↦
-        (list_sum_eq_fin (hlen u u.2) (fun c ↦ ind (¬P.SatC σ τ c))).symm
+        (list_sum_eq_fin (hlen u u.isLt) (fun c ↦ ind (¬P.SatC σ τ c))).symm
     have e2 : (cs.map fun c ↦ ind (¬P.SatC σ τ c)).sum =
         cs.length - (ugSatisfied (m, n, P.R, cs) (lab σ) (lab τ) : ℝ) := by
       unfold ugSatisfied

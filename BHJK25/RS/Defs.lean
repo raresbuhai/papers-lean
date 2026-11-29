@@ -173,7 +173,7 @@ theorem bijective_testBit (r : ℕ) :
   by_cases hi : i < r
   · exact congrFun h ⟨i, hi⟩
   · have hle : 2 ^ r ≤ 2 ^ i := Nat.pow_le_pow_right two_pos (not_lt.1 hi)
-    rw [Nat.testBit_lt_two_pow (a.2.trans_le hle), Nat.testBit_lt_two_pow (b.2.trans_le hle)]
+    rw [Nat.testBit_lt_two_pow (a.isLt.trans_le hle), Nat.testBit_lt_two_pow (b.isLt.trans_le hle)]
 
 theorem val_bitsOf_eq_zero {fl : List ℕ} {r a : ℕ} (hlen : fl.length = r) (ha : a < 2 ^ r) :
     GaloisRingArith.val 1 fl (bitsOf r a) = 0 ↔ a = 0 := by
@@ -190,7 +190,7 @@ theorem exists_val_bitsOf {fl : List ℕ} {r : ℕ} (hlen : fl.length = r)
     (x : GaloisRingArith.Ring 1 fl) : ∃ a < 2 ^ r, GaloisRingArith.val 1 fl (bitsOf r a) = x := by
   obtain ⟨c, rfl⟩ := (bijective_val_ofFn hlen).2 x
   obtain ⟨a, ha⟩ := (bijective_testBit r).2 c
-  refine ⟨a, a.2, ?_⟩
+  refine ⟨a, a.isLt, ?_⟩
   rw [bitsOf_eq_ofFn, ← ha]
 
 theorem val_eq_zero_of_forall {fl L : List ℕ} (h : ∀ y ∈ L, y = 0) :
@@ -286,7 +286,7 @@ theorem exists_bitsOf_irreducible (r : ℕ) (hr : 0 < r) : ∃ a < 2 ^ r,
     Irreducible ((GaloisRingArith.monicOf (bitsOf r a)).map (Int.castRingHom (ZMod (2 ^ 1)))) := by
   obtain ⟨g, hm, hirr, hdeg⟩ := exists_monic_irreducible r hr
   obtain ⟨a, ha⟩ := (bijective_testBit r).2 fun i ↦ decide (g.coeff i = 1)
-  refine ⟨a, a.2, ?_⟩
+  refine ⟨a, a.isLt, ?_⟩
   convert hirr using 1
   rw [hm.as_sum, hdeg]
   simp only [GaloisRingArith.monicOf, Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X,
@@ -416,9 +416,9 @@ def Accept (k T n : ℕ) (M : Tensor k n) : Prop := ∃ g : Guess k T n, AcceptG
 
 theorem layout_lt {k T n : ℕ} (h : 2 * (k - 1) * ell k T n < n) (s : Fin 2) (b : Fin (k - 1))
     (t : Fin (ell k T n)) : ((s : ℕ) * (k - 1) + b) * ell k T n + t < n := by
-  have hs : (s : ℕ) ≤ 1 := Nat.lt_succ_iff.1 s.2
-  have hb := b.2
-  have ht := t.2
+  have hs : (s : ℕ) ≤ 1 := Nat.lt_succ_iff.1 s.isLt
+  have hb := b.isLt
+  have ht := t.isLt
   have h1 : (s : ℕ) * (k - 1) + b + 1 ≤ 2 * (k - 1) := by nlinarith
   have h2 : ((s : ℕ) * (k - 1) + b) * ell k T n + t < ((s : ℕ) * (k - 1) + b + 1) * ell k T n := by
     nlinarith
@@ -451,9 +451,9 @@ open Classical in
 bits of `α_v` (side `0`) and of `β_v` (side `1`); padding bits elsewhere. -/
 noncomputable def encode {k T n : ℕ} (h : 2 * (k - 1) * ell k T n < n) (ω : Sample k T n) :
     Tensor k n := fun S ↦
-  if hα : ∃ v, ∃ i : Fin (rbits T n), IsCol (layout h) v ∧ S.1 = cell (layout h) 0 v i then
+  if hα : ∃ v, ∃ i : Fin (rbits T n), IsCol (layout h) v ∧ S.val = cell (layout h) 0 v i then
     (bitEquiv T n).symm (ω.2.1 hα.choose) hα.choose_spec.choose
-  else if hβ : ∃ v, ∃ i : Fin (rbits T n), IsCol (layout h) v ∧ S.1 = cell (layout h) 1 v i then
+  else if hβ : ∃ v, ∃ i : Fin (rbits T n), IsCol (layout h) v ∧ S.val = cell (layout h) 1 v i then
     (bitEquiv T n).symm (betaVal (layout h) ω hβ.choose) hβ.choose_spec.choose
   else ω.2.2.2 S
 

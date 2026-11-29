@@ -171,10 +171,10 @@ theorem cutoffInfluence_listAvg_le {α : Type*} (K : ℕ) (i : I) {l : List α} 
     cutoffInfluence K i (fun x ↦ (l.map fun a ↦ h a x).sum / l.length) ≤
       (l.map fun a ↦ cutoffInfluence K i (h a)).sum / l.length := by
   have e1 : (fun x ↦ (l.map fun a ↦ h a x).sum / l.length) =
-      fun x ↦ (∑ k : Fin l.length, h l[k.1] x) / l.length := by
+      fun x ↦ (∑ k : Fin l.length, h l[k.val] x) / l.length := by
     funext x; rw [Fin.sum_univ_fun_getElem l (fun a ↦ h a x)]
   rw [e1, ← Fin.sum_univ_fun_getElem l (fun a ↦ cutoffInfluence K i (h a))]
-  exact cutoffInfluence_avg_le (List.length_pos_iff.mpr hl) K i (fun k ↦ h l[k.1])
+  exact cutoffInfluence_avg_le (List.length_pos_iff.mpr hl) K i (fun k ↦ h l[k.val])
 
 /-! ### Permutations of the coordinates -/
 
@@ -375,32 +375,32 @@ theorem inflAt_le_one {R : ℕ} (K j : ℕ) (f : ℕ → Cube (Fin R) → Bool) 
 moves the influence of `i` to the position of `i` in `π`. -/
 theorem perm_table {R : ℕ} {π : List ℕ} (hlen : π.length = R) (hnd : π.Nodup)
     (hlt : ∀ a ∈ π, a < R) (i : Fin R) :
-    π.idxOf i.1 < R ∧ π.getD (π.idxOf i.1) 0 = i.1 ∧
+    π.idxOf i.val < R ∧ π.getD (π.idxOf i.val) 0 = i.val ∧
       ∀ (K : ℕ) (h : Cube (Fin R) → ℝ),
-        cutoffInfluence K i (fun x ↦ h (permCube π x)) = inflAt K (π.idxOf i.1) h := by
-  have hmem : i.1 ∈ π := by
+        cutoffInfluence K i (fun x ↦ h (permCube π x)) = inflAt K (π.idxOf i.val) h := by
+  have hmem : i.val ∈ π := by
     have hsub : π.toFinset ⊆ range R := fun a ha ↦
       Finset.mem_range.mpr (hlt a (List.mem_toFinset.mp ha))
     have heq := Finset.eq_of_subset_of_card_le hsub (by
       rw [List.toFinset_card_of_nodup hnd, hlen, Finset.card_range])
-    have : i.1 ∈ range R := Finset.mem_range.mpr i.2
+    have : i.val ∈ range R := Finset.mem_range.mpr i.isLt
     rw [← heq] at this
     exact List.mem_toFinset.mp this
-  have hidx : π.idxOf i.1 < π.length := List.idxOf_lt_length_iff.mpr hmem
-  have hget : π[π.idxOf i.1] = i.1 := List.getElem_idxOf hidx
+  have hidx : π.idxOf i.val < π.length := List.idxOf_lt_length_iff.mpr hmem
+  have hget : π[π.idxOf i.val] = i.val := List.getElem_idxOf hidx
   refine ⟨hlen ▸ hidx, by rw [List.getD_eq_getElem _ _ hidx, hget], fun K h ↦ ?_⟩
-  let e₀ : Fin R → Fin R := fun j ↦ ⟨π[j.1]'(hlen ▸ j.2), hlt _ (List.getElem_mem _)⟩
+  let e₀ : Fin R → Fin R := fun j ↦ ⟨π[j.val]'(hlen ▸ j.isLt), hlt _ (List.getElem_mem _)⟩
   have hinj : Function.Injective e₀ := fun j k hjk ↦ by
-    have : π[j.1]'(hlen ▸ j.2) = π[k.1]'(hlen ▸ k.2) := congrArg Fin.val hjk
+    have : π[j.val]'(hlen ▸ j.isLt) = π[k.val]'(hlen ▸ k.isLt) := congrArg Fin.val hjk
     exact Fin.ext ((hnd.getElem_inj_iff).mp this)
   let e : Fin R ≃ Fin R := Equiv.ofBijective e₀ (Finite.injective_iff_bijective.mp hinj)
   have hperm : ∀ x : Cube (Fin R), permCube π x = fun j ↦ x (e j) := by
     intro x
     funext j
-    have hj : j.1 < π.length := hlen ▸ j.2
+    have hj : j.val < π.length := hlen ▸ j.isLt
     simp only [permCube, List.getD_eq_getElem _ _ hj, e, Equiv.ofBijective_apply, e₀,
       hlt _ (List.getElem_mem hj), ↓reduceDIte]
-  have hsymm : e.symm i = ⟨π.idxOf i.1, hlen ▸ hidx⟩ := by
+  have hsymm : e.symm i = ⟨π.idxOf i.val, hlen ▸ hidx⟩ := by
     rw [Equiv.symm_apply_eq]
     exact Fin.ext (by simp [e, e₀, hget])
   simp only [hperm]
@@ -455,7 +455,7 @@ def Decodes {R : ℕ} (K : ℕ) (τ : ℝ) (f : ℕ → Cube (Fin R) → Bool) (
 at least a `τ/2` fraction of the constraints at `u` decode. -/
 theorem many_decode {R K : ℕ} {τ : ℝ} (hτ : 0 ≤ τ) {G : UGInstance} (hv : UGValid G)
     (hR : G.2.2.1 = R) (f : ℕ → Cube (Fin R) → Bool) (σ' : ℕ → ℕ) (u : ℕ) (i : Fin R)
-    (hσ : σ' u = i.1)
+    (hσ : σ' u = i.val)
     (hi : τ ≤ cutoffInfluence K i (fun x ↦ 2 * avgTable G.2.2.2 f u x - 1)) :
     τ / 2 * (nbrs G.2.2.2 u).length ≤
       ((nbrs G.2.2.2 u).map fun c ↦ ind (Decodes K τ f σ' c)).sum := by
@@ -505,9 +505,9 @@ theorem exists_label {α : Type*} (l : List α) (good : α → Prop) (j : α →
       simp only [← Fin.sum_univ_fun_getElem l]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      by_cases hg : good l[k.1]
+      by_cases hg : good l[k.val]
       · have hj := hL _ (List.getElem_mem _) hg
-        rw [ind_of hg, Finset.sum_eq_single_of_mem (j l[k.1]) hj]
+        rw [ind_of hg, Finset.sum_eq_single_of_mem (j l[k.val]) hj]
         · exact ind_of ⟨hg, rfl⟩
         · intro t _ ht
           exact ind_of_not fun h ↦ ht h.2.symm
@@ -554,7 +554,7 @@ theorem mem_cands {R : ℕ} {K : ℕ} {τ : ℝ} (hτ : 0 < τ) {f : ℕ → Cub
 theorem lt_of_mem_cands {R : ℕ} {K : ℕ} {τ : ℝ} {f : ℕ → Cube (Fin R) → Bool} {v j : ℕ}
     (h : j ∈ cands K τ f v) : j < R := by
   obtain ⟨k, _, rfl⟩ := Finset.mem_map.mp h
-  exact k.2
+  exact k.isLt
 
 /-- **Decoding the right labels**: for any left labeling `σ`, some right labeling satisfies at
 least a `τ / (2(K+1))` fraction of the decoding constraints. -/
@@ -565,14 +565,14 @@ theorem exists_right_labels {m n R : ℕ} (K : ℕ) {cs : List UGConstraint} (hR
       τ / (2 * (K + 1)) * (cs.map fun c ↦ ind (Decodes K τ f (lab σ) c)).sum ≤
         ugSatisfied (m, n, R, cs) (lab σ) (lab τf) := by
   have hex : ∀ v : Fin n, ∃ t : Fin R,
-      ((cs.filter fun c ↦ c.1.2 = v.1).map fun c ↦ ind (Decodes K τ f (lab σ) c)).sum ≤
-        (cands K τ f v.1).card * ((cs.filter fun c ↦ c.1.2 = v.1).map fun c ↦
-          ind (Decodes K τ f (lab σ) c ∧ c.2.idxOf (lab σ c.1.1) = t.1)).sum := by
+      ((cs.filter fun c ↦ c.1.2 = v.val).map fun c ↦ ind (Decodes K τ f (lab σ) c)).sum ≤
+        (cands K τ f v.val).card * ((cs.filter fun c ↦ c.1.2 = v.val).map fun c ↦
+          ind (Decodes K τ f (lab σ) c ∧ c.2.idxOf (lab σ c.1.1) = t.val)).sum := by
     intro v
-    obtain ⟨t, ht, hle⟩ := exists_label (cs.filter fun c ↦ c.1.2 = v.1)
-      (Decodes K τ f (lab σ)) (fun c ↦ c.2.idxOf (lab σ c.1.1)) (cands K τ f v.1)
+    obtain ⟨t, ht, hle⟩ := exists_label (cs.filter fun c ↦ c.1.2 = v.val)
+      (Decodes K τ f (lab σ)) (fun c ↦ c.2.idxOf (lab σ c.1.1)) (cands K τ f v.val)
       (fun c hc hd ↦ by
-        have hcv : c.1.2 = v.1 := of_decide_eq_true (List.mem_filter.mp hc).2
+        have hcv : c.1.2 = v.val := of_decide_eq_true (List.mem_filter.mp hc).2
         unfold Decodes at hd
         rw [hcv] at hd
         exact mem_cands hτ hd) 0
@@ -609,7 +609,7 @@ theorem exists_right_labels {m n R : ℕ} (K : ℕ) {cs : List UGConstraint} (hR
     have e : ((cs.filter fun c ↦ c.1.2 = v).map fun c ↦ ind (Decodes K τ f (lab σ) c ∧
         c.2.idxOf (lab σ c.1.1) = lab τf c.1.2)) =
         (cs.filter fun c ↦ c.1.2 = v).map fun c ↦ ind (Decodes K τ f (lab σ) c ∧
-          c.2.idxOf (lab σ c.1.1) = (τf ⟨v, hvn⟩).1) := by
+          c.2.idxOf (lab σ c.1.1) = (τf ⟨v, hvn⟩).val) := by
       refine List.map_congr_left fun c hc ↦ ?_
       have hcv : c.1.2 = v := of_decide_eq_true (List.mem_filter.mp hc).2
       rw [hcv, lab_of_lt τf hvn]
@@ -631,8 +631,8 @@ theorem exists_right_labels {m n R : ℕ} (K : ℕ) {cs : List UGConstraint} (hR
 theorem many_decode_total {m n R K : ℕ} {cs : List UGConstraint} (hv : UGValid (m, n, R, cs))
     {τ : ℝ} (hτ : 0 ≤ τ) (f : ℕ → Cube (Fin R) → Bool) (σ : Fin m → Fin R) {D : ℕ}
     (hlen : ∀ u < m, (nbrs cs u).length = D) (B : Finset ℕ) (hB : B ⊆ range m)
-    (hσ : ∀ u : Fin m, u.1 ∈ B →
-      τ ≤ cutoffInfluence K (σ u) (fun x ↦ 2 * avgTable cs f u.1 x - 1)) :
+    (hσ : ∀ u : Fin m, u.val ∈ B →
+      τ ≤ cutoffInfluence K (σ u) (fun x ↦ 2 * avgTable cs f u.val x - 1)) :
     B.card * (τ / 2 * D) ≤ (cs.map fun c ↦ ind (Decodes K τ f (lab σ) c)).sum := by
   rw [sum_nbrs hv]
   calc (B.card : ℝ) * (τ / 2 * D) = ∑ u ∈ B, τ / 2 * D := by
@@ -677,7 +677,7 @@ theorem few_bad (K : ℕ) {τ ν : ℝ} (hτ : 0 < τ) (hν : 0 < ν) :
   obtain ⟨u₀, hu₀⟩ := hBne
   rw [hBdef, Finset.mem_filter] at hu₀
   obtain ⟨-, i₀, hi₀⟩ := hu₀
-  have hR0 : 0 < R' := lt_of_le_of_lt (Nat.zero_le _) i₀.2
+  have hR0 : 0 < R' := lt_of_le_of_lt (Nat.zero_le _) i₀.isLt
   have hne : nbrs cs u₀ ≠ [] := by
     intro h
     have e : (fun x ↦ 2 * avgTable cs f u₀ x - 1) = fun _ ↦ (-1 : ℝ) := by
@@ -686,10 +686,10 @@ theorem few_bad (K : ℕ) {τ ν : ℝ} (hτ : 0 < τ) (hν : 0 < ν) :
     linarith
   have hcs : cs ≠ [] := fun h ↦ hne (by simp [nbrs, h])
   obtain ⟨D, hD, hm, hlen, hcard⟩ := exists_leftDeg hG hcs
-  have hσ : ∀ u : Fin m, ∃ i : Fin R', u.1 ∈ B →
-      τ ≤ cutoffInfluence K i (fun x ↦ 2 * avgTable cs f u.1 x - 1) := by
+  have hσ : ∀ u : Fin m, ∃ i : Fin R', u.val ∈ B →
+      τ ≤ cutoffInfluence K i (fun x ↦ 2 * avgTable cs f u.val x - 1) := by
     intro u
-    by_cases hu : u.1 ∈ B
+    by_cases hu : u.val ∈ B
     · rw [hBdef, Finset.mem_filter] at hu
       obtain ⟨i, hi⟩ := hu.2
       exact ⟨i, fun _ ↦ hi⟩

@@ -214,17 +214,17 @@ theorem card_small_subsets_le {α : Type*} (N : Finset α) (d : ℕ) :
     · rw [Fintype.mem_piFinset]
       intro i
       split_ifs
-      · exact hTN (T.equivFin.symm _).2
+      · exact hTN (T.equivFin.symm _).property
       · exact hTN ht0
     · ext a
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩
         split_ifs
-        · exact (T.equivFin.symm _).2
+        · exact (T.equivFin.symm _).property
         · exact ht0
       · intro ha
-        have hlt := (T.equivFin ⟨a, ha⟩).2
+        have hlt := (T.equivFin ⟨a, ha⟩).isLt
         refine ⟨⟨(T.equivFin ⟨a, ha⟩).val, by omega⟩, ?_⟩
         simp
   calc _ ≤ _ := Finset.card_le_card hsub
@@ -270,7 +270,7 @@ theorem abs_two_field_sub_score_le (R : RBM n m) {d D : ℕ} (hd : R.LatentDegre
     obtain ⟨S, hS, rfl⟩ := hT
     obtain ⟨huS, hV, hf⟩ := hmem S hS
     have hne : (S.erase u).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       rintro h
       exact hV (h ▸ Finset.empty_subset V)
     have hcardS : (S.erase u).card + 1 = S.card := Finset.card_erase_add_one huS

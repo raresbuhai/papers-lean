@@ -37,8 +37,8 @@ open Turing.MultiTapeTM ComputableInPolyTime
   unfold leftL
   apply filterWithInput (by fun_prop)
   apply rat_le' (eval_polytime (hd.comp (fst _ _)) (by fun_prop) ?_) (by fun_prop)
-  exact .of_tidy (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector) []
-    (hp.comp (fst _ _)).tidy (snd _ _).tidy)
+  exact ComputableInPolyTime.listGetD_binary (encL := encList encVector) []
+    (hp.comp (fst _ _)) (snd _ _)
 
 @[fun_prop] theorem replace_polytime {α : Type} {input : α ↪ List Bool}
     {d j : α → ℕ} {pts : α → Points} {C : α → CandidateL} {e : α → EdgeL}
@@ -81,10 +81,10 @@ theorem refine_polytime (B : RefineCode) (mode : Mode)
         q.1.2.2.2.2.2.length + 1 = q.1.2.2.2.2.1.length)) E encBool := by
     apply bool_and'
     · exact binary_lt' (unary_to_binary.comp hlen) hk
-    · exact .of_tidy (ComputableTidilyInPolyTime.unary_beq
-        (unary_add' hdepth (const 1)).tidy hlen.tidy)
-  have hcount := (ComputableInPolyTime.of_tidy
-    ComputableTidilyInPolyTime.unary_min).comp (hlen.prod hf)
+    · exact ComputableInPolyTime.unary_beq
+        (unary_add' hdepth (const 1)) hlen
+  have hcount := (
+    ComputableInPolyTime.unary_min).comp (hlen.prod hf)
   have hb' : ComputableInPolyTime
       (fun p : (RefineArgs × ℕ) × ℕ ↦
         B.block mode ((p.1.1.1, p.1.1.2.1, p.1.1.2.2.1, p.1.1.2.2.2.1,
@@ -103,12 +103,10 @@ theorem refine_polytime (B : RefineCode) (mode : Mode)
             q.1.2.2.2.2.2.length, q.1.2.2.2.2.1.getD j []), q.2)).take q.2).map
               (replaceL q.1.1 q.1.2.2.2.1 q.1.2.2.2.2 j)).take q.2)
       E (encList encCandidate) := by
-    apply ComputableInPolyTime.of_tidy
-    apply ComputableTidilyInPolyTime.listTakeWithInput ?_ hf.tidy
-    apply ComputableInPolyTime.tidy
+    apply ComputableInPolyTime.listTakeWithInput ?_ hf
     apply flatMapWithInput (range.comp hcount)
-    apply mapWithInput (.of_tidy
-      (ComputableTidilyInPolyTime.listTakeWithInput hb'.tidy (hf.comp (fst _ _)).tidy))
+    apply mapWithInput
+      (ComputableInPolyTime.listTakeWithInput hb' (hf.comp (fst _ _)))
     have hbase := (fst E encUnary).comp (fst _ encEdge)
     exact replace_polytime (hd.comp hbase) (hp.comp hbase) (hC.comp hbase)
       ((snd _ _).comp (fst _ _)) (snd _ _)

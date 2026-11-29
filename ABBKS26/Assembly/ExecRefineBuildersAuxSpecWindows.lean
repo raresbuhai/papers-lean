@@ -30,8 +30,8 @@ theorem sqrtUp_polytime_of {α : Type} {enc : α ↪ List Bool} {q : α → ℚ}
     ComputableInPolyTime (fun a ↦ sqrtUp (q a)) enc encRat := by
   unfold sqrtUp
   have hc := binary_sqrt' (FrameAux.Linear.rat_natCeil' (rat_max' (const 0) hq))
-  exact rat_natCast' (.of_tidy (ComputableTidilyInPolyTime.binary_add' hc.tidy
-    (const 1).tidy))
+  exact rat_natCast' (ComputableInPolyTime.binary_add' hc
+    (const 1))
 
 theorem count_polytime : ComputableInPolyTime count encArgs encUnary := by
   unfold count

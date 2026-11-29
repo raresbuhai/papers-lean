@@ -300,7 +300,7 @@ private theorem greedyQL_greedyS {T t j : ℕ} (ht : t < T) (hj : j < parts.leng
     greedyQL (greedyS g parts Vs t j) j t V = greedyQL (greedyR g parts Vs T) j t V := by
   unfold greedyQL
   rw [length_greedyS, length_greedyR]
-  refine List.filterMap_congr fun j' hj' ↦ ?_
+  refine List.filterMap_congr rfl fun j' hj' ↦ ?_
   have hj'ρ := List.mem_range.1 hj'
   have hpre := greedyS_prefix_R g parts Vs ht hj.le j'
   have hlen := length_getD_greedyS g parts Vs t (length_getD_greedyR g parts Vs t) j hj.le j'
@@ -372,11 +372,11 @@ private theorem sum_tuples {M : Type*} [AddCommMonoid M] {B T ρ : ℕ} (h : T ^
     constructor
     · rintro ⟨hlen, hq⟩
       subst hlen
-      exact ⟨fun j ↦ ⟨q[j.1], hq _ (List.getElem_mem _)⟩, mem_univ _, List.ofFn_getElem⟩
+      exact ⟨fun j ↦ ⟨q[j.val], hq _ (List.getElem_mem _)⟩, mem_univ _, List.ofFn_getElem⟩
     · rintro ⟨v, -, rfl⟩
       refine ⟨by simp, fun x hx ↦ ?_⟩
       obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
-      exact (v j).2
+      exact (v j).isLt
   rw [himg, Finset.sum_image fun v _ w _ h ↦ hinj h]
 
 /-! ### From lists to sets of facilities -/
@@ -407,10 +407,10 @@ private theorem centers_greedyQL {I : Instance} {ρ T : ℕ} {L : List (List ℕ
     · rw [ite_eq_right hc] at hai
       exact absurd hai (by simp)
   · rintro ⟨j', hc, rfl⟩
-    refine ⟨j'.1, hL ▸ j'.2, ?_⟩
-    have hc' : (j'.1 < j ∧ (v j' : ℕ) ≤ t) ∨ (j < j'.1 ∧ (v j' : ℕ) < t) := by
+    refine ⟨j'.val, hL ▸ j'.isLt, ?_⟩
+    have hc' : (j'.val < j ∧ (v j' : ℕ) ≤ t) ∨ (j < j'.val ∧ (v j' : ℕ) < t) := by
       simpa only [Fin.lt_def, Fin.le_def] using hc
-    rw [getD_ofFn_val v j'.2, ite_eq_left hc', hLst']
+    rw [getD_ofFn_val v j'.isLt, ite_eq_left hc', hLst']
 
 private theorem centers_pickQ {I : Instance} {ρ T : ℕ} {L : List (List ℕ)} (hL : L.length = ρ)
     (Lst' : Fin ρ → Fin T → Fin I.m)
@@ -426,7 +426,7 @@ private theorem centers_pickQ {I : Instance} {ρ T : ℕ} {L : List (List ℕ)} 
     refine ⟨⟨a, ha⟩, Fin.ext ?_⟩
     rw [hLst', ← hai, getD_ofFn_val v ha]
   · rintro ⟨j, rfl⟩
-    exact ⟨j.1, hL ▸ j.2, by rw [hLst', getD_ofFn_val v j.2]⟩
+    exact ⟨j.val, hL ▸ j.isLt, by rw [hLst', getD_ofFn_val v j.isLt]⟩
 
 private theorem greedyQL_lt {L : List (List ℕ)} {m : ℕ} (hLm : ∀ j', ∀ a ∈ L.getD j' [], a < m)
     (hm : 0 < m) (j t : ℕ) (V : List ℕ) : ∀ i ∈ greedyQL L j t V, i < m := by
@@ -461,7 +461,7 @@ private theorem seqGreedyQ_spec {I : Instance} (hm : 1 ≤ I.m) {g : List ℕ �
     {N B : ℕ} (hN : 1 ≤ N) (hB : N ^ parts.length ≤ B) :
     (seqGreedyQ g parts N B).length = parts.length ∧
     (∀ j < parts.length, (seqGreedyQ g parts N B).getD j 0 ∈ parts.getD j []) ∧
-    ∀ o : Fin parts.length → Fin I.m, (∀ j : Fin parts.length, (o j).1 ∈ parts.getD j []) →
+    ∀ o : Fin parts.length → Fin I.m, (∀ j : Fin parts.length, (o j).val ∈ parts.getD j []) →
       (1 - ((N : ℝ) / (N + 1)) ^ N) * (G ∅ - G (univ.image o)) ≤
         G ∅ - G (I.centers (seqGreedyQ g parts N B)) := by
   classical
@@ -510,17 +510,17 @@ private theorem seqGreedyQ_spec {I : Instance} (hm : 1 ≤ I.m) {g : List ℕ �
     have hQm' : ∀ i ∈ (e : ℕ) :: greedyQL L j t (List.ofFn fun j ↦ (v j : ℕ)), i < I.m := by
       intro i hi
       rcases List.mem_cons.1 hi with rfl | hi
-      · exact e.2
+      · exact e.isLt
       · exact hQm i hi
     rw [← centers_greedyQL hLlen Lst' hLst' j t v]
     simp only [Function.comp_apply, Rat.cast_sub]
-    rw [hg _ hQm, hg _ hQm', centers_cons e.2]
+    rw [hg _ hQm, hg _ hQm', centers_cons e.isLt]
   have hIS : IsSeqGreedy (fun Y ↦ G ∅ - G Y) (fun j ↦ I.centers (parts.getD j [])) Lst' := by
     intro j t
     refine ⟨?_, fun e he ↦ ?_⟩
     · simp only [Instance.mem_centers, hLst']
-      exact (hent j j.2 t t.2).1
-    · have h3 := (hent j j.2 t t.2).2 e.1 (Instance.mem_centers.1 he)
+      exact (hent j j.isLt t t.isLt).1
+    · have h3 := (hent j j.isLt t t.isLt).2 e.val (Instance.mem_centers.1 he)
       rw [← hLst'] at h3
       simp only [sub_sub_sub_cancel_left]
       rw [hgain j t e, hgain j t (Lst' j t)]
@@ -553,20 +553,20 @@ private theorem seqGreedyQ_spec {I : Instance} (hm : 1 ≤ I.m) {g : List ℕ �
 /-! ### The exact submodular function -/
 
 private theorem map_val_filter_mem {n : ℕ} {D : List ℕ} (hn : ∀ j ∈ D, j < n) :
-    ((univ : Finset (Fin n)).filter fun j ↦ j.1 ∈ D).map Fin.valEmbedding = D.toFinset := by
+    ((univ : Finset (Fin n)).filter fun j ↦ j.val ∈ D).map Fin.valEmbedding = D.toFinset := by
   ext j
   simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, List.mem_toFinset]
   exact ⟨fun ⟨a, ha, h⟩ ↦ h ▸ ha, fun h ↦ ⟨⟨j, hn j h⟩, h, rfl⟩⟩
 
 private theorem sum_map_eq_sum_filter {n : ℕ} {D : List ℕ} (hD : D.Nodup) (hn : ∀ j ∈ D, j < n)
     (F : ℕ → ℝ) :
-    (D.map F).sum = ∑ j ∈ (univ : Finset (Fin n)).filter (fun j ↦ j.1 ∈ D), F j := by
+    (D.map F).sum = ∑ j ∈ (univ : Finset (Fin n)).filter (fun j ↦ j.val ∈ D), F j := by
   classical
   rw [← List.sum_toFinset _ hD, ← map_val_filter_mem hn, Finset.sum_map]
   rfl
 
 private theorem card_filter_mem {n : ℕ} {D : List ℕ} (hD : D.Nodup) (hn : ∀ j ∈ D, j < n) :
-    ((univ : Finset (Fin n)).filter fun j ↦ j.1 ∈ D).card = D.length := by
+    ((univ : Finset (Fin n)).filter fun j ↦ j.val ∈ D).card = D.length := by
   rw [← card_map Fin.valEmbedding, map_val_filter_mem hn, List.toFinset_card_of_nodup hD]
 
 private theorem g₁Q_toRaw {I : Instance} {LS' : List ℕ} (hm : ∀ i ∈ LS', i < I.m) {Λ : List DumQ}
@@ -575,7 +575,7 @@ private theorem g₁Q_toRaw {I : Instance} {LS' : List ℕ} (hm : ∀ i ∈ LS',
   unfold Raw.g₁Q g₁
   rw [Rat.cast_list_sum, List.map_map, Raw.n_toRaw,
     sum_map_eq_sum_filter List.nodup_range (fun j hj ↦ List.mem_range.1 hj)]
-  have : ((univ : Finset (Fin I.n)).filter fun j ↦ j.1 ∈ List.range I.n) = univ := by
+  have : ((univ : Finset (Fin I.n)).filter fun j ↦ j.val ∈ List.range I.n) = univ := by
     ext j
     simp
   rw [this]
@@ -587,14 +587,14 @@ private theorem g₁Q_toRaw {I : Instance} {LS' : List ℕ} (hm : ∀ i ∈ LS',
 
 private theorem hclQ_toRaw {I : Instance} {LS' : List ℕ} (hm : ∀ i ∈ LS', i < I.m) {Λ : List DumQ}
     (hΛ : (toRaw I).ValidDums Λ) {blue : List ℕ} (hb : ∀ i ∈ blue, i < I.m) {Y : List ℕ}
-    (hY : ∀ i ∈ Y, i < I.m) {c : Fin I.m} (hc : c.1 ∈ LS') :
+    (hY : ∀ i ∈ Y, i < I.m) {c : Fin I.m} (hc : c.val ∈ LS') :
     ((toRaw I).hclQ LS' Λ blue c Y : ℝ) =
       hcl I (I.centers LS') (toDums I Λ) (I.centers blue) c (I.centers Y) := by
   have hne : LS' ≠ [] := List.ne_nil_of_mem hc
   have hDnd : ((toRaw I).clusterMixQ LS' Λ c).Nodup := List.nodup_range.filter _
   have hDn : ∀ j ∈ (toRaw I).clusterMixQ LS' Λ c, j < I.n :=
     fun j hj ↦ List.mem_range.1 (List.mem_of_mem_filter hj)
-  have hDeq : ((univ : Finset (Fin I.n)).filter fun j ↦ j.1 ∈ (toRaw I).clusterMixQ LS' Λ c) =
+  have hDeq : ((univ : Finset (Fin I.n)).filter fun j ↦ j.val ∈ (toRaw I).clusterMixQ LS' Λ c) =
       clusterMix I (I.centers LS') (toDums I Λ) c := by
     ext j
     simp only [mem_filter, mem_univ, true_and]
@@ -652,8 +652,8 @@ private theorem sum_le_sum_of_forall_le {ι : Type*} {A Zh Z : Finset ι} (v : �
 private theorem sum_take_mergeSort {I : Instance} {l : List ℕ} (hnd : l.Nodup)
     (hm : ∀ i ∈ l, i < I.m)
     (key : ℕ → ℚ) {z : ℕ} (hz : z ≤ l.length) :
-    ∑ c ∈ I.centers ((l.mergeSort fun c c' ↦ decide (key c ≤ key c')).take z), (key c.1 : ℝ) =
-      sumSmallest z (I.centers l) fun c ↦ (key c.1 : ℝ) := by
+    ∑ c ∈ I.centers ((l.mergeSort fun c c' ↦ decide (key c ≤ key c')).take z), (key c.val : ℝ) =
+      sumSmallest z (I.centers l) fun c ↦ (key c.val : ℝ) := by
   classical
   set L := l.mergeSort fun c c' ↦ decide (key c ≤ key c') with hL
   have hperm : L.Perm l := List.mergeSort_perm _ _
@@ -670,12 +670,12 @@ private theorem sum_take_mergeSort {I : Instance} {l : List ℕ} (hnd : l.Nodup)
     omega
   refine le_antisymm ?_ (sumSmallest_le hsub hcard _)
   obtain ⟨Z, hZA, hZc, hZs⟩ := exists_sumSmallest_eq (z := z)
-    (by rw [Instance.card_centers hnd hm]; exact hz) (fun c : Fin I.m ↦ (key c.1 : ℝ))
+    (by rw [Instance.card_centers hnd hm]; exact hz) (fun c : Fin I.m ↦ (key c.val : ℝ))
   rw [← hZs]
   refine sum_le_sum_of_forall_le _ hZA (by rw [hcard, hZc]) fun a ha b hb hbn ↦ ?_
   have ha' := Instance.mem_centers.1 ha
-  have hb' : b.1 ∈ L.drop z := by
-    have : b.1 ∈ L := hperm.symm.subset (Instance.mem_centers.1 hb)
+  have hb' : b.val ∈ L.drop z := by
+    have : b.val ∈ L := hperm.symm.subset (Instance.mem_centers.1 hb)
     rw [← List.take_append_drop z L, List.mem_append] at this
     exact this.resolve_left fun h ↦ hbn (Instance.mem_centers.2 h)
   have hs := hsort
@@ -685,7 +685,7 @@ private theorem sum_take_mergeSort {I : Instance} {l : List ℕ} (hnd : l.Nodup)
 
 private theorem sumSmallestQ_map {I : Instance} {l : List ℕ} (hnd : l.Nodup) (hm : ∀ i ∈ l, i < I.m)
     (key : ℕ → ℚ) {z : ℕ} (hz : z ≤ l.length) :
-    (Raw.sumSmallestQ z (l.map key) : ℝ) = sumSmallest z (I.centers l) fun c ↦ (key c.1 : ℝ) := by
+    (Raw.sumSmallestQ z (l.map key) : ℝ) = sumSmallest z (I.centers l) fun c ↦ (key c.val : ℝ) := by
   rw [← sum_take_mergeSort hnd hm key hz]
   set L := l.mergeSort fun c c' ↦ decide (key c ≤ key c') with hL
   have hperm : L.Perm l := List.mergeSort_perm _ _
@@ -848,7 +848,7 @@ private theorem candidate_spec_aux (hv : I.Valid) {N B : ℕ} (hN : 1 ≤ N) {LS
   obtain ⟨hYlen, hYmem, hYG⟩ : Y.length = (partsOf I Λ p').length ∧
       (∀ j < (partsOf I Λ p').length, Y.getD j 0 ∈ (partsOf I Λ p').getD j []) ∧
       ∀ o : Fin (partsOf I Λ p').length → Fin I.m,
-        (∀ j : Fin (partsOf I Λ p').length, (o j).1 ∈ (partsOf I Λ p').getD j []) →
+        (∀ j : Fin (partsOf I Λ p').length, (o j).val ∈ (partsOf I Λ p').getD j []) →
         (1 - ((N : ℝ) / (N + 1)) ^ N) * (G ∅ - G (univ.image o)) ≤ G ∅ - G (I.centers Y) :=
     seqGreedyQ_spec hm1 hgG (gfun_isMonoF hv _ _ _ _ _) (gfun_isSubmod hv _ _ _ _ _) hp hpm hN
       (by rw [hplen]; exact hB)
@@ -924,43 +924,43 @@ private theorem candidate_spec_aux (hv : I.Valid) {N B : ℕ} (hN : 1 ≤ N) {LS
     unfold GreedyGuarantee
     intro o ho E hE
     have hlenD : (toDums I Λ).length = Λ.length := length_toDums' hΛ'
-    have hjE : ∀ j : Fin (partsOf I Λ p').length, ¬ j.1 < Λ.length →
-        j.1 - Λ.length < E.card := by
+    have hjE : ∀ j : Fin (partsOf I Λ p').length, ¬ j.val < Λ.length →
+        j.val - Λ.length < E.card := by
       intro j hj
-      have := j.2
+      have := j.isLt
       omega
     let o' : Fin (partsOf I Λ p').length → Fin I.m := fun j ↦
-      if h : j.1 < Λ.length then o ⟨j.1, by rw [hlenD]; exact h⟩
-      else (E.equivFin.symm ⟨j.1 - Λ.length, hjE j h⟩ : Fin I.m)
-    have ho' : ∀ j : Fin (partsOf I Λ p').length, (o' j).1 ∈ (partsOf I Λ p').getD j [] := by
+      if h : j.val < Λ.length then o ⟨j.val, by rw [hlenD]; exact h⟩
+      else (E.equivFin.symm ⟨j.val - Λ.length, hjE j h⟩ : Fin I.m)
+    have ho' : ∀ j : Fin (partsOf I Λ p').length, (o' j).val ∈ (partsOf I Λ p').getD j [] := by
       intro j
-      by_cases h : j.1 < Λ.length
-      · have h1 : o' j = o ⟨j.1, by rw [hlenD]; exact h⟩ := dite_eq_left h
+      by_cases h : j.val < Λ.length
+      · have h1 : o' j = o ⟨j.val, by rw [hlenD]; exact h⟩ := dite_eq_left h
         rw [h1, getD_partsOf_lt h]
-        have := ho ⟨j.1, by rw [hlenD]; exact h⟩
+        have := ho ⟨j.val, by rw [hlenD]; exact h⟩
         rw [List.get_eq_getElem, getElem_toDums hΛ' h] at this
         exact (Raw.mem_ballQ (hΛ' _ (List.getElem_mem _))).2 this
-      · have : j.1 < Λ.length + p' := by have := j.2; omega
+      · have : j.val < Λ.length + p' := by have := j.isLt; omega
         rw [getD_partsOf_ge (by omega) this]
-        exact List.mem_range.2 (o' j).2
+        exact List.mem_range.2 (o' j).isLt
     have himg : univ.image o' = univ.image o ∪ E := by
       ext i
       simp only [mem_image, mem_univ, true_and, mem_union]
       constructor
       · rintro ⟨j, rfl⟩
-        by_cases h : j.1 < Λ.length
-        · have h1 : o' j = o ⟨j.1, by rw [hlenD]; exact h⟩ := dite_eq_left h
+        by_cases h : j.val < Λ.length
+        · have h1 : o' j = o ⟨j.val, by rw [hlenD]; exact h⟩ := dite_eq_left h
           exact .inl ⟨_, h1.symm⟩
         · right
-          have h1 : o' j = (E.equivFin.symm ⟨j.1 - Λ.length, hjE j h⟩ : Fin I.m) :=
+          have h1 : o' j = (E.equivFin.symm ⟨j.val - Λ.length, hjE j h⟩ : Fin I.m) :=
             dite_eq_right h
           rw [h1]
-          exact (E.equivFin.symm _).2
+          exact (E.equivFin.symm _).property
       · rintro (⟨i₀, rfl⟩ | hi)
-        · have h : i₀.1 < Λ.length := by have := i₀.2; omega
-          refine ⟨⟨i₀.1, by rw [hplen]; omega⟩, ?_⟩
+        · have h : i₀.val < Λ.length := by have := i₀.isLt; omega
+          refine ⟨⟨i₀.val, by rw [hplen]; omega⟩, ?_⟩
           exact dite_eq_left h
-        · have hb := (E.equivFin ⟨i, hi⟩).2
+        · have hb := (E.equivFin ⟨i, hi⟩).isLt
           have h : ¬ (Λ.length + (E.equivFin ⟨i, hi⟩ : ℕ) < Λ.length) := by omega
           refine ⟨⟨Λ.length + (E.equivFin ⟨i, hi⟩ : ℕ), by rw [hplen]; omega⟩, ?_⟩
           have h1 : o' ⟨Λ.length + (E.equivFin ⟨i, hi⟩ : ℕ), by rw [hplen]; omega⟩ =

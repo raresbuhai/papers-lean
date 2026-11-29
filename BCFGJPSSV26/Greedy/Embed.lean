@@ -768,9 +768,9 @@ theorem facility_op2 (k : R.DgT Dg) {a : Atom m} (hop : R.IsOp2 (R.σ k.val) a)
     unfold Cand candSum
     linarith
   -- the freezing lemma
-  obtain ⟨-, hfrz⟩ := R.freezing hD k.2 hop hgt hcand
+  obtain ⟨-, hfrz⟩ := R.freezing hD k.property hop hgt hcand
   have hσkl : R.σ (R.kl hne).val = R.σ k.val :=
-    hfrz _ (R.kl hne).2 (R.emb_σ_le_of_le (R.le_kl hne k))
+    hfrz _ (R.kl hne).property (R.emb_σ_le_of_le (R.le_kl hne k))
   -- if `i₀⋆` was openable only for a strict superset, **FREEZING** happens and `kf ≤ k`
   have hstrict : (¬ ∃ T, R.WitOK (R.σ k.val) a (pairs (R.pre (R.σ k.val))) T) →
       R.Freezing hne istar ∧ (R.kf hne : WithTop (R.DgT Dg)) ≤ k := by
@@ -790,7 +790,7 @@ theorem facility_op2 (k : R.DgT Dg) {a : Atom m} (hop : R.IsOp2 (R.σ k.val) a)
       bid (mT R.P R.X.d (R.θs (R.σ k.val)) (R.Dt (R.σ k.val)) a.fac (R.Tt (R.σ k.val)) j.val)
         (R.X.d j.val istar) := by
     intro j hkj
-    have hσj : R.σ j.val = R.σ k.val := hfrz _ j.2 (R.emb_σ_le_of_le hkj)
+    have hσj : R.σ j.val = R.σ k.val := hfrz _ j.property (R.emb_σ_le_of_le hkj)
     have hα := R.emb_αs_le_of_le hkj hσj.symm
     have hjA := R.emb_active_Dt_of_lt_αs hσj hop (hgt.trans_le hα)
     rw [← R.emb_αs_of_op2_active hσj hop hjA]

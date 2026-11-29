@@ -285,7 +285,7 @@ theorem valid {ℓ : ℕ} (hℓ : Even ℓ) (hℓ2 : 2 ≤ ℓ) (hn : 0 < n) : (
     rw [List.mem_singleton.1 hr]
     change 0 ≤ (RawPoly.toPoly n (boundPoly n k)).coeff 0
     rw [toPoly_boundPoly]
-    simp only [coeff_sub, coeff_C, coeff_sum, ite_true]
+    simp only [AddMonoidAlgebra.coeff_sub_apply, coeff_C, coeff_sum, ite_true]
     have : ∀ i : Fin n, ((X i ^ 2 : MvPolynomial (Fin n) ℝ)).coeff 0 = 0 := fun i ↦ by
       rw [coeff_X_pow, ite_eq_right fun h ↦ by simpa using congrArg (· i) h]
     simp [this]
@@ -321,7 +321,7 @@ theorem coeffNorm1_le {r : RawPoly} (hr : r ∈ inequalities n k ∨ r ∈ equal
     simp [boundPoly, List.map_map, Function.comp_def]
     linarith
   · rcases mem_equalities.1 hr with ⟨i, rfl⟩ | rfl | ⟨e, -, rfl⟩
-    · have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_of_lt i.2
+    · have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_of_lt i.isLt
       simp [boolPoly]; linarith
     · simp [cardPoly, List.map_map, Function.comp_def]
     · simp [edgePoly]; linarith

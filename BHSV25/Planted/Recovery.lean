@@ -441,12 +441,12 @@ theorem exists_good_grid (hQ : Q.IsHermitian) (hbd : ∀ x, |x ⬝ᵥ (Q *ᵥ x)
   have hCval : ∀ a j : Fin m, (((Alg.gridCenters m S K R (List.ofFn fun k ↦ (ts k : ℕ))).getD a
       []).getD j 0 : ℝ) = C (e.symm j) (e.symm a) := by
     intro a j
-    rw [Alg.getD_gridCenters _ a.2 j.2]
+    rw [Alg.getD_gridCenters _ a.isLt j.isLt]
     have hidx : (a : ℕ) * m + j = (finProdFinEquiv (a, j) : ℕ) := by
       rw [finProdFinEquiv_apply_val]; ring
     have hlt : (a : ℕ) * m + j < (List.ofFn fun k ↦ (ts k : ℕ)).length := by
       rw [List.length_ofFn, hidx]
-      exact (finProdFinEquiv (a, j)).2
+      exact (finProdFinEquiv (a, j)).isLt
     have hget : (List.ofFn fun k ↦ (ts k : ℕ)).getD (a * m + j) 0 =
         tN (e.symm j) (e.symm a) := by
       rw [List.getD_eq_getElem _ _ hlt, List.getElem_ofFn]

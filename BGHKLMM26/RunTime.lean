@@ -95,7 +95,7 @@ theorem algN_polytime (Q₀ : ℕ) :
     mapWithInput (f := fun _ (c : ℕ) ↦ decide (c = 1)) (by fun_prop) (by fun_prop)
   have hb : ComputableInPolyTime (fun y : Instance × List ℕ ↦ y.2.map fun c ↦ decide (c = 1))
       (encPair encI encVs) encBits :=
-    .of_tidy (ComputableTidilyInPolyTime.listToBits.comp hc.tidy)
+    (ComputableInPolyTime.listToBits.comp hc)
   have hin : ComputableInPolyTime (fun y : Instance × List ℕ ↦
       ((y.1, y.2.map fun c ↦ decide (c = 1)), budget (solverInput Q₀ y.1)))
       (encPair encI encVs) encRunIn :=
@@ -213,7 +213,7 @@ theorem exists_runsInTime (Q₀ e : ℕ) :
   obtain ⟨cSC, dSC, hSC'⟩ := exists_le_pow hSC
   have hfst := ComputableInO.fst encInstance encBits
   have hsnd := ComputableInO.snd encInstance encBits
-  have hmap := (Universal.computableTidilyInDegree_map_eBit.inO_one.computableInO).comp' hsnd
+  have hmap := (Universal.computableInDegree_map_eBit.inO_one).comp' hsnd
   have hlen := hL.comp' hfst
   have htake := ComputableInO.take' hmap hlen
   have htr := ComputableInO.prod hfst htake

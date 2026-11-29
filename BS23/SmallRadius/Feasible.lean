@@ -686,7 +686,7 @@ theorem exists_feasible_point (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits
             refine Finset.sum_le_sum fun x _ => ?_
             have hx : ∀ a, 0 ≤ gridPoint x a ∧ gridPoint x a ≤ t := fun a =>
               ⟨Nat.cast_nonneg _, show ((x a : ℕ) : ℝ) ≤ t by
-                exact_mod_cast Nat.lt_succ_iff.1 (x a).2⟩
+                exact_mod_cast Nat.lt_succ_iff.1 (x a).isLt⟩
             have hH0 : 0 ≤ eval (gridPoint x) H := by
               rw [hH, map_sum]
               exact Finset.sum_nonneg fun i _ => by

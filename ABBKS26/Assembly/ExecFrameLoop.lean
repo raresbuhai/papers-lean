@@ -1747,13 +1747,13 @@ private theorem ready_polytime {α : Type} {input : α ↪ List Bool}
     ComputableInPolyTime (fun x ↦ decide (Ready (d x) (pts x) (w x)))
       input encBool := by
   have hn := (length_list encVector).comp hx
-  have hall := ComputableTidilyInPolyTime.allWithInput
-    (test := fun (_ : α) (q : ℚ) ↦ decide (0 ≤ q ∧ q ≤ 1)) hw.tidy
+  have hall := ComputableInPolyTime.allWithInput
+    (test := fun (_ : α) (q : ℚ) ↦ decide (0 ≤ q ∧ q ≤ 1)) hw
     (decide_and_polytime (rat_le' (const 0) (snd input encRat))
-      (rat_le' (snd input encRat) (const 1))).tidy
+      (rat_le' (snd input encRat) (const 1)))
   have hall' : ComputableInPolyTime (fun x ↦ decide (∀ q ∈ w x, 0 ≤ q ∧ q ≤ 1))
       input encBool := by
-    convert ComputableInPolyTime.of_tidy hall using 1
+    convert hall using 1
     funext x
     apply Bool.eq_iff_iff.mpr
     simp only [decide_eq_true_eq, List.all_eq_true]
@@ -1804,9 +1804,8 @@ private theorem activeScores_polytime {α : Type} {input : α ↪ List Bool}
 private theorem maximum_polytime {α : Type} {input : α ↪ List Bool}
     {s : α → Vector} (hs : ComputableInPolyTime s input encVector) :
     ComputableInPolyTime (fun x ↦ maximum (s x)) input encRat := by
-  apply ComputableInPolyTime.of_tidy
-  apply ComputableTidilyInPolyTime.foldl' hs.tidy (ComputableTidilyInPolyTime.const 0)
-    (rat_max' (fst _ _) (snd _ _)).tidy
+  apply ComputableInPolyTime.foldl' hs (ComputableInPolyTime.const 0)
+    (rat_max' (fst _ _) (snd _ _))
     (hs.polyBounded_length.add (.const ((encRat 0).length)))
   intro x i _
   rcases List.mem_cons.mp (foldl_max_mem ((s x).take i) 0) with h | h
@@ -1824,8 +1823,8 @@ private theorem cap_polytime {α β : Type} {input : α ↪ List Bool}
       input output := by
   unfold cap
   apply ite_decide _ hf hb
-  exact .of_tidy (ComputableTidilyInPolyTime.unary_le'
-    (ComputableTidilyInPolyTime.encoding_length output |>.comp hf.tidy) hn.tidy)
+  exact ComputableInPolyTime.unary_le'
+    (ComputableInPolyTime.encoding_length output |>.comp hf) hn
 
 /-! The machine stores the current weights at the head, followed by failures in reverse order.
 This shares the current vector with the history and adds at most one capped vector per step. -/
@@ -1938,17 +1937,17 @@ private theorem rounded_loop_polytime : ComputableInPolyTime
     (const true).prod ((const false).prod (cons' (replicate hn (const 1)) (const [])))
   have hg : PolyBounded (fun x : Args × ℕ ↦ (encLoopInput x).length)
       (fun x ↦ 2 * x.2 + 1) :=
-    ((PolyBounded.const 2).mul (snd encArgs encUnary).tidy.polyBounded).add (.const 1)
-  have hit := ComputableTidilyInPolyTime.iterateWith_of_bounded_growth
-    ComputableTidilyInPolyTime.id' hn.tidy hi.tidy advance_polytime.tidy hg advance_growth
+    ((PolyBounded.const 2).mul (snd encArgs encUnary).polyBounded).add (.const 1)
+  have hit := ComputableInPolyTime.iterateWith_of_bounded_growth
+    ComputableInPolyTime.id' hn hi advance_polytime hg advance_growth
   have hfinish : ComputableInPolyTime finish encMachine
       (encPair encBool (encPair (encList encVector) encVector)) := by
     have hws := (snd _ _).comp (snd encBool (encPair encBool (encList encVector)))
     exact ((fst _ _).comp (snd _ _)).prod
-      (((ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.listReverse _)).comp
-        ((ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.listTail _)).comp hws)).prod
+      (((ComputableInPolyTime.listReverse _).comp
+        ((ComputableInPolyTime.listTail _).comp hws)).prod
         (listGetDWithInput hws (const 0) []))
-  convert hfinish.comp (ComputableInPolyTime.of_tidy hit) using 1
+  convert hfinish.comp (hit) using 1
   funext x
   simpa using (advance_agrees x x.1.2.1.length
     (List.replicate x.1.2.1.length 1) []).symm

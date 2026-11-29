@@ -140,7 +140,7 @@ theorem prob_not_allGood (hq : 1 / 2 ≤ (q : ℝ)) (hq1 : (q : ℝ) < 1) {t₁ 
       exact mul_le_mul (abs_blockChar_le_pow S (abs_chi_le hq hq1) hαS y) (abs_chi_le hq hq1 _)
         (abs_nonneg _) (by positivity)
     have hc : ∫ y, blockChar S q α y * chi q (y j) ∂blockLaw (Fin n) S q = 0 := by
-      have hj := j.2
+      have hj := j.property
       rw [← integral_blockChar_mul_of_ne S hq0 hq1 hαS (singleton_subset_iff.2 hj)
         (B := {(j : Fin n)}) (fun h ↦ by simp [h] at hα3)]
       congr 1
@@ -203,23 +203,23 @@ theorem prob_not_degrees (hq : 1 / 2 ≤ (q : ℝ)) (hq1 : (q : ℝ) < 1) {t₂ 
 /-- The triple characters are orthonormal under the law of a block. -/
 theorem integral_tripleChar (hq0 : 0 < (q : ℝ)) (hq1 : (q : ℝ) < 1)
     (α β : {α // α ∈ S.powersetCard 3}) :
-    ∫ y, blockChar S q α.1 y * blockChar S q β.1 y ∂blockLaw (Fin n) S q =
+    ∫ y, blockChar S q α.val y * blockChar S q β.val y ∂blockLaw (Fin n) S q =
       if α = β then 1 else 0 := by
   split_ifs with h
   · rw [h]
     exact integral_blockChar_mul_self S hq0 hq1 _
-  · exact integral_blockChar_mul_of_ne S hq0 hq1 (mem_powersetCard.1 α.2).1
-      (mem_powersetCard.1 β.2).1 fun h' ↦ h (Subtype.ext h')
+  · exact integral_blockChar_mul_of_ne S hq0 hq1 (mem_powersetCard.1 α.property).1
+      (mem_powersetCard.1 β.property).1 fun h' ↦ h (Subtype.ext h')
 
 /-- Filtering the triples of `S` as a subtype or as a finset. -/
 theorem card_filter_subtype (T : Finset (Finset (Fin n))) [Fintype {α // α ∈ T}]
     (P : Finset (Fin n) → Prop) [DecidablePred P] :
-    (univ.filter fun α : {α // α ∈ T} ↦ P α.1).card = (T.filter P).card := by
+    (univ.filter fun α : {α // α ∈ T} ↦ P α.val).card = (T.filter P).card := by
   rw [← card_map (Function.Embedding.subtype _)]
   congr 1
   ext β
   simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype]
-  exact ⟨fun ⟨a, ha, h⟩ ↦ h ▸ ⟨a.2, ha⟩, fun ⟨hβ, h⟩ ↦ ⟨⟨β, hβ⟩, h, rfl⟩⟩
+  exact ⟨fun ⟨a, ha, h⟩ ↦ h ▸ ⟨a.property, ha⟩, fun ⟨hβ, h⟩ ↦ ⟨⟨β, hβ⟩, h, rfl⟩⟩
 
 /-- **Few bad** [BBKS24, Lemmas 3.3–3.5, 4.4], from the sparse norm bound. -/
 theorem prob_not_fewBad : ∃ C : ℝ, 0 < C ∧ ∀ {n : ℕ} (S : Finset (Fin n)) {q : I},
@@ -238,16 +238,16 @@ theorem prob_not_fewBad : ∃ C : ℝ, 0 < C ∧ ∀ {n : ℕ} (S : Finset (Fin 
   set ι := {α // α ∈ S.powersetCard 3}
   have hι : Fintype.card ι = S.card.choose 3 := by
     rw [Fintype.card_coe, card_powersetCard]
-  have hbound : ∀ (α : ι) y, |blockChar S q α.1 y| ≤ pminus q ^ 3 := fun α y ↦ by
-    have := abs_blockChar_le_pow S (abs_chi_le hq hq1) (mem_powersetCard.1 α.2).1 y
-    rwa [(mem_powersetCard.1 α.2).2] at this
-  have hgood := h (blockLaw (Fin n) S q) (fun (α : ι) y ↦ blockChar S q α.1 y) (pminus q ^ 3) δ
+  have hbound : ∀ (α : ι) y, |blockChar S q α.val y| ≤ pminus q ^ 3 := fun α y ↦ by
+    have := abs_blockChar_le_pow S (abs_chi_le hq hq1) (mem_powersetCard.1 α.property).1 y
+    rwa [(mem_powersetCard.1 α.property).2] at this
+  have hgood := h (blockLaw (Fin n) S q) (fun (α : ι) y ↦ blockChar S q α.val y) (pminus q ^ 3) δ
     (pminus q) τ s (integral_tripleChar S hq0 hq1) hbound
     (by rw [hι, ← pow_mul]; exact hK) hδ hδ1
     (by rw [hι, ← pow_mul]; exact hm) hτ hs
   rw [← cutLaw_eq] at hgood
   have hcardeq : ∀ (x : {v // v ∉ S} → {w // w ∈ S} → Prop) (u : {v // v ∉ S} → ℝ),
-      (univ.filter fun α : ι ↦ τ ≤ ∑ i, blockChar S q α.1 (x i) * u i).card =
+      (univ.filter fun α : ι ↦ τ ≤ ∑ i, blockChar S q α.val (x i) * u i).card =
         ((S.powersetCard 3).filter fun α ↦ τ ≤ ∑ i, blockChar S q α (x i) * u i).card :=
     fun x u ↦ by
       convert card_filter_subtype (S.powersetCard 3)
@@ -256,7 +256,7 @@ theorem prob_not_fewBad : ∃ C : ℝ, 0 < C ∧ ∀ {n : ℕ} (S : Finset (Fin 
       (∀ i, |u i| ≤ pminus q) →
       ((S.powersetCard 3).filter fun α ↦ τ ≤ ∑ i, blockChar S q α (x i) * u i).card < s} =
       {x | ∀ u : {v // v ∉ S} → ℝ, (∀ i, |u i| ≤ pminus q) →
-        (univ.filter fun α : ι ↦ τ ≤ ∑ i, blockChar S q α.1 (x i) * u i).card < s}ᶜ := by
+        (univ.filter fun α : ι ↦ τ ≤ ∑ i, blockChar S q α.val (x i) * u i).card < s}ᶜ := by
     ext x
     simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, hcardeq]
   rw [hcompl, probReal_compl_eq_one_sub MeasurableSet.of_discrete]

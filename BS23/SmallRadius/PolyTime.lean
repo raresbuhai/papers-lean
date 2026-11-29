@@ -109,7 +109,7 @@ theorem detRows_leadRows {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} 
     rowEntry (SoS.Solver.PDTestRat.scale C) r c
   have h1 : detRows (leadRows (SoS.Solver.PDTestRat.scale C) i) = N.det :=
     detRows_eq_det_of_rowEntry N (by simp [leadRows]) fun r c => by
-      rw [leadRows, rowEntry_tabulateTable_of_lt _ r.2 c.2]
+      rw [leadRows, rowEntry_tabulateTable_of_lt _ r.isLt c.isLt]
       rfl
   have h2 : N.map (Int.cast : ℤ → ℚ) = (D : ℚ) • lead M i := by
     ext r c
@@ -127,7 +127,7 @@ theorem leadPosL_iff {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC 
     exact_mod_cast SoS.Solver.PDTestRat.commonDen_pos C
   constructor
   · intro h i
-    have h1 := h i (List.mem_range.2 i.2)
+    have h1 := h i (List.mem_range.2 i.isLt)
     rw [decide_eq_true_iff] at h1
     have h2 : (0 : ℚ) < detRows (leadRows (SoS.Solver.PDTestRat.scale C) i) := by exact_mod_cast h1
     rw [detRows_leadRows hC i] at h2
@@ -422,8 +422,8 @@ theorem leadPosL' {d : α → ℕ} {C : α → List (List ℚ)} (hd : Computable
       (encPair input encUnary) SoS.Solver.PDTestRows.encRows :=
     leadRows_polytime.comp (g := fun p : α × ℕ => (SoS.Solver.PDTestRat.scale (C p.1), p.2))
       (hS.prod (snd _ _))
-  exact .of_tidy (ComputableTidilyInPolyTime.allWithInput (range.comp hd).tidy
-    (intLt' (const 0) (SoS.Solver.PDTestRows.detRows' hL)).tidy)
+  exact ComputableInPolyTime.allWithInput (range.comp hd)
+    (intLt' (const 0) (SoS.Solver.PDTestRows.detRows' hL))
 
 theorem clog2' {f : α → ℕ} (hf : ComputableInPolyTime f input encNat) :
     ComputableInPolyTime (fun a => Nat.clog 2 (f a)) input encUnary :=
@@ -575,15 +575,15 @@ theorem pickL' {ω : α → List ℚ} {b u : α → ℕ} (hω : ComputableInPoly
     hω.comp (fst _ _)
   have htake : ComputableInPolyTime (fun p : α × ℕ => (ω p.1).take (p.2 + 1))
       (encPair input encUnary) encV :=
-    .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hω1.tidy
-      (unary_add' (snd _ _) (const 1)).tidy)
+    (ComputableInPolyTime.listTakeWithInput hω1
+      (unary_add' (snd _ _) (const 1)))
   have hfind : ComputableInPolyTime (fun a => (List.range (ω a).length).find? fun i =>
       decide ((u a : ℚ) * (ω a).sum < 2 ^ b a * ((ω a).take (i + 1)).sum)) input
       (encOption encUnary) :=
     findWithInput (range.comp ((length_list encRat).comp hω))
       (rat_lt' (rat_mul' (rat_natCast' (hu.comp (fst _ _))) (rat_sum' hω1))
         (rat_mul' (rat_two_pow' (hb.comp (fst _ _))) (rat_sum' htake)))
-  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput hfind.tidy (const 0).tidy)
+  exact ComputableInPolyTime.optionGetDWithInput hfind (const 0)
 
 theorem remL' {Z : α → List (List ℚ)} {Rem : α → List ℕ} (hZ : ComputableInPolyTime Z input encM)
     (hRem : ComputableInPolyTime Rem input (encList encUnary)) :
@@ -649,11 +649,11 @@ theorem outL' (hQ : ComputableInPolyTime Q input encPar)
   unfold outL
   have hP := probR' hQ hd hZ hbR hRem
   have hacc := accOf' (par_ne' hQ) hP
-  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput
+  exact ComputableInPolyTime.optionGetDWithInput
     (BS23.Separating.PT.sosCore' (f := fun a => (probR (Q a) (d a) (Z a) (bR a) (Rem a),
       accOf (Q a).ne (probR (Q a) (d a) (Z a) (bR a) (Rem a)),
       accOf (Q a).ne (probR (Q a) (d a) (Z a) (bR a) (Rem a)))) (hP.prod (hacc.prod hacc))
-      (par_Lb' hQ)).tidy (ComputableTidilyInPolyTime.const []))
+      (par_Lb' hQ)) (ComputableInPolyTime.const [])
 
 theorem pivL' {u : α → ℕ} (hQ : ComputableInPolyTime Q input encPar)
     (hd : ComputableInPolyTime d input encUnary) (hZ : ComputableInPolyTime Z input encM)

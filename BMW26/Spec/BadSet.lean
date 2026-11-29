@@ -85,7 +85,7 @@ theorem exponent_le {γ P L : ℝ} (hγ : 0 < γ) (hγ1 : γ ≤ 1) (hP : 0 < P)
 /-- `exp (-n log m) = 1 / m^n`. -/
 theorem exp_neg_log {m : ℝ} (hm : 0 < m) (n : ℕ) :
     Real.exp (-((n : ℝ) * Real.log m)) = 1 / m ^ n := by
-  rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log hm, one_div]
+  rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hm, one_div]
 
 end BadS
 

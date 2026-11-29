@@ -443,7 +443,7 @@ theorem le_successProb1 {n : ℕ} (hL : Size1.Large n) {p : ℝ} (hp : 0 ≤ p) 
       have := Real.add_one_le_exp (-(1 - p)); linarith
     have h2' : p ^ Δ ≤ Real.exp (-((1 - p) * Δ)) := by
       calc p ^ Δ ≤ Real.exp (-(1 - p)) ^ Δ := pow_le_pow_left₀ hp h1 Δ
-        _ = Real.exp (-((1 - p) * Δ)) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-((1 - p) * Δ)) := by rw [← Real.exp_natCast_mul]; ring_nf
     have hnb := Size1.nb_facts (by omega) hp1 hlog hL.L2_le hL.nb hc h1024 hsk
     have h3 : Real.exp (-((1 - p) * Δ)) ≤ 1 / (400 * (n : ℝ) ^ 2) := by
       rw [show 1 / (400 * (n : ℝ) ^ 2) = Real.exp (-Real.log (400 * (n : ℝ) ^ 2)) by

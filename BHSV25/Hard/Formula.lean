@@ -120,7 +120,7 @@ theorem countP_range_eq {a : ℕ} (p : ℕ → Bool) :
     ext j
     simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk, mem_range]
     constructor
-    · rintro ⟨i, hi, rfl⟩; exact ⟨i.2, hi⟩
+    · rintro ⟨i, hi, rfl⟩; exact ⟨i.isLt, hi⟩
     · rintro ⟨hj, hp⟩; exact ⟨⟨j, hj⟩, hp, rfl⟩
   rw [h1, List.countP_eq_length_filter]
   rfl

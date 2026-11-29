@@ -243,11 +243,11 @@ theorem exists_accN_inO : ∃ D : ℕ, ComputableInO accN encRat encUnary
   have hden : ComputableInO (fun ε : ℚ ↦ encNat ε.den) encRat encBits L L :=
     (ComputableInO.of_eq (encIn := encNat) (encMid := encBits) (f := fun n ↦ encNat n)
       fun _ ↦ rfl).comp_linear ((ComputableInO.snd Encoding.encInt encNat).comp_linear hnd)
-  have hmapE := Universal.computableTidilyInDegree_map_eBit.inO_one.computableInO
+  have hmapE := Universal.computableInDegree_map_eBit.inO_one
   have hsgn : ComputableInO sgnBit encRat encUnary L L :=
     (ComputableInO.headD' (enc := encUnary) 0).comp_linear (hmapE.comp_linear hnum)
   have hc : ComputableInO (fun ε ↦ decide (sgnBit ε = 0)) encRat encBool L L :=
-    ComputableTidilyInDegree.unary_isZero.inO_one.computableInO.comp_linear hsgn
+    ComputableInDegree.unary_isZero.inO_one.comp_linear hsgn
   have hlen : ComputableInO (fun ε : ℚ ↦ (Encoding.encInt ε.num).length) encRat encUnary L L :=
     ComputableInO.lengthUnary.comp_linear hnum
   have hdrop := ComputableInO.drop' (hmapE.comp_linear hden) hlen

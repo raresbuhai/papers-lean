@@ -23,7 +23,7 @@ private theorem binary_of_unary {n : α → ℕ}
 private theorem binary_add' {m n : α → ℕ}
     (hm : ComputableInPolyTime m enc encNat) (hn : ComputableInPolyTime n enc encNat) :
     ComputableInPolyTime (fun x ↦ m x + n x) enc encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hm.tidy hn.tidy)
+  (ComputableInPolyTime.binary_add' hm hn)
 
 /-- Two unary ranges suffice to construct a rational square table. -/
 @[fun_prop]
@@ -266,13 +266,13 @@ theorem acceptable_polytime {a : α → RoundArgs} {B : α → Points} {v : α �
   have hd := ((fst _ _).comp (snd _ _)).comp ha
   have hz := mulVecL' hd (complement_polytime hd hB) hv
   have hq := dotL' hd hz hz
-  have hall := ComputableTidilyInPolyTime.allWithInput
-    (test := fun (_ : α) (q : ℚ) ↦ decide (-1 ≤ q ∧ q ≤ 1)) hv.tidy
+  have hall := ComputableInPolyTime.allWithInput
+    (test := fun (_ : α) (q : ℚ) ↦ decide (-1 ≤ q ∧ q ≤ 1)) hv
     (decide_and_polytime (rat_le' (const (-1)) (snd enc encRat))
-      (rat_le' (snd enc encRat) (const 1))).tidy
+      (rat_le' (snd enc encRat) (const 1)))
   have hall' : ComputableInPolyTime (fun x ↦ decide (∀ q ∈ v x, -1 ≤ q ∧ q ≤ 1))
       enc encBool := by
-    convert ComputableInPolyTime.of_tidy hall using 1
+    convert hall using 1
     funext x
     apply Bool.eq_iff_iff.mpr
     simp only [decide_eq_true_eq, List.all_eq_true]

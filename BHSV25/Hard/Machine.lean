@@ -25,7 +25,7 @@ theorem ofFn_pair_getD {m m' : ℕ} (f : Fin m → Fin m' → Bool) (u : Fin m) 
     (List.ofFn fun i : Fin (m * m') ↦ f (finProdFinEquiv.symm i).1
       (finProdFinEquiv.symm i).2).getD (u * m' + u') false = f u u' := by
   have hlt : (u : ℕ) * m' + u' < m * m' := by
-    have := u.2; have := u'.2; nlinarith
+    have := u.isLt; have := u'.isLt; nlinarith
   rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
   simp only [hlt, ↓reduceDIte, Option.getD_some]
   have hk : (⟨u * m' + u', hlt⟩ : Fin (m * m')) = finProdFinEquiv (u, u') := by

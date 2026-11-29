@@ -38,7 +38,7 @@ theorem log_le_add_two : log (N + 2) ≤ N + 2 := by
   linarith
 
 theorem exp_mul_log (k : ℕ) : exp (k * log (N + 2)) = ((N : ℝ) + 2) ^ k := by
-  rw [exp_nat_mul, exp_log (by positivity)]
+  rw [exp_natCast_mul, exp_log (by positivity)]
 
 /-- The number of levels, `⌈10 log(N + 2)⌉`. -/
 noncomputable def nLevels (N : ℕ) : ℕ := ⌈10 * log (N + 2)⌉₊
@@ -61,7 +61,7 @@ theorem le_two_pow_nLevels (hN : 1 ≤ N) : 20 * ((N : ℝ) + 2) ^ 2 ≤ 2 ^ nLe
   have h1 := one_le_log hN
   have hl2 := log_two_gt_d9
   have h6 : ((N : ℝ) + 2) ^ 6 ≤ 2 ^ nLevels N := by
-    rw [← exp_mul_log, ← exp_log (show (0 : ℝ) < 2 by norm_num), ← exp_nat_mul,
+    rw [← exp_mul_log, ← exp_log (show (0 : ℝ) < 2 by norm_num), ← exp_natCast_mul,
       exp_log (show (0 : ℝ) < 2 by norm_num), exp_le_exp]
     have := le_nLevels (N := N)
     push_cast
@@ -194,7 +194,7 @@ theorem chernoff_term_le (hN : 1 ≤ N) {Q : ℝ} (hQ : 0 < Q) {δ : ℝ} (hδ :
     have := sum_nSamples_le hN i
     simpa [S] using this
   have hpow : ((2 * N : ℕ) : ℝ) ^ S = exp (S * log ((2 * N : ℕ) : ℝ)) := by
-    rw [exp_nat_mul, exp_log hcard]
+    rw [exp_natCast_mul, exp_log hcard]
   -- The requirement on `q`.
   have hlogt : log t ≤ 11 * Λ := (log_le_sub_one_of_pos (by linarith)).trans (by linarith)
   have hlogδ : log (1 / δ) ≤ D := log_le_log (by positivity) (by gcongr; norm_num)

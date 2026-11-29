@@ -27,7 +27,7 @@ def compBits (n : ℕ) (b : List Bool) : List Bool := (List.range n).map fun v �
 theorem mem_vertexSet_compBits (G : Graph) (b : List Bool) (v : Fin G.1) :
     v ∈ G.vertexSet (compBits G.1 b) ↔ v ∉ G.vertexSet b := by
   rw [Graph.vertexSet, Graph.vertexSet, Finset.mem_filter, Finset.mem_filter,
-    List.getD_eq_getElem _ _ (by rw [compBits, List.length_map, List.length_range]; exact v.2)]
+    List.getD_eq_getElem _ _ (by rw [compBits, List.length_map, List.length_range]; exact v.isLt)]
   simp [compBits]
 
 theorem vertexSet_compBits (G : Graph) (b : List Bool) :

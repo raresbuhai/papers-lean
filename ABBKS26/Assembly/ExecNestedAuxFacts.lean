@@ -120,8 +120,8 @@ theorem unitExp_polytime {α : Type} {input : α ↪ List Bool}
       input (encList encNat) := by
   unfold unitExp
   apply mapWithInput (range.comp hv)
-  exact ite_decide (.of_tidy (ComputableTidilyInPolyTime.decide_eq'
-    (snd _ _).tidy (hi.comp (fst _ _)).tidy))
+  exact ite_decide (ComputableInPolyTime.decide_eq'
+    (snd _ _) (hi.comp (fst _ _)))
     (he.comp (fst _ _)) (const 0)
 
 @[fun_prop]

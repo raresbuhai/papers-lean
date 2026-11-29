@@ -176,6 +176,6 @@ theorem run_eq (hk : 1 ≤ k) (M : Tensor k n) : run k T ⟨n, M⟩ = decide (Ac
     exact ⟨guessOf f, (guessOK_iff hk M f).1 h⟩
   · rintro ⟨g, hg⟩
     obtain ⟨f, rfl⟩ := guessOf_surjective g
-    exact ⟨finFunctionFinEquiv f, (finFunctionFinEquiv f).2, (guessOK_iff hk M f).2 hg⟩
+    exact ⟨finFunctionFinEquiv f, (finFunctionFinEquiv f).isLt, (guessOK_iff hk M f).2 hg⟩
 
 end BHJK25.RS.AlgAux

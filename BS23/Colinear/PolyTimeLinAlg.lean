@@ -54,12 +54,12 @@ theorem RepT.row {m d : ℕ} {P : List (List ℚ)} {Y : Fin m → Fin d → ℚ}
     (j : Fin m) : RepV (P.getD j []) (Y j) := h j
 
 theorem repV_map_range {d : ℕ} (g : ℕ → ℚ) (w : Fin d → ℚ) (h : ∀ a : Fin d, g a = w a) :
-    RepV ((List.range d).map g) w := fun a ↦ by rw [getD_map_range g 0 a.2, h]
+    RepV ((List.range d).map g) w := fun a ↦ by rw [getD_map_range g 0 a.isLt, h]
 
 theorem repT_map_range {m d : ℕ} (g : ℕ → ℕ → ℚ) (Y : Fin m → Fin d → ℚ)
     (h : ∀ (j : Fin m) (a : Fin d), g j a = Y j a) :
     RepT ((List.range m).map fun j ↦ (List.range d).map (g j)) Y := fun j a ↦ by
-  rw [ent, getD_map_range _ [] j.2, getD_map_range _ 0 a.2, h]
+  rw [ent, getD_map_range _ [] j.isLt, getD_map_range _ 0 a.isLt, h]
 
 theorem ent_pointsFun (pts : Points) : RepT pts (pointsFun pts) := fun _ _ ↦ rfl
 
@@ -149,7 +149,7 @@ theorem adjugate_eq {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC :
     else rowEntry (SoS.Solver.PDTestRat.scale C) r c
   have h1 : detRows (adjRows (SoS.Solver.PDTestRat.scale C) D i j) = N.det :=
     detRows_eq_det_of_rowEntry N (by simp [adjRows]) fun r c ↦ by
-      rw [adjRows, rowEntry_tabulateTable_of_lt _ r.2 c.2]
+      rw [adjRows, rowEntry_tabulateTable_of_lt _ r.isLt c.isLt]
       rfl
   have h2 : N.map (Int.cast : ℤ → ℚ) =
       (D : ℚ) • (lead M i).updateRow (Fin.last i) (Pi.single ⟨j.val, Nat.lt_succ_of_le hji⟩ 1) := by

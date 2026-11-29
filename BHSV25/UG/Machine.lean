@@ -35,7 +35,7 @@ theorem invTable_polytime : ComputableInPolyTime invTable (encList encNat) (encL
       (encPair (encList encNat) encUnary) encNat := toBin.comp (snd _ _)
   have hidx : ComputableInPolyTime (fun p : List ℕ × ℕ ↦ p.1.idxOf p.2)
       (encPair (encList encNat) encUnary) encNat :=
-    toBin.comp (.of_tidy (ComputableTidilyInPolyTime.idxOfWithInput (fst _ _).tidy hval.tidy))
+    toBin.comp (ComputableInPolyTime.idxOfWithInput (fst _ _) hval)
   exact mapWithInput (f := fun (π : List ℕ) (a : ℕ) ↦ π.idxOf a) hl hidx
 
 /-- **The double cover runs in polynomial time.** -/

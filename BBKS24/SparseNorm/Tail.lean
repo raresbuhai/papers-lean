@@ -206,7 +206,7 @@ theorem chernoff (μ : Measure X) [IsProbabilityMeasure μ] {h : X → ℝ} {a �
         · exact fun j _ ↦ mgf_nonneg
         · exact hmgf1 j
     _ = exp (-(Fintype.card R * ε * α / a)) := by
-        rw [prod_const, card_univ, ← exp_nat_mul, ← exp_add]
+        rw [prod_const, card_univ, ← exp_natCast_mul, ← exp_add]
         congr 1
         rw [hl]
         field_simp

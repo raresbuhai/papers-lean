@@ -52,7 +52,7 @@ open Classical in
 theorem adjTable_getD (G : Graph) (u v : Fin G.1) :
     (adjTable G).getD (u * G.1 + v) false = decide (G.2.Adj u v) := by
   have hlt : (u : ℕ) * G.1 + v < G.1 * G.1 := by
-    have := u.2; have := v.2; nlinarith
+    have := u.isLt; have := v.isLt; nlinarith
   unfold adjTable
   rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
   simp only [hlt, ↓reduceDIte, Option.getD_some]
@@ -70,7 +70,7 @@ theorem countP_range_eq_card {n : ℕ} (f : ℕ → Bool) :
     congr 1
   rw [h1]
   refine card_bij (fun v hv ↦ ⟨v, mem_range.1 (mem_filter.1 hv).1⟩) (by simp)
-    (fun _ _ _ _ h ↦ by simpa using congrArg Fin.val h) (fun v hv ↦ ⟨v.1, ?_, rfl⟩)
+    (fun _ _ _ _ h ↦ by simpa using congrArg Fin.val h) (fun v hv ↦ ⟨v.val, ?_, rfl⟩)
   simpa using hv
 
 theorem checkL_iff (k num den : ℕ) (G : Graph) (c : List ℕ) :
@@ -86,9 +86,9 @@ theorem checkL_iff (k num den : ℕ) (G : Graph) (c : List ℕ) :
   rw [Bool.and_eq_true, decide_eq_true_iff, hcount, List.all_eq_true]
   refine and_congr_left fun _ ↦ ⟨fun h u v huv hu ↦ ?_, fun h p hp ↦ ?_⟩
   · have hp : (u : ℕ) * G.1 + v ∈ List.range (G.1 * G.1) := by
-      rw [List.mem_range]; have := u.2; have := v.2; nlinarith
+      rw [List.mem_range]; have := u.isLt; have := v.isLt; nlinarith
     have h1 := h _ hp
-    have hv : (v : ℕ) < G.1 := v.2
+    have hv : (v : ℕ) < G.1 := v.isLt
     have hdiv : ((u : ℕ) * G.1 + v) / G.1 = u := by
       rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt hv, zero_add]
     have hmod : ((u : ℕ) * G.1 + v) % G.1 = v := by
@@ -113,9 +113,9 @@ theorem checkL_iff (k num den : ℕ) (G : Graph) (c : List ℕ) :
     unfold pairOK
     rw [hpuv, adjTable_getD]
     have hdiv : ((u : ℕ) * G.1 + v) / G.1 = u := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt v.2, zero_add]
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt v.isLt, zero_add]
     have hmod : ((u : ℕ) * G.1 + v) % G.1 = v := by
-      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt v.2]
+      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt v.isLt]
     rw [hdiv, hmod]
     by_cases huv : G.2.Adj u v
     · by_cases hk : k ≤ c.getD u k
@@ -154,7 +154,7 @@ abbrev encCheck : (ℕ × List Bool) × List ℕ ↪ List Bool :=
 
 theorem toBinary' {α : Type} {input : α ↪ List Bool} {f : α → ℕ}
     (hf : ComputableInPolyTime f input encUnary) : ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 /-- The number of vertices, capped by the length of the table, in unary. -/
 def nU (x : (ℕ × List Bool) × List ℕ) : ℕ := min (x.1.2.length + 1) x.1.1
@@ -234,14 +234,14 @@ theorem hasColoring_of_mColorable {k : ℕ} {M : Matrix (Fin k) (Fin k) ℝ} {ε
     intro v
     unfold Graph.color
     rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn]
-    simp only [v.2, ↓reduceDIte, Option.getD_some, Fin.eta]
+    simp only [v.isLt, ↓reduceDIte, Option.getD_some, Fin.eta]
   refine ⟨c, fun u v huv hu ↦ ?_, ?_⟩
   · rw [hcol] at hu ⊢
     rw [hcol]
     have huS : u ∉ S := by intro h; rw [ite_eq_left h] at hu; exact lt_irrefl _ hu
     rw [ite_eq_right huS]
     by_cases hvS : v ∈ S
-    · rw [ite_eq_left hvS]; exact (χ u).2.ne
+    · rw [ite_eq_left hvS]; exact (χ u).isLt.ne
     · rw [ite_eq_right hvS]
       intro heq
       rcases hmono u v huv (Fin.ext heq) with h | h
@@ -252,7 +252,7 @@ theorem hasColoring_of_mColorable {k : ℕ} {M : Matrix (Fin k) (Fin k) ℝ} {ε
       intro v hv
       rw [mem_compl] at hv
       simp only [mem_filter, mem_univ, true_and, hcol, ite_eq_right hv]
-      exact (χ v).2
+      exact (χ v).isLt
     have h1 := card_le_card hsub
     rw [card_compl, Fintype.card_fin] at h1
     have h2 : (S.card : ℝ) ≤ G.1 := by exact_mod_cast (card_le_univ S).trans (by simp)
@@ -419,7 +419,7 @@ theorem npSubsetP_of_npHard {P : Graph → Prop} {k : ℕ} {δ δ' : ℝ} (hδ :
   have hpos : 0 < G.1 := by
     by_contra h0
     have h0' : (G.1 : ℝ) = 0 := by exact_mod_cast (show G.1 = 0 by omega)
-    refine hG ⟨[], fun u ↦ absurd u.2 (by omega), ?_⟩
+    refine hG ⟨[], fun u ↦ absurd u.isLt (by omega), ?_⟩
     rw [h0', mul_zero]
     exact Nat.cast_nonneg _
   refine ⟨hpos, fun c hc ↦ ?_⟩

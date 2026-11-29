@@ -74,10 +74,10 @@ theorem sum_map_le_of_sublist {α : Type*} {l₁ l₂ : List α} (hs : List.Subl
 /-- Sums over the edges of `graphOf n kept` are sums over the kept pairs. -/
 theorem sum_edgeFinset_graphOf {n : ℕ} {kept : List (ℕ × ℕ)}
     (hin : ∀ p ∈ kept, p.1 < n ∧ p.2 < n) (hs : SimpleList kept)
-    {_ : Fintype (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).edgeSet}
+    {_ : Fintype (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).edgeSet}
     (g : Sym2 (Fin n) → ℝ) (g' : ℕ × ℕ → ℝ)
-    (hg : ∀ a b : Fin n, a ≠ b → g s(a, b) = g' (a.1, b.1)) :
-    ∑ e ∈ (SimpleGraph.fromRel fun a b : Fin n ↦ (a.1, b.1) ∈ kept).edgeFinset, g e =
+    (hg : ∀ a b : Fin n, a ≠ b → g s(a, b) = g' (a.val, b.val)) :
+    ∑ e ∈ (SimpleGraph.fromRel fun a b : Fin n ↦ (a.val, b.val) ∈ kept).edgeFinset, g e =
       (kept.map g').sum := by
   classical
   obtain ⟨hl, hn, hr⟩ := hs
@@ -105,8 +105,8 @@ theorem sum_edgeFinset_graphOf {n : ℕ} {kept : List (ℕ × ℕ)}
     simp only [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet,
       SimpleGraph.fromRel_adj] at he
     obtain ⟨hab, h | h⟩ := he
-    · exact ⟨(a.1, b.1), List.mem_toFinset.2 h, rfl⟩
-    · exact ⟨(b.1, a.1), List.mem_toFinset.2 h, Sym2.eq_swap⟩
+    · exact ⟨(a.val, b.val), List.mem_toFinset.2 h, rfl⟩
+    · exact ⟨(b.val, a.val), List.mem_toFinset.2 h, Sym2.eq_swap⟩
   · intro p hp
     rw [List.mem_toFinset] at hp
     rw [hg _ _ fun h ↦ hl p hp (congrArg Fin.val h)]
@@ -125,8 +125,8 @@ theorem scoreN_mem {n : ℕ} {h : Fin n → Fin n → ℝ} (h01 : ∀ i j, 0 ≤
 
 /-- On `Fin n`, `scoreN h` is `h`. -/
 theorem scoreN_val {n : ℕ} (h : Fin n → Fin n → ℝ) (a b : Fin n) :
-    scoreN h (a.1, b.1) = h a b := by
-  simp [scoreN, a.2, b.2]
+    scoreN h (a.val, b.val) = h a b := by
+  simp [scoreN, a.isLt, b.isLt]
 
 /-- **A lower bound on the average score** of the sampled graph: the total score of the samples,
 minus the number of dropped samples, over `S`. -/

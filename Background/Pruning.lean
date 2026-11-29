@@ -253,7 +253,7 @@ theorem card_inter_lt {n k ℓ₀ : ℕ} {U : Finset (Fin n)} (hU : U.card = k)
   by_contra hle
   rw [not_lt] at hle
   have hB : (S \ U).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h
     exact hne (eq_of_subset_of_card_le (sdiff_eq_empty_iff_subset.1 h)
       (by rw [hU, hS.card_eq]))

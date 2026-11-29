@@ -58,8 +58,8 @@ theorem grid_polytime (B : Args → Points)
   unfold grid
   apply ite_decide hc
   · exact SpecNetGrid.run_polytime_of (by fun_prop) mesh_polytime (snd _ _)
-      (.of_tidy (ComputableTidilyInPolyTime.listTakeWithInput
-        hB.tidy dimension_polytime.tidy))
+      (ComputableInPolyTime.listTakeWithInput
+        hB dimension_polytime)
   · exact const []
 
 theorem grid_length (B : Args → Points) (a : Args) :

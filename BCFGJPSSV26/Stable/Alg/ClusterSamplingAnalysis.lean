@@ -51,7 +51,7 @@ variable (K : KSData)
 theorem foldl_range_eq_runFin {σ : Type*} {Kc : ℕ} (f : σ → ℕ → σ) (x₀ : σ) (ch : ℕ → ℕ) :
     ∀ (M : ℕ) (u : Fin M → Fin Kc), (∀ i (h : i < M), ch i = u ⟨i, h⟩) →
       (List.range M).foldl (fun st t ↦ f st (ch t)) x₀ =
-        runFin (fun _ st v ↦ f st v.1) x₀ M u
+        runFin (fun _ st v ↦ f st v.val) x₀ M u
   | 0, _, _ => rfl
   | M + 1, u, hu => by
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,
@@ -99,7 +99,7 @@ theorem witness {st : KSState} (hI : K.Inv st) (h2 : st.phase = 2) :
       obtain ⟨i, hi, he⟩ := K.dumOf_cand hc
       refine ⟨i, (K.mem_GamE.1 hi).1, ?_⟩
       unfold phi
-      rw [K.toDum_leader i.2 he]
+      rw [K.toDum_leader i.isLt he]
     radius_ge := fun c hc ↦ (hb.rad c hc).1
     radius_le := fun c hc ↦ (hb.rad c hc).2
     Gam_sub := fun c hc ↦ by

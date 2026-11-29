@@ -225,25 +225,25 @@ theorem row_colC (i : Fin X.k) (u : Fin (2 * X.H)) : X.M (X.colC i u) = X.M i :=
 abbrev HU := {x : Fin X.k × Fin X.k × Fin X.D // (x.2.2 : ℕ) < X.w x.1 x.2.1}
 
 /-- The partner `(j, i, t)` of a host unit `(i, j, t)`. -/
-def swap (x : X.HU) : X.HU := ⟨(x.1.2.1, x.1.1, x.1.2.2), by rw [X.w_symm]; exact x.2⟩
+def swap (x : X.HU) : X.HU := ⟨(x.val.2.1, x.val.1, x.val.2.2), by rw [X.w_symm]; exact x.property⟩
 
 theorem swap_swap (x : X.HU) : X.swap (X.swap x) = x := rfl
 
-theorem fst_ne_snd (x : X.HU) : x.1.1 ≠ x.1.2.1 := by
+theorem fst_ne_snd (x : X.HU) : x.val.1 ≠ x.val.2.1 := by
   intro h
-  have := x.2
+  have := x.property
   rw [h, X.w_diag] at this
   exact Nat.not_lt_zero _ this
 
 theorem swap_ne (x : X.HU) : X.swap x ≠ x := by
   intro h
-  exact X.fst_ne_snd x (congrArg (fun y : X.HU ↦ y.1.1) h).symm
+  exact X.fst_ne_snd x (congrArg (fun y : X.HU ↦ y.val.1) h).symm
 
 /-- The types: a host unit, a color unit, `α < m` and `β ≤ m`. -/
 abbrev Ty := X.HU × Fin (2 * X.H) × Fin X.m × Fin (X.m + 1)
 
 /-- The color unit `u` of the host unit `x` has another color than `u + H`. -/
-def cp (x : X.HU) (u : Fin (2 * X.H)) : Prop := X.colC x.1.1 u ≠ X.colC x.1.1 (Units.sh X.H u)
+def cp (x : X.HU) (u : Fin (2 * X.H)) : Prop := X.colC x.val.1 u ≠ X.colC x.val.1 (Units.sh X.H u)
 
 noncomputable instance (x : X.HU) (u : Fin (2 * X.H)) : Decidable (X.cp x u) := by
   unfold cp; infer_instance
@@ -407,7 +407,7 @@ theorem fst_eq_of_W0_neg {τ τ' : X.Ty} (h : X.W0 τ τ' = -1) : τ'.1 = X.swap
   have := zi_nonneg (X.absb τ ∧ X.absb τ' ∧ τ'.1 = τ.1 ∧ τ'.2.1 = τ.2.1)
   linarith
 
-theorem gr_eq_of_W0_pos {τ τ' : X.Ty} (h : X.W0 τ τ' = 1) : τ.1.1.1 = τ'.1.1.1 := by
+theorem gr_eq_of_W0_pos {τ τ' : X.Ty} (h : X.W0 τ τ' = 1) : τ.1.val.1 = τ'.1.val.1 := by
   by_contra hne
   unfold W0 at h
   have e1 : zi (X.copy τ ∧ τ' = τ) = 0 := zi_of_not (fun h' ↦ hne (by rw [h'.2]))
@@ -420,13 +420,13 @@ theorem gr_eq_of_W0_pos {τ τ' : X.Ty} (h : X.W0 τ τ' = 1) : τ.1.1.1 = τ'.1
   linarith
 
 theorem W0_neg (τ τ' : X.Ty) (h : X.W0 τ τ' = -1) :
-    τ.1.1.1 ≠ τ'.1.1.1 ∧ 1 ≤ X.q τ.1.1.1 τ'.1.1.1 := by
+    τ.1.val.1 ≠ τ'.1.val.1 ∧ 1 ≤ X.q τ.1.val.1 τ'.1.val.1 := by
   have hx := X.fst_eq_of_W0_neg h
-  have hj : τ'.1.1.1 = τ.1.1.2.1 := by rw [hx]; rfl
+  have hj : τ'.1.val.1 = τ.1.val.2.1 := by rw [hx]; rfl
   rw [hj]
   refine ⟨X.fst_ne_snd τ.1, ?_⟩
   unfold q
-  have hw : 1 ≤ X.w τ.1.1.1 τ.1.1.2.1 := lt_of_le_of_lt (Nat.zero_le _) τ.1.2
+  have hw : 1 ≤ X.w τ.1.val.1 τ.1.val.2.1 := lt_of_le_of_lt (Nat.zero_le _) τ.1.property
   exact Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (Nat.mul_ne_zero
     (Nat.one_le_iff_ne_zero.1 (X.one_le_p _)) (Nat.one_le_iff_ne_zero.1 (X.one_le_p _)))
     (by omega))
@@ -434,7 +434,7 @@ theorem W0_neg (τ τ' : X.Ty) (h : X.W0 τ τ' = -1) :
 /-! ### Regularity -/
 
 theorem sum_HU {R : Type*} [AddCommMonoid R] (G : Fin X.k → Fin X.k → R) :
-    ∑ x : X.HU, G x.1.1 x.1.2.1 = ∑ i, ∑ j, X.w i j • G i j := by
+    ∑ x : X.HU, G x.val.1 x.val.2.1 = ∑ i, ∑ j, X.w i j • G i j := by
   rw [← sum_subtype (univ.filter fun x : Fin X.k × Fin X.k × Fin X.D ↦
     (x.2.2 : ℕ) < X.w x.1 x.2.1) (by simp) (fun x ↦ G x.1 x.2.1), sum_filter]
   simp only [Fintype.sum_prod_type]
@@ -451,27 +451,27 @@ theorem sum_ty_fst {R : Type*} [AddCommMonoid R] (F : X.HU → R) :
   simp [cnt, Fintype.card_prod]
 
 theorem reg (τ : X.Ty) :
-    ∑ τ' : X.Ty, (if τ.1.1.1 ≠ τ'.1.1.1 then X.q τ.1.1.1 τ'.1.1.1 else 0) = X.d₀ := by
-  have hif : ∀ τ' : X.Ty, (if τ.1.1.1 ≠ τ'.1.1.1 then X.q τ.1.1.1 τ'.1.1.1 else 0) =
-      X.q τ.1.1.1 τ'.1.1.1 := by
+    ∑ τ' : X.Ty, (if τ.1.val.1 ≠ τ'.1.val.1 then X.q τ.1.val.1 τ'.1.val.1 else 0) = X.d₀ := by
+  have hif : ∀ τ' : X.Ty, (if τ.1.val.1 ≠ τ'.1.val.1 then X.q τ.1.val.1 τ'.1.val.1 else 0) =
+      X.q τ.1.val.1 τ'.1.val.1 := by
     intro τ'
     split_ifs with h
     · rfl
     · rw [not_not] at h; rw [← h, X.q_diag]
   simp_rw [hif]
-  rw [X.sum_ty_fst (fun x ↦ X.q τ.1.1.1 x.1.1), X.sum_HU (fun i _ ↦ X.q τ.1.1.1 i)]
+  rw [X.sum_ty_fst (fun x ↦ X.q τ.1.val.1 x.val.1), X.sum_HU (fun i _ ↦ X.q τ.1.val.1 i)]
   simp only [smul_eq_mul]
-  have h1 : ∀ i, ∑ j, X.w i j * X.q τ.1.1.1 i = X.s i * X.q τ.1.1.1 i := by
+  have h1 : ∀ i, ∑ j, X.w i j * X.q τ.1.val.1 i = X.s i * X.q τ.1.val.1 i := by
     intro i; rw [← sum_mul]; rfl
   simp_rw [h1]
-  have h2 : ∑ i, X.s i * X.q τ.1.1.1 i = X.P * X.P := by
+  have h2 : ∑ i, X.s i * X.q τ.1.val.1 i = X.P * X.P := by
     unfold q
-    have : ∀ i, X.s i * (X.p τ.1.1.1 * X.p i * X.w τ.1.1.1 i) =
-        X.p τ.1.1.1 * X.P * X.w τ.1.1.1 i := by
+    have : ∀ i, X.s i * (X.p τ.1.val.1 * X.p i * X.w τ.1.val.1 i) =
+        X.p τ.1.val.1 * X.P * X.w τ.1.val.1 i := by
       intro i; rw [← X.p_mul_s i]; ring
     simp_rw [this]
     rw [← mul_sum]
-    change X.p τ.1.1.1 * X.P * X.s τ.1.1.1 = X.P * X.P
+    change X.p τ.1.val.1 * X.P * X.s τ.1.val.1 = X.P * X.P
     rw [mul_right_comm, X.p_mul_s]
   rw [h2]
   unfold d₀
@@ -483,7 +483,7 @@ theorem reg (τ : X.Ty) :
 noncomputable abbrev design : Design where
   Ty := X.Ty
   K := X.k
-  gr τ := τ.1.1.1
+  gr τ := τ.1.val.1
   r := X.r
   q := X.q
   d₀ := X.d₀

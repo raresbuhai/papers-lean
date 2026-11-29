@@ -144,7 +144,7 @@ theorem s_ge : 632 / (X.ε * X.β) ≤ X.s := X.P.s_ge H.β_pos H.L_ge
 /-- There is a client, since `opt > 0`. -/
 theorem one_le_n : 1 ≤ X.I.n := by
   by_contra h
-  have : IsEmpty (Fin X.I.n) := ⟨fun j ↦ by have := j.2; omega⟩
+  have : IsEmpty (Fin X.I.n) := ⟨fun j ↦ by have := j.isLt; omega⟩
   have h0 : X.I.costF X.O = 0 := by
     unfold Instance.costF
     rw [univ_eq_empty, sum_empty]

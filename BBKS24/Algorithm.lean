@@ -289,7 +289,7 @@ theorem vertexSet_selectedL {n M j k : ℕ} (hj0 : 0 < j) (hjM : j < M) {G : Sim
     vertexSet n (selectedL n M j k E (α.map Fin.val)) = selected ((j : ℝ) / M) G k α.toFinset := by
   ext v
   rw [mem_vertexSet, selectedL, List.mem_filter, selected, mem_filter]
-  simp only [List.mem_range, v.2, true_and, mem_univ]
+  simp only [List.mem_range, v.isLt, true_and, mem_univ]
   exact selTest_iff hj0 hjM hE v hα h3
 
 /-! ### The triples -/
@@ -319,7 +319,7 @@ theorem exists_mem_triples {n : ℕ} {α : Finset (Fin n)} (h3 : α.card = 3) :
     have hbc : b < c := lt_of_le_of_ne hs.2 hnd.2
     simp only [triples, List.map_cons, List.map_nil, List.mem_flatMap, List.mem_range,
       List.mem_filter, decide_eq_true_eq, List.mem_map]
-    exact ⟨a, a.2, b, ⟨b.2, hab⟩, c, ⟨c.2, hbc⟩, rfl⟩
+    exact ⟨a, a.isLt, b, ⟨b.isLt, hab⟩, c, ⟨c.isLt, hbc⟩, rfl⟩
 
 /-! ### The algorithm -/
 

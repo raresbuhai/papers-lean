@@ -34,7 +34,7 @@ theorem mem_missing_iff (c : List ℕ) (y : Fin G.1) (a : ℕ) :
     decide_eq_true_eq, not_and]
   constructor
   · rintro ⟨ha, h⟩
-    refine ⟨ha, fun z hz ↦ h z z.2 ?_⟩
+    refine ⟨ha, fun z hz ↦ h z z.isLt ?_⟩
     rw [Alg.adjBit_adjTable]; simpa using hz
   · rintro ⟨ha, h⟩
     refine ⟨ha, fun z hz hadj ↦ h ⟨z, hz⟩ ?_⟩
@@ -51,8 +51,8 @@ theorem mem_missing_self (χ : Fin G.1 → Fin k) (hχ : ∀ u v, G.2.Adj u v �
     (c : List ℕ) (hc : ∀ y : Fin G.1, c.getD y k < k → c.getD y k = χ y) (y : Fin G.1) :
     (χ y : ℕ) ∈ missing G.1 k (adjTable G) c y := by
   rw [mem_missing_iff]
-  refine ⟨(χ y).2, fun z hz h ↦ ?_⟩
-  have hzk : c.getD z k < k := by rw [h]; exact (χ y).2
+  refine ⟨(χ y).isLt, fun z hz h ↦ ?_⟩
+  have hzk : c.getD z k < k := by rw [h]; exact (χ y).isLt
   rw [hc z hzk] at h
   exact hχ y z hz (Fin.ext h.symm)
 
@@ -64,7 +64,7 @@ theorem getD_recolorStep (c : List ℕ) (y : Fin G.1) :
     (recolorStep G.1 k (adjTable G) c).getD y k =
       if recolorable G.1 k (adjTable G) c y then (missing G.1 k (adjTable G) c y).headD k
       else c.getD y k :=
-  Net.getD_map_range G.1 _ k y.2
+  Net.getD_map_range G.1 _ k y.isLt
 
 theorem missing_congr {c c' : List ℕ} (h : ∀ z : Fin G.1, c.getD z k = c'.getD z k)
     (y : Fin G.1) : missing G.1 k (adjTable G) c y = missing G.1 k (adjTable G) c' y := by

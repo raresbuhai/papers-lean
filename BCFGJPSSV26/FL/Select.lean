@@ -34,7 +34,7 @@ theorem exists_optFL (hI : I.Valid) (f : ℝ) :
     ∃ O : Finset (Fin I.m), O.Nonempty ∧ I.optFL f = I.cost O + f * O.card := by
   have : Nonempty {S : Finset (Fin I.m) // S.Nonempty} := ⟨⟨{⟨0, hI.one_le_m⟩}, by simp⟩⟩
   obtain ⟨⟨O, hO⟩, h⟩ := Finite.exists_min
-    (fun S : {S : Finset (Fin I.m) // S.Nonempty} ↦ I.cost S.1 + f * S.1.card)
+    (fun S : {S : Finset (Fin I.m) // S.Nonempty} ↦ I.cost S.val + f * S.val.card)
   refine ⟨O, hO, le_antisymm ?_ (le_ciInf h)⟩
   exact ciInf_le (Set.finite_range _).bddBelow (⟨O, hO⟩ : {S : Finset (Fin I.m) // S.Nonempty})
 
@@ -52,7 +52,7 @@ theorem cost_trivialSol_le_cost (hI : I.Valid) (hn : 1 ≤ I.n) {S : Finset (Fin
   rw [h]
   have hmem : (⟨nearest (toRaw I) j, nearest_lt hm j⟩ : Fin I.m) ∈
       I.centers (trivialSol (toRaw I)) :=
-    Instance.mem_centers.2 (mem_trivialSol.2 ⟨j, j.2, rfl⟩)
+    Instance.mem_centers.2 (mem_trivialSol.2 ⟨j, j.isLt, rfl⟩)
   refine (Instance.dSet_le hmem _).trans ?_
   unfold Instance.dd
   exact_mod_cast nearest_le hm j i

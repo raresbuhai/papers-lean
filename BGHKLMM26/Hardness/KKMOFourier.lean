@@ -125,10 +125,10 @@ theorem cutoffInfluence_listAvg_le {α : Type*} (K : ℕ) (i : I) {l : List α} 
     cutoffInfluence K i (fun x ↦ (l.map fun a ↦ h a x).sum / l.length) ≤
       (l.map fun a ↦ cutoffInfluence K i (h a)).sum / l.length := by
   have e1 : (fun x ↦ (l.map fun a ↦ h a x).sum / l.length) =
-      fun x ↦ (∑ k : Fin l.length, h l[k.1] x) / l.length := by
+      fun x ↦ (∑ k : Fin l.length, h l[k.val] x) / l.length := by
     funext x; rw [Fin.sum_univ_fun_getElem l (fun a ↦ h a x)]
   rw [e1, ← Fin.sum_univ_fun_getElem l (fun a ↦ cutoffInfluence K i (h a))]
-  exact cutoffInfluence_avg_le (List.length_pos_iff.mpr hl) K i (fun k ↦ h l[k.1])
+  exact cutoffInfluence_avg_le (List.length_pos_iff.mpr hl) K i (fun k ↦ h l[k.val])
 
 /-! ### Permutations of the coordinates -/
 

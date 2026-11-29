@@ -65,7 +65,7 @@ theorem ugValue_le_zero_of_R_zero {G : UGInstance} (hv : UGValid G) (hR : G.2.2.
         omega
     rw [hopt, hcs] at h
     simp at h
-  · have := (σ ⟨0, hm⟩).2
+  · have := (σ ⟨0, hm⟩).isLt
     omega
 
 /-- **Bansal and Khot's theorem**, from the hardness of left-regular Unique Games

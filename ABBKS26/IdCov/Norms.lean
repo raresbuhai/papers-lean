@@ -192,7 +192,7 @@ theorem degree_bounds
     nlinarith
   · dsimp only [tDegree]
     nlinarith [sq_nonneg (logInv w : ℤ)]
-  · have hn := Nat.pow_pred_clog_lt_self (by norm_num : 1 < 2)
+  · have hn := Nat.pow_pred_clog_lt_self 2
       (show 1 < ⌈w⁻¹⌉₊ from by
         have htwo : (2 : ℚ) ≤ w⁻¹ :=
           (le_inv_comm₀ (by norm_num) hw.1).mpr (by simpa only [one_div] using hw.2)

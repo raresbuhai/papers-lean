@@ -128,7 +128,7 @@ theorem okZ_polytime : ComputableInPolyTime
       encUnary := (fst _ _).comp ((fst _ _).comp (fst _ _))
   have hrange : ComputableInPolyTime
       (fun q : ((ℕ × List (List ℤ)) × (ℤ × ℤ)) × List ℕ ↦ List.range q.1.1.1) I
-      (encList encUnary) := .of_tidy (ComputableTidilyInPolyTime.range.comp hn.tidy)
+      (encList encUnary) := ComputableInPolyTime.range.comp hn
   set J := encPair I encUnary
   have hq : ComputableInPolyTime (fun z : (((ℕ × List (List ℤ)) × (ℤ × ℤ)) × List ℕ) × ℕ ↦ z.1)
       J I := fst _ _
@@ -165,7 +165,7 @@ theorem stopZ_polytime : ComputableInPolyTime
   have hn : ComputableInPolyTime (fun r : (ℕ × List (List ℤ)) × (ℤ × ℤ) ↦ r.1.1) encStop
       encUnary := (fst _ _).comp (fst _ _)
   have hrange : ComputableInPolyTime (fun r : (ℕ × List (List ℤ)) × (ℤ × ℤ) ↦ List.range r.1.1)
-      encStop (encList encUnary) := .of_tidy (ComputableTidilyInPolyTime.range.comp hn.tidy)
+      encStop (encList encUnary) := ComputableInPolyTime.range.comp hn
   set J := encPair encStop encUnary
   have hr : ComputableInPolyTime (fun z : ((ℕ × List (List ℤ)) × (ℤ × ℤ)) × ℕ ↦ z.1) J encStop :=
     fst _ _
@@ -178,7 +178,7 @@ theorem stopZ_polytime : ComputableInPolyTime
   have hok := okZ_polytime.comp (hr.prod hsel)
   have htest : ComputableInPolyTime (fun z : ((ℕ × List (List ℤ)) × (ℤ × ℤ)) × ℕ ↦
       !okZ z.1.1.1 z.1.1.2 z.1.2.1 z.1.2.2 (selOf z.1.1.1 z.2 z.1.1.2)) J encBool :=
-    .of_tidy (ComputableTidilyInPolyTime.bool_not.comp hok.tidy)
+    (ComputableInPolyTime.bool_not.comp hok)
   exact countPWithInput hrange htest
 
 end Net

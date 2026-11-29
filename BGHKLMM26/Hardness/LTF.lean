@@ -131,7 +131,7 @@ noncomputable def chowMap (L : Cube (Fin R) → Bool) : Fin (2 ^ R + 1) × (Fin 
 /-- **The number of LTFs** on `{0,1}^R` is at most `(2^R + 1)^(R+1)`. -/
 theorem card_ltf_le (R : ℕ) :
     Nat.card {L : Cube (Fin R) → Bool // IsLTF L} ≤ (2 ^ R + 1) ^ (R + 1) := by
-  have hinj : Function.Injective fun L : {L : Cube (Fin R) → Bool // IsLTF L} ↦ chowMap L.1 := by
+  have hinj : Function.Injective fun L : {L : Cube (Fin R) → Bool // IsLTF L} ↦ chowMap L.val := by
     rintro ⟨L, hL⟩ ⟨M, hM⟩ h
     simp only [chowMap, Prod.mk.injEq, Fin.mk.injEq, funext_iff] at h
     exact Subtype.ext (eq_of_chow hL h.1.symm fun i ↦ (h.2 i).symm).symm
@@ -155,7 +155,7 @@ theorem ltfDist_le (g : Cube (Fin R) → ℝ) {L : Cube (Fin R) → Bool} (hL : 
 theorem exists_ltfDist_eq (g : Cube (Fin R) → ℝ) :
     ∃ L : Cube (Fin R) → Bool, IsLTF L ∧ 𝔼 x, |g x - bitVal (L x)| = ltfDist g := by
   obtain ⟨⟨L, hL⟩, h⟩ := Finite.ciInf_mem
-    (fun L : {L : Cube (Fin R) → Bool // IsLTF L} ↦ 𝔼 x, |g x - bitVal (L.1 x)|)
+    (fun L : {L : Cube (Fin R) → Bool // IsLTF L} ↦ 𝔼 x, |g x - bitVal (L.val x)|)
   exact ⟨L, hL, h⟩
 
 theorem ltfDist_nonneg (g : Cube (Fin R) → ℝ) : 0 ≤ ltfDist g := by
@@ -225,14 +225,14 @@ theorem list_getD_eq_getElem {l : List ℕ} {n : ℕ} (hn : n < l.length) : l.ge
 /-- The coordinate map of a permutation table. -/
 def permTableFun {π : List ℕ} (hπ : IsPermTable R π) (j : Fin R) : Fin R :=
   ⟨π.getD j 0, by
-    rw [list_getD_eq_getElem (hπ.1 ▸ j.2)]
+    rw [list_getD_eq_getElem (hπ.1 ▸ j.isLt)]
     exact hπ.2.2 _ (List.getElem_mem _)⟩
 
 theorem permTableFun_injective {π : List ℕ} (hπ : IsPermTable R π) :
     Function.Injective (permTableFun hπ) := by
   intro i j hij
   simp only [permTableFun, Fin.mk.injEq] at hij
-  rw [list_getD_eq_getElem (hπ.1 ▸ i.2), list_getD_eq_getElem (hπ.1 ▸ j.2)] at hij
+  rw [list_getD_eq_getElem (hπ.1 ▸ i.isLt), list_getD_eq_getElem (hπ.1 ▸ j.isLt)] at hij
   exact Fin.ext ((hπ.2.1.getElem_inj_iff).1 hij)
 
 /-- The permutation of `[R]` given by a table. -/
@@ -242,7 +242,7 @@ noncomputable def permTableEquiv {π : List ℕ} (hπ : IsPermTable R π) : Fin 
 theorem permCube_eq {π : List ℕ} (hπ : IsPermTable R π) (x : Cube (Fin R)) :
     permCube π x = fun j ↦ x (permTableEquiv hπ j) := by
   funext j
-  have h : π.getD j 0 < R := (permTableFun hπ j).2
+  have h : π.getD j 0 < R := (permTableFun hπ j).isLt
   simp only [permCube, h, dite_true]
   rfl
 

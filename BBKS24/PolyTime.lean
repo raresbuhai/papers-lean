@@ -37,7 +37,7 @@ abbrev encVs : List ℕ ↪ List Bool := encList encUnary
 /-- A unary natural, in binary. -/
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.unary_to_binary.comp (g := f) hf.tidy)
+  (ComputableInPolyTime.unary_to_binary.comp (g := f) hf)
 
 /-! ### Reading the input -/
 
@@ -191,22 +191,22 @@ theorem toBinaryLists : ComputableInPolyTime (fun l : List (List ℕ) ↦ l) (en
 theorem bAdd {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a + g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_add' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_add' hf hg)
 
 theorem bMul {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a * g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_mul' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_mul' hf hg)
 
 theorem bDiv {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ f a / g a) input encNat :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_div' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_div' hf hg)
 
 theorem bLe {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ decide (f a ≤ g a)) input encBool :=
-  .of_tidy (ComputableTidilyInPolyTime.binary_le' hf.tidy hg.tidy)
+  (ComputableInPolyTime.binary_le' hf hg)
 
 theorem bPow {f : α → ℕ} (hf : ComputableInPolyTime f input encNat) (e : ℕ) :
     ComputableInPolyTime (fun a ↦ f a ^ e) input encNat :=

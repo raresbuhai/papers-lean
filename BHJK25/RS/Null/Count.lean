@@ -70,7 +70,7 @@ theorem flip_fix (M : ι → Bool) (j : κ) :
 /-- Tensors satisfying the prescription, with flips at the positions `φ`, are all tensors. -/
 noncomputable def graphEquiv :
     {M : ι → Bool // ∀ j, M (φ j) = H M j} × (κ → Bool) ≃ (ι → Bool) where
-  toFun p := flip φ p.1.1 p.2
+  toFun p := flip φ p.1.val p.2
   invFun M := (⟨flip φ M (fix φ H M), flip_fix hφ hH M⟩, fix φ H M)
   left_inv := by
     rintro ⟨⟨M, hM⟩, z⟩
@@ -101,13 +101,13 @@ variable {k T n : ℕ}
 /-- The cell carrying bit `i` of `β_v`, as an entry. -/
 def betaCell (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) (J : Finset (Fin n))
     (hJ : ∀ v ∈ J, IsCol g v) (p : J × Fin (rbits T n)) : KSet k n :=
-  ⟨cell g 1 p.1 p.2, card_cell (by omega) hg (hJ _ p.1.2) 1 _⟩
+  ⟨cell g 1 p.1 p.2, card_cell (by omega) hg (hJ _ p.1.property) 1 _⟩
 
 theorem betaCell_injective (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) (J : Finset (Fin n))
     (hJ : ∀ v ∈ J, IsCol g v) : Injective (betaCell hk hg J hJ) := by
   rintro ⟨v, i⟩ ⟨v', i'⟩ h
   have h' := congrArg Subtype.val h
-  obtain ⟨-, h1, h2⟩ := cell_inj hk hg (hJ _ v.2) i.2 i'.2 h'
+  obtain ⟨-, h1, h2⟩ := cell_inj hk hg (hJ _ v.property) i.isLt i'.isLt h'
   exact Prod.ext (Subtype.ext h1) (Fin.ext h2)
 
 theorem readAt_betaCell (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) (J : Finset (Fin n))
@@ -116,7 +116,7 @@ theorem readAt_betaCell (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) (J : Fin
   unfold readAt
   split_ifs with hc
   · rfl
-  · exact absurd (card_cell (by omega) hg (hJ _ p.1.2) 1 _) hc
+  · exact absurd (card_cell (by omega) hg (hJ _ p.1.property) 1 _) hc
 
 /-- The entries at the `α`-cells of the columns in `J` are not `β`-cells of these columns. -/
 theorem readAt_alpha_eq (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) {J : Finset (Fin n)}
@@ -146,7 +146,7 @@ theorem prescribed_iff (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) (J : Fins
     exact readAt_betaCell hk hg J hJ M (v, i)
   constructor
   · intro h p
-    have h1 := h p.1 p.1.2
+    have h1 := h p.1 p.1.property
     rw [key p.1, ← Equiv.eq_symm_apply] at h1
     exact congrFun h1 p.2
   · intro h v hv
@@ -173,7 +173,7 @@ theorem card_prescribed (hk : 2 ≤ k) {g : Guess k T n} (hg : g.Valid) (J : Fin
       unfold readElt
       congr 1
       funext i
-      exact readAt_alpha_eq hk hg hJ h (hJ _ p.1.2) i
+      exact readAt_alpha_eq hk hg hJ h (hJ _ p.1.property) i
     simp only [this]
   have h := card_graph (betaCell_injective hk hg J hJ) hH
   have hc : Fintype.card (J × Fin (rbits T n)) = rbits T n * J.card := by

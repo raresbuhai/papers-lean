@@ -214,7 +214,7 @@ theorem numColored_eq_numCol (K : ℕ) (c : List ℕ) : G.numColored K c = numCo
   refine card_bij (fun v _ ↦ (v : ℕ)) (fun v hv ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext h)
     (fun y hy ↦ ?_)
   · rw [mem_filter] at hv
-    simpa [Graph.color] using And.intro v.2 hv.2
+    simpa [Graph.color] using And.intro v.isLt hv.2
   · simp only [List.mem_toFinset, List.mem_filter, List.mem_range, decide_eq_true_eq] at hy
     exact ⟨⟨y, hy.1⟩, by simpa [Graph.color] using hy.2, rfl⟩
 

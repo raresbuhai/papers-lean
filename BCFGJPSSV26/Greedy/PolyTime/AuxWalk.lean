@@ -116,7 +116,7 @@ theorem cplU {l l' : α → List AAtom} (hl : ComputableInPolyTime l input encSq
     ComputableInPolyTime (fun a ↦ Ctx.commonPrefixLen (l a) (l' a)) input encUnary := by
   simp only [cpl_eq]
   have hmin : ComputableInPolyTime (fun a ↦ min (l a).length (l' a).length) input encUnary :=
-    .of_tidy (ComputableTidilyInPolyTime.unary_min.comp ((lenL hl).prod (lenL hl')).tidy)
+    (ComputableInPolyTime.unary_min.comp ((lenL hl).prod (lenL hl')))
   exact optionGetDWithInput (findWithInput (unary_range' hmin)
     (bool_not.comp (decide_eq' (listGetDWithInput (hl.comp (fst _ _)) (snd _ _) (0, 0))
       (listGetDWithInput (hl'.comp (fst _ _)) (snd _ _) (0, 0))))) hmin
@@ -128,12 +128,12 @@ theorem isPrefixOf_eq {β : Type} [BEq β] [LawfulBEq β] [DecidableEq β] (l₁
 theorem takeS {l : α → List AAtom} {t : α → ℕ} (hl : ComputableInPolyTime l input encSq)
     (ht : ComputableInPolyTime t input encUnary) :
     ComputableInPolyTime (fun a ↦ (l a).take (t a)) input encSq :=
-  .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hl.tidy ht.tidy)
+  (ComputableInPolyTime.listTakeWithInput hl ht)
 
 theorem dropS {l : α → List AAtom} {t : α → ℕ} (hl : ComputableInPolyTime l input encSq)
     (ht : ComputableInPolyTime t input encUnary) :
     ComputableInPolyTime (fun a ↦ (l a).drop (t a)) input encSq :=
-  .of_tidy (ComputableTidilyInPolyTime.listDropWithInput hl.tidy ht.tidy)
+  (ComputableInPolyTime.listDropWithInput hl ht)
 
 theorem isPrefixOfB {l l' : α → List AAtom} (hl : ComputableInPolyTime l input encSq)
     (hl' : ComputableInPolyTime l' input encSq) :

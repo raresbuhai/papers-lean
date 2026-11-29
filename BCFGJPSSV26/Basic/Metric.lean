@@ -228,14 +228,14 @@ theorem cost_nonneg' (hv : I.Valid) (S : Finset (Fin I.m)) : 0 ≤ I.cost S :=
     exact_mod_cast hv.nonneg _ _
 
 theorem opt_nonneg' (hv : I.Valid) (ℓ : ℕ) : 0 ≤ I.opt ℓ :=
-  Real.iInf_nonneg fun S ↦ cost_nonneg' hv S.1
+  Real.iInf_nonneg fun S ↦ cost_nonneg' hv S.val
 
 /-- Every nonempty set of at most `ℓ` facilities costs at least `opt ℓ`. -/
 theorem opt_le_costF {ℓ : ℕ} {T : Finset (Fin I.m)} (hT : T.Nonempty) (hTℓ : T.card ≤ ℓ) :
     I.opt ℓ ≤ I.costF T := by
   rw [costF_eq_cost hT]
   have hbdd : BddBelow (Set.range fun S : {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ ℓ} ↦
-      I.cost S.1) := (Set.finite_range _).bddBelow
+      I.cost S.val) := (Set.finite_range _).bddBelow
   exact ciInf_le hbdd ⟨T, hT, hTℓ⟩
 
 variable (I) in
@@ -250,7 +250,7 @@ theorem exists_isOpt (hv : I.Valid) (hk : I.k ≤ I.m) : ∃ O, I.IsOpt O := by
   have hne : Nonempty {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ I.k} :=
     ⟨⟨{⟨0, hv.one_le_m⟩}, by simp, by simpa using hv.one_le_k⟩⟩
   obtain ⟨⟨S, hS, hSk⟩, hmin⟩ := exists_eq_ciInf_of_finite (f := fun S :
-    {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ I.k} ↦ I.cost S.1)
+    {S : Finset (Fin I.m) // S.Nonempty ∧ S.card ≤ I.k} ↦ I.cost S.val)
   have hcard : I.k ≤ (univ : Finset (Fin I.m)).card := by simpa using hk
   obtain ⟨O, hSO, -, hO⟩ := exists_subsuperset_card_eq (subset_univ S) hSk hcard
   have hOne : O.Nonempty := hS.mono hSO

@@ -90,16 +90,16 @@ theorem loop_polytime (R : RoundCode)
       encArgsFuel encState := (const false).prod (const [])
   have hbound : PolyBounded (fun q : RoundArgs × ℕ ↦ (encArgsFuel q).length)
       (fun q ↦ 2 * q.2 + 4) :=
-    ((PolyBounded.const 2).mul hf.tidy.polyBounded).add (.const 4)
-  have hit := ComputableTidilyInPolyTime.iterateWith
-    ComputableTidilyInPolyTime.id' hf.tidy hi.tidy (step_polytime R hR).tidy hbound
+    ((PolyBounded.const 2).mul hf.polyBounded).add (.const 4)
+  have hit := ComputableInPolyTime.iterateWith
+    ComputableInPolyTime.id' hf hi (step_polytime R hR) hbound
     (fun q i _ ↦ by
       have h := iterate_size R q i
       simp only [encState, length_encPair]
       have hb (b : Bool) : (encBool b).length = 1 := rfl
       rw [hb]
       omega)
-  exact (snd encBool encPoints).comp (ComputableInPolyTime.of_tidy hit)
+  exact (snd encBool encPoints).comp (hit)
 
 /-- Framed encodings of prefixes cannot be longer than the whole basis encoding. -/
 theorem take_size (B : Points) (i : ℕ) :

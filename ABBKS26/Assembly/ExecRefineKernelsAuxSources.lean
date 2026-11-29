@@ -62,11 +62,11 @@ theorem field_polytime (j : ℕ) : ComputableInPolyTime (fun q ↦ field q j)
       (encPair encBlockArgs encUnary) encNat := by fun_prop
   have hr : ComputableInPolyTime
       (fun q : BlockArgs × ℕ ↦ q.1.2.2.1.getD q.1.2.2.2.2.1 [])
-      (encPair encBlockArgs encUnary) encVector := .of_tidy
-    (ComputableTidilyInPolyTime.listGetD_binary (encL := encList encVector)
-      [] hp.tidy hh.tidy)
-  exact .of_tidy (ComputableTidilyInPolyTime.listGetD_binary (encL := encVector) 0
-    hr.tidy (const j).tidy)
+      (encPair encBlockArgs encUnary) encVector :=
+    (ComputableInPolyTime.listGetD_binary (encL := encList encVector)
+      [] hp hh)
+  exact ComputableInPolyTime.listGetD_binary (encL := encVector) 0
+    hr (const j)
 
 structure FrobSource where
   pool : NodeProc (fun d ↦ List (Statistic d × Bool))
