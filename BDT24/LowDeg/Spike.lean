@@ -136,7 +136,7 @@ theorem isProbabilityMeasure_plantedSample {n d k : ℕ} (hkd : k ≤ d) (θ : �
   have hc : ((spikeSigns d k).card : ENNReal) ≠ 0 := by
     simpa using (SK.skSigns_nonempty hkd).card_pos.ne'
   constructor
-  simp only [plantedSample, Measure.smul_apply, Measure.finsetSum_apply, measure_univ,
+  simp only [plantedSample, smul_apply, sum_apply, measure_univ,
     Finset.sum_const, nsmul_eq_mul, mul_one, smul_eq_mul]
   exact ENNReal.inv_mul_cancel hc (ENNReal.natCast_ne_top _)
 

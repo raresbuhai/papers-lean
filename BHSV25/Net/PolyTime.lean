@@ -4,9 +4,9 @@ public import BHSV25.Net.Machine
 public import Background.PolyTime.Rat
 public import Background.PolyTime.Lists
 public import Background.TuplesPolyTime
-public import Complexity.Tactic.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Tactic.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 
 /-!
 # Integer matrices in polynomial time
@@ -39,14 +39,6 @@ abbrev encVs : List ℕ ↪ List Bool := encList encUnary
 
 /-- The input: the number of vertices in binary and the adjacency table. -/
 abbrev encIn : ℕ × List Bool ↪ List Bool := encPair encNat encBits
-
-/-- A case distinction on a decidable proposition. -/
-theorem ite_prop {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]
-    {f g : α → β} (hp : ComputableInPolyTime (fun a => decide (p a)) input encBool)
-    (hf : ComputableInPolyTime f input encB) (hg : ComputableInPolyTime g input encB) :
-    ComputableInPolyTime (fun a => if p a then f a else g a) input encB := by
-  have := ite' hp hf hg
-  simpa only [decide_eq_true_eq] using this
 
 /-- A unary natural, in binary. -/
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
@@ -112,7 +104,7 @@ theorem entry_polytime (bottom : Bool) : ComputableInPolyTime
   cases bottom
   · simpa using hadj
   · simp only [ite_true]
-    refine intSub' (ite_prop (by fun_prop) (intOfUnary' (by fun_prop)) (const 0)) hadj
+    refine intSub' (ite_decide (by fun_prop) (intOfUnary' (by fun_prop)) (const 0)) hadj
 
 theorem baseMat_polytime (bottom : Bool) : ComputableInPolyTime
     (fun p : (ℕ × ℕ) × List Bool ↦ baseMat bottom p.1.1 p.1.2 p.2)
@@ -133,7 +125,7 @@ theorem mulL_polytime : ComputableInPolyTime
 theorem idL_polytime : ComputableInPolyTime idL encUnary encMat := by
   unfold idL
   exact mapWithInput (by fun_prop) (mapWithInput (by fun_prop)
-    (ite_prop (by fun_prop) (const 1) (const 0)))
+    (ite_decide (by fun_prop) (const 1) (const 0)))
 
 /-! ### Sizes of the powers -/
 

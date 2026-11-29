@@ -1,40 +1,34 @@
 module
 
-public import Background.SumOfSquares.PseudoBounds
+public import SumOfSquares.SumSq
+public import SumOfSquares.Norms
+public import SumOfSquares.SumsOfSquares
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # Sum-of-squares inequalities between sums, products and powers
 
-Sums of squares of real polynomials that compare sums, products and powers. Write `p ≼ q` when
-`q - p` is a sum of squares (`IsSumSq (q - p)`). The inequalities come with bounds on the total
-degree of the sum of squares (`SoS.totalDegree_lagrange_le`, …); since the leading terms of real
-squares cannot cancel (`SoS.two_mul_totalDegree_le`), these also bound the degrees of the squares.
+Sums of squares of real polynomials that compare sums, products and powers, for the analyses of
+[BS23], beyond those of sos-lean's `SumOfSquares/SumSq.lean` (Cauchy–Schwarz
+`SoS.isSumSq_lagrange`, products and powers `SoS.isSumSq_prod_sub_prod`,
+`SoS.isSumSq_pow_sub_pow`). Write `p ≼ q` when `q - p` is a sum of squares (`IsSumSq (q - p)`).
 
-* **Cauchy–Schwarz.** `SoS.isSumSq_lagrange`: `(∑ uᵢ vᵢ)² ≼ (∑ uᵢ²)(∑ vᵢ²)`, from Lagrange's
-  identity `2 ((∑ uᵢ²)(∑ vᵢ²) - (∑ uᵢ vᵢ)²) = ∑ᵢ ∑ⱼ (uᵢ vⱼ - uⱼ vᵢ)²`
-  (`SoS.two_mul_lagrange`, in every commutative ring).
-* **Products and powers.** In every commutative ring: if `0 ≼ Zᵢ ≼ Yᵢ`, then `∏ Zᵢ ≼ ∏ Yᵢ`
-  (`SoS.isSumSq_prod_sub_prod`); if `0 ≼ X ≼ Y`, then `X^m ≼ Y^m` (`SoS.isSumSq_pow_sub_pow`).
-  For a constant `0 ≤ c ≼ X`: `c^N ≼ X^N` (`SoS.isSumSq_pow_ge_const`).
-* **Power means.** `SoS.isSumSq_powMean`: for `N` terms and `e = 2^j`,
+* **Powers of a constant bound.** For a constant `0 ≤ c ≼ X`: `c^N ≼ X^N`
+  (`BS23.isSumSq_pow_ge_const`).
+* **Power means.** `BS23.isSumSq_powMean`: for `N` terms and `e = 2^j`,
   `(∑ aᵢ)^e ≼ N^(e-1) ∑ aᵢ^e`. For two terms, `(x + y)^e ≼ 2^(e-1) (x^e + y^e)`
-  (`SoS.isSumSq_add_pow_le`) and, for `j ≥ 1`, `2^(1-e) x^e ≼ (x + y)^e + y^e`
-  (`SoS.isSumSq_pow_add_ge`).
-* **Coefficient norms.** `SoS.isSumSq_l1`: a homogeneous `p` of degree `2D` in finitely many
-  variables has `p ≼ ‖p‖₁ (∑ₐ Xₐ²)^D`. Each monomial of `p` is `c X^β X^β'` with
-  `deg β = deg β' = D`, and `± X^β X^β' ≼ ½ (X^(2β) + X^(2β')) ≼ (∑ₐ Xₐ²)^D`.
-* **Substitution.** `SoS.isSumSq_aeval`: `aeval φ` maps sums of squares to sums of squares
-  (ring homomorphisms do, `SoS.isSumSq_map`). It multiplies the total degree by at most
-  `maxᵢ deg φᵢ` (`SoS.totalDegree_aeval_le`, in `Background/SumOfSquares/Calculus.lean`) and
-  `‖·‖₁` by at most `β^deg` when every `‖φᵢ‖₁ ≤ β`, `β ≥ 1` (`SoS.coeffNorm1_aeval_le`, in
-  `Background/SumOfSquares/PseudoBounds.lean`).
+  (`BS23.isSumSq_add_pow_le`) and, for `j ≥ 1`, `2^(1-e) x^e ≼ (x + y)^e + y^e`
+  (`BS23.isSumSq_pow_add_ge`).
+* **Coefficient norms.** `BS23.isSumSq_l1`: a homogeneous `p` of degree `2D` in finitely many
+  variables has `p ≼ ‖p‖₁ (∑ₐ Xₐ²)^D`.
+* **Substitution.** `BS23.isSumSq_aeval`: `aeval φ` maps sums of squares to sums of squares.
 -/
 
 @[expose] public section
 
-namespace SoS
+namespace BS23
 
-open MvPolynomial Finset
+open MvPolynomial Finset SoS
 
 variable {σ : Type*}
 
@@ -45,10 +39,6 @@ theorem isSumSq_sq {R : Type*} [CommSemiring R] (x : R) : IsSumSq (x ^ 2) := by
   rw [sq]
   exact IsSumSq.mul_self x
 
-/-- A sum of squares times a nonnegative constant is a sum of squares. -/
-theorem isSumSq_C_mul {c : ℝ} (hc : 0 ≤ c) {p : MvPolynomial σ ℝ} (hp : IsSumSq p) :
-    IsSumSq (C c * p) :=
-  (isSumSq_C hc).mul hp
 
 /-- Transitivity of `≼`. -/
 theorem isSumSq_sub_trans {R : Type*} [CommRing R] {x y z : R} (hxy : IsSumSq (y - x))
@@ -62,43 +52,10 @@ theorem isSumSq_of_sub {R : Type*} [CommRing R] {x y : R} (hx : IsSumSq x)
   have h := hx.add hxy
   rwa [add_sub_cancel] at h
 
-/-- `C (1 / 2) * 2 = 1`. -/
-theorem C_half_mul_two : (C (1 / 2 : ℝ) : MvPolynomial σ ℝ) * 2 = 1 := by
-  rw [← map_ofNat (C : ℝ →+* MvPolynomial σ ℝ) 2, ← C_mul, show (1 / 2 : ℝ) * 2 = 1 by norm_num,
-    C_1]
 
 /-! ### Cauchy–Schwarz -/
 
-/-- **Lagrange's identity**, in every commutative ring. -/
-theorem two_mul_lagrange {R ι : Type*} [CommRing R] (s : Finset ι) (u v : ι → R) :
-    2 * ((∑ i ∈ s, u i ^ 2) * (∑ i ∈ s, v i ^ 2) - (∑ i ∈ s, u i * v i) ^ 2) =
-      ∑ i ∈ s, ∑ j ∈ s, (u i * v j - u j * v i) ^ 2 := by
-  have e : ∑ i ∈ s, ∑ j ∈ s, (u i * v j - u j * v i) ^ 2 =
-      ∑ i ∈ s, ∑ j ∈ s, u i ^ 2 * v j ^ 2 + ∑ i ∈ s, ∑ j ∈ s, u j ^ 2 * v i ^ 2 -
-        2 * ∑ i ∈ s, ∑ j ∈ s, (u i * v i) * (u j * v j) := by
-    rw [mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    ring
-  have h1 : ∑ i ∈ s, ∑ j ∈ s, u i ^ 2 * v j ^ 2 = (∑ i ∈ s, u i ^ 2) * ∑ j ∈ s, v j ^ 2 :=
-    (sum_mul_sum _ _ _ _).symm
-  have h2 : ∑ i ∈ s, ∑ j ∈ s, u j ^ 2 * v i ^ 2 = (∑ i ∈ s, u i ^ 2) * ∑ j ∈ s, v j ^ 2 := by
-    rw [sum_comm]
-    exact (sum_mul_sum _ _ _ _).symm
-  have h3 : ∑ i ∈ s, ∑ j ∈ s, (u i * v i) * (u j * v j) = (∑ i ∈ s, u i * v i) ^ 2 := by
-    rw [sq, sum_mul_sum]
-  rw [e, h1, h2, h3]
-  ring
 
-/-- **Cauchy–Schwarz (P1).** `(∑ uᵢ vᵢ)² ≼ (∑ uᵢ²)(∑ vᵢ²)` for polynomials `uᵢ`, `vᵢ`. -/
-theorem isSumSq_lagrange {ι : Type*} (s : Finset ι) (u v : ι → MvPolynomial σ ℝ) :
-    IsSumSq ((∑ i ∈ s, u i ^ 2) * (∑ i ∈ s, v i ^ 2) - (∑ i ∈ s, u i * v i) ^ 2) := by
-  have e : (∑ i ∈ s, u i ^ 2) * (∑ i ∈ s, v i ^ 2) - (∑ i ∈ s, u i * v i) ^ 2 =
-      C (1 / 2) * ∑ i ∈ s, ∑ j ∈ s, (u i * v j - u j * v i) ^ 2 := by
-    rw [← two_mul_lagrange, ← mul_assoc, C_half_mul_two, one_mul]
-  rw [e]
-  exact isSumSq_C_mul (by norm_num) (IsSumSq.sum fun i _ ↦ IsSumSq.sum_sq _ _)
 
 /-- The degree in Cauchy–Schwarz. -/
 theorem totalDegree_lagrange_le {R ι : Type*} [CommRing R] (s : Finset ι)
@@ -118,31 +75,7 @@ theorem totalDegree_lagrange_le {R ι : Type*} [CommRing R] (s : Finset ι)
 
 /-! ### Products and powers -/
 
-/-- If `0 ≼ Zᵢ ≼ Yᵢ` for all `i ∈ s`, then `∏ Zᵢ ≼ ∏ Yᵢ`, in every commutative ring. -/
-theorem isSumSq_prod_sub_prod {R ι : Type*} [CommRing R] (s : Finset ι) {Y Z : ι → R}
-    (hZ : ∀ i ∈ s, IsSumSq (Z i)) (hYZ : ∀ i ∈ s, IsSumSq (Y i - Z i)) :
-    IsSumSq (∏ i ∈ s, Y i - ∏ i ∈ s, Z i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [prod_empty, prod_empty, sub_self]; exact IsSumSq.zero
-  | insert a s ha ih =>
-    rw [prod_insert ha, prod_insert ha]
-    have hZa := hZ a (mem_insert_self a s)
-    have hYZa := hYZ a (mem_insert_self a s)
-    have ih' := ih (fun i hi ↦ hZ i (mem_insert_of_mem hi))
-      (fun i hi ↦ hYZ i (mem_insert_of_mem hi))
-    have hP : IsSumSq (∏ i ∈ s, Z i) := IsSumSq.prod fun i hi ↦ hZ i (mem_insert_of_mem hi)
-    have e : Y a * ∏ i ∈ s, Y i - Z a * ∏ i ∈ s, Z i =
-        Y a * (∏ i ∈ s, Y i - ∏ i ∈ s, Z i) + (Y a - Z a) * ∏ i ∈ s, Z i := by ring
-    rw [e]
-    exact ((isSumSq_of_sub hZa hYZa).mul ih').add (hYZa.mul hP)
 
-/-- **Powers (P3).** If `0 ≼ X ≼ Y`, then `X^m ≼ Y^m`, in every commutative ring. -/
-theorem isSumSq_pow_sub_pow {R : Type*} [CommRing R] {X Y : R} (hX : IsSumSq X)
-    (hXY : IsSumSq (Y - X)) (m : ℕ) : IsSumSq (Y ^ m - X ^ m) := by
-  have h := isSumSq_prod_sub_prod (range m) (Y := fun _ ↦ Y) (Z := fun _ ↦ X) (fun _ _ ↦ hX)
-    fun _ _ ↦ hXY
-  rwa [prod_const, prod_const, card_range] at h
 
 /-- The degree in `SoS.isSumSq_pow_sub_pow`. -/
 theorem totalDegree_pow_sub_pow_le {R : Type*} [CommRing R] (X Y : MvPolynomial σ R) (m : ℕ) :
@@ -164,12 +97,6 @@ theorem totalDegree_pow_sub_C_le {R : Type*} [CommRing R] (X : MvPolynomial σ R
 
 /-! ### Power means -/
 
-/-- `(∑ aᵢ)² ≼ N ∑ aᵢ²` for `N` terms. -/
-theorem isSumSq_card_mul_sum_sq_sub {ι : Type*} (s : Finset ι) (a : ι → MvPolynomial σ ℝ) :
-    IsSumSq (C (s.card : ℝ) * ∑ i ∈ s, a i ^ 2 - (∑ i ∈ s, a i) ^ 2) := by
-  have h := isSumSq_lagrange s (fun _ ↦ 1) a
-  simp only [one_pow, one_mul, sum_const, nsmul_eq_mul, mul_one] at h
-  rwa [map_natCast]
 
 /-- `SoS.isSumSq_powMean` for `j + 1`, by induction on `j`. -/
 theorem isSumSq_powMean_succ {ι : Type*} (s : Finset ι) (a : ι → MvPolynomial σ ℝ) (j : ℕ) :
@@ -192,7 +119,7 @@ theorem isSumSq_powMean_succ {ι : Type*} (s : Finset ι) (a : ι → MvPolynomi
         N ^ (2 * f) * (N * S₂ - S₁ ^ 2) + ((N ^ f * S₁) ^ 2 - (T ^ (f + 1)) ^ 2) :=
       fun _ _ _ _ ↦ by ring
     rw [hS, e _ _ (∑ i ∈ s, a i ^ (f + 1))]
-    exact ((isSumSq_pow (isSumSq_C (Nat.cast_nonneg _)) _).mul
+    exact (((isSumSq_C (Nat.cast_nonneg _)).pow _).mul
       (isSumSq_card_mul_sum_sq_sub s fun i ↦ a i ^ (f + 1))).add (isSumSq_pow_sub_pow hT ih 2)
 
 /-- **Power means (P2).** `(∑ aᵢ)^(2^j) ≼ N^(2^j - 1) ∑ aᵢ^(2^j)` for `N` terms. -/
@@ -262,7 +189,7 @@ theorem isSumSq_sumSq_pow_sub_monomial_mul_self [Fintype σ] (β : σ →₀ ℕ
       ∏ a ∈ β.support, (∑ b, X b ^ 2) ^ β a := by
     rw [prod_pow_eq_pow_sum, Finsupp.degree_apply]
   rw [hm, hY]
-  refine isSumSq_prod_sub_prod _ (fun a _ ↦ isSumSq_pow (isSumSq_sq _) _) fun a _ ↦
+  refine isSumSq_prod_sub_prod _ (fun a _ ↦ (isSumSq_sq _).pow _) fun a _ ↦
     isSumSq_pow_sub_pow (isSumSq_sq _) ?_ _
   rw [← add_sum_erase _ _ (mem_univ a), add_sub_cancel_left]
   exact IsSumSq.sum_sq _ _
@@ -339,6 +266,6 @@ theorem totalDegree_l1_le [Fintype σ] {p : MvPolynomial σ ℝ} {D : ℕ}
 /-- **Substitution (P7).** `aeval φ` maps sums of squares to sums of squares. -/
 theorem isSumSq_aeval {τ : Type*} (φ : σ → MvPolynomial τ ℝ) {p : MvPolynomial σ ℝ}
     (hp : IsSumSq p) : IsSumSq (aeval φ p) :=
-  isSumSq_map (aeval φ) hp
+  hp.map (aeval φ)
 
-end SoS
+end BS23

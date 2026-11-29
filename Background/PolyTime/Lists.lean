@@ -1,26 +1,25 @@
 module
 
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Prefix
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 public import Mathlib.Data.List.Sort
 public import Mathlib.Data.List.Dedup
 
 /-!
 # More list operations in polynomial time
 
-Certificates, in the compositional form of complexitylib, for list operations that the
-algorithms of the papers use and that complexitylib does not certify:
+Certificates, in the compositional form of cslib-frontier, for list operations that the
+algorithms of the papers use and that cslib-frontier does not certify:
 
 * right folds whose accumulator grows by a bounded amount per element
   (`Turing.MultiTapeTM.ComputableInPolyTime.foldrWithInput_of_bounded_growth`), by a left fold of
   the reversed list;
 * `List.take` with a count in binary (`Turing.MultiTapeTM.ComputableInPolyTime.listTakeBin`);
 * `List.dedup` (`Turing.MultiTapeTM.ComputableInPolyTime.listDedup`), as a right fold;
-* `List.takeWhile` and `List.dropWhile` (`Turing.MultiTapeTM.ComputableInPolyTime.listTakeWhile`,
-  `Turing.MultiTapeTM.ComputableInPolyTime.listDropWhile`), cutting at the first failure;
 * `List.mergeSort` for a total and transitive comparison
   (`Turing.MultiTapeTM.ComputableInPolyTime.listMergeSort`): it is the stable insertion sort
   (`List.mergeSort_eq_foldr_insertBy`), a right fold;
@@ -69,25 +68,6 @@ theorem mergeSort_eq_foldr_insertBy {le : α → α → Bool}
       | nil => simp
       | cons b l₂ => simp [hl₂ b List.mem_cons_self]
     rw [ht, hd]
-
-/-- The prefix kept by `takeWhile` ends at the first failure. -/
-theorem takeWhile_eq_take_idxOf (p : α → Bool) (l : List α) :
-    l.takeWhile p = l.take ((l.map p).idxOf false) := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    cases h : p a
-    · simp [h]
-    · simp [h, ih]
-
-theorem dropWhile_eq_drop_idxOf (p : α → Bool) (l : List α) :
-    l.dropWhile p = l.drop ((l.map p).idxOf false) := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    cases h : p a
-    · simp [h]
-    · simp [h, ih]
 
 theorem dedup_eq_foldr [DecidableEq α] (l : List α) :
     l.dedup = l.foldr (fun a acc ↦ if a ∈ acc then acc else a :: acc) [] := by
@@ -174,24 +154,6 @@ theorem listDedup [DecidableEq α] {list : γ → List α}
     · simp only [encList_cons, List.length_append, length_frame]
       omega
 
-/-- `List.takeWhile`, for a test with the input. -/
-theorem listTakeWhile {list : γ → List α} {test : γ → α → Bool}
-    (hlist : ComputableInPolyTime list encIn (encList encA))
-    (htest : ComputableInPolyTime (fun p : γ × α ↦ test p.1 p.2) (encPair encIn encA) encBool) :
-    ComputableInPolyTime (fun x ↦ (list x).takeWhile (test x)) encIn (encList encA) := by
-  simp only [List.takeWhile_eq_take_idxOf]
-  exact .of_tidy (ComputableTidilyInPolyTime.listTakeWithInput hlist.tidy
-    (idxOfWithInput (mapWithInput hlist htest) (const false)).tidy)
-
-/-- `List.dropWhile`, for a test with the input. -/
-theorem listDropWhile {list : γ → List α} {test : γ → α → Bool}
-    (hlist : ComputableInPolyTime list encIn (encList encA))
-    (htest : ComputableInPolyTime (fun p : γ × α ↦ test p.1 p.2) (encPair encIn encA) encBool) :
-    ComputableInPolyTime (fun x ↦ (list x).dropWhile (test x)) encIn (encList encA) := by
-  simp only [List.dropWhile_eq_drop_idxOf]
-  exact .of_tidy (ComputableTidilyInPolyTime.listDropWithInput hlist.tidy
-    (idxOfWithInput (mapWithInput hlist htest) (const false)).tidy)
-
 /-- Inserting an element before the first one it is at most. -/
 theorem listInsertBy {list : γ → List α} {a : γ → α} {le : γ → α → α → Bool}
     (hlist : ComputableInPolyTime list encIn (encList encA))
@@ -204,8 +166,8 @@ theorem listInsertBy {list : γ → List α} {a : γ → α} {le : γ → α →
       encBool :=
     bool_not.comp (hle.comp (g := fun p : γ × α ↦ (p.1, a p.1, p.2))
       ((fst _ _).prod ((ha.comp (fst _ _)).prod (snd _ _))))
-  exact listAppend' (listTakeWhile (test := fun x b ↦ !le x (a x) b) hlist htest)
-    (cons' ha (listDropWhile (test := fun x b ↦ !le x (a x) b) hlist htest))
+  exact listAppend' (takeWhileWithInput (pred := fun x b ↦ !le x (a x) b) hlist htest)
+    (cons' ha (dropWhileWithInput (pred := fun x b ↦ !le x (a x) b) hlist htest))
 
 theorem length_encList_perm {l l' : List α} (h : l.Perm l') :
     (encList encA l).length = (encList encA l').length := by

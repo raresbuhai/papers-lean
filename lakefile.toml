@@ -11,23 +11,23 @@ relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
 
-# Complexity theory and algorithms: machine models, P, NP, BPP, reductions, and the `polytime`
-# tactic. Built on CSLib, which brings Mathlib; we take both at the versions complexitylib pins
-# rather than pinning them separately. To upgrade, change `rev` to a newer complexitylib commit,
-# copy that commit's `lean-toolchain` here, and run `lake update`.
+# The sum-of-squares library (github.com/raresbuhai/sos-lean), as its solver package, which brings
+# the core package with it. We take its dependencies at the versions it pins rather than pinning
+# them separately:
+# * cslib-frontier (formerly complexitylib): complexity theory and algorithms, with machine models,
+#   P, NP, BPP, reductions, and the `polytime` tactic, built on CSLib;
+# * Tau Ceti: Gaussian distributions and moments, Hermite polynomials, Bernstein's inequality;
+# * Mathlib.
+# To upgrade, change `rev` to a newer sos-lean commit, copy its `lean-toolchain` here, and run
+# `lake update`.
 [[require]]
-name = "complexitylib"
-git = "https://github.com/cslib-community/complexitylib"
-rev = "0ebd4671c2e7278a91f5671c11109bb254ae413c"
+name = "sum-of-squares-solver"
+git = "https://github.com/raresbuhai/sos-lean"
+rev = "2e0664dce622604c913323bee809b9f0f6e14457"
+subDir = "solver"
 
 # Libraries copied from elsewhere live in `Imported/`, which is only a folder: `srcDir` keeps their
-# module names (`TauCeti.*`, not `Imported.TauCeti.*`).
-
-# Files copied from TauCeti (github.com/TauCetiProject/TauCeti, Apache-2.0), adapted to our Mathlib.
-# Module names are kept, so the files can be replaced by the real library once it shares our Mathlib.
-[[lean_lib]]
-name = "TauCeti"
-srcDir = "Imported"
+# module names (`OAI.*`, not `Imported.OAI.*`).
 
 # Files copied from OpenAI's library (github.com/openai/math, Apache-2.0), adapted to our Lean and
 # Mathlib: Majority is Stablest and the Walsh analysis it uses. See Imported/OAI/README.md.
@@ -45,8 +45,9 @@ name = "KMedian195"
 srcDir = "Imported"
 leanOptions = { autoImplicit = true, weak.linter.mathlibStandardSet = false, weak.linter.style.header = false, weak.linter.unusedTactic = false, weak.linter.overlappingInstances = false }
 
-# Material shared by several papers, including the sum-of-squares method (Background/SumOfSquares).
-# Imports only Mathlib, complexitylib (with CSLib) and the libraries in Imported/, never a paper.
+# Material shared by several papers.
+# Imports only Mathlib, cslib-frontier (with CSLib), Tau Ceti and the libraries in Imported/, never a
+# paper.
 # Mathlib's header check demands Mathlib-style copyright lines, which this repository doesn't use.
 [[lean_lib]]
 name = "Background"

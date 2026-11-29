@@ -1,14 +1,14 @@
 module
 
 public import ABBKS26.Assembly.ExecFrameAuxNormalize
-public import Background.SumOfSquares.Algorithm.PDTestRat
+public import SumOfSquaresSolver.Algorithm.PDTestRat
 
 /-!
 # Rational orthogonal frames on lists
 
 The adjugate construction is adapted from `BS23/Colinear/Basis.lean` and
 `BS23/Colinear/PolyTimeLinAlg.lean`, without importing another paper. Determinants use
-complexitylib's integer determinant after clearing the rational denominators.
+cslib-frontier's integer determinant after clearing the rational denominators.
 -/
 
 @[expose] public section
@@ -24,30 +24,22 @@ open scoped BigOperators
 
 variable {α : Type} {input : α ↪ List Bool}
 
-/-- A case distinction on a decidable proposition. -/
-theorem ite_prop {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]
-    {f g : α → β} (hp : ComputableInPolyTime (fun a ↦ decide (p a)) input encBool)
-    (hf : ComputableInPolyTime f input encB) (hg : ComputableInPolyTime g input encB) :
-    ComputableInPolyTime (fun a ↦ if p a then f a else g a) input encB := by
-  have := ite' hp hf hg
-  simpa only [decide_eq_true_eq] using this
-
 /-- A power of a rational with a unary exponent: the powers of the numerator and the
 denominator, which stay coprime. -/
 theorem rat_pow' {f : α → ℚ} {e : α → ℕ} (hf : ComputableInPolyTime f input encRat)
     (he : ComputableInPolyTime e input encUnary) :
     ComputableInPolyTime (fun a ↦ f a ^ e a) input encRat :=
   rat_of_numDen (g := fun a ↦ ((f a).num ^ e a, (f a).den ^ e a))
-    ((ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.intBin_pow' (rat_num' hf).tidy
-      he.tidy)).prod (binary_pow' (rat_den' hf) he))
+    ((ComputableInPolyTime.intBin_pow' (rat_num' hf)
+      he).prod (binary_pow' (rat_den' hf) he))
     fun a ↦ by rw [Rat.num_pow, Rat.den_pow]
 
 /-- The natural ceiling of a rational, in binary. -/
 theorem rat_natCeil' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
     ComputableInPolyTime (fun a ↦ ⌈f a⌉₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (-⌊-f a⌋).toNat) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_toNat.comp
-      (ComputableTidilyInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)).tidy))
+    ComputableInPolyTime.intBin_toNat.comp
+      (ComputableInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)))
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_neg, neg_neg, Int.ceil_toNat]
 
@@ -55,7 +47,7 @@ theorem rat_natCeil' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat)
 theorem rat_natFloor' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
     ComputableInPolyTime (fun a ↦ ⌊f a⌋₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (⌊f a⌋).toNat) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_toNat.comp (rat_floor' hf).tidy)
+    ComputableInPolyTime.intBin_toNat.comp (rat_floor' hf)
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_toNat]
 
@@ -159,21 +151,22 @@ def adjRows (S : List (List ℤ)) (D : ℤ) (i j : ℕ) : List (List ℤ) :=
 def basisL (d : ℕ) (C : List (List ℚ)) : List (List ℚ) :=
   (List.range d).map fun i ↦ (List.range d).map fun j ↦
     if j ≤ i then
-      (detRows (adjRows (SoS.PDTestRat.scale C) (SoS.PDTestRat.commonDen C) i j) : ℚ) /
-        (SoS.PDTestRat.commonDen C : ℚ) ^ (i + 1)
+      (detRows (adjRows (SoS.Solver.PDTestRat.scale C)
+        (SoS.Solver.PDTestRat.commonDen C) i j) : ℚ) /
+        (SoS.Solver.PDTestRat.commonDen C : ℚ) ^ (i + 1)
     else 0
 
 theorem adjugate_eq {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC : RepT C M)
     (i j : Fin d) (hji : j.val ≤ i.val) :
-    (detRows (adjRows (SoS.PDTestRat.scale C) (SoS.PDTestRat.commonDen C) i j) : ℚ) /
-        (SoS.PDTestRat.commonDen C : ℚ) ^ (i.val + 1) =
+    (detRows (adjRows (SoS.Solver.PDTestRat.scale C) (SoS.Solver.PDTestRat.commonDen C) i j) : ℚ) /
+        (SoS.Solver.PDTestRat.commonDen C : ℚ) ^ (i.val + 1) =
       (lead M i).adjugate ⟨j.val, Nat.lt_succ_of_le hji⟩ (Fin.last i) := by
-  set D := SoS.PDTestRat.commonDen C
-  have hD : (D : ℚ) ≠ 0 := by exact_mod_cast (SoS.PDTestRat.commonDen_pos C).ne'
+  set D := SoS.Solver.PDTestRat.commonDen C
+  have hD : (D : ℚ) ≠ 0 := by exact_mod_cast (SoS.Solver.PDTestRat.commonDen_pos C).ne'
   set N : Matrix (Fin (i.val + 1)) (Fin (i.val + 1)) ℤ := Matrix.of fun r c ↦
     if r.val = i.val then (if c.val = j.val then D else 0)
-    else rowEntry (SoS.PDTestRat.scale C) r c
-  have h1 : detRows (adjRows (SoS.PDTestRat.scale C) D i j) = N.det :=
+    else rowEntry (SoS.Solver.PDTestRat.scale C) r c
+  have h1 : detRows (adjRows (SoS.Solver.PDTestRat.scale C) D i j) = N.det :=
     detRows_eq_det_of_rowEntry N (by simp [adjRows]) fun r c ↦ by
       rw [adjRows, rowEntry_tabulateTable_of_lt _ r.2 c.2]
       rfl
@@ -192,7 +185,7 @@ theorem adjugate_eq {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC :
         simp [hc, hc']
     · have hr' : r.val ≠ i.val := fun h ↦ hr (Fin.ext (by rw [h, Fin.val_last]))
       simp only [hr', hr, ite_false]
-      rw [SoS.PDTestRat.rowEntry_scale]
+      rw [SoS.Solver.PDTestRat.rowEntry_scale]
       congr 1
       exact hC (Fin.castLE i.isLt r) (Fin.castLE i.isLt c)
   rw [adjugate_apply, h1, Int.cast_det, h2, det_smul, Fintype.card_fin,
@@ -282,17 +275,18 @@ theorem quadL' {d : α → ℕ} {C : α → List (List ℚ)} {v : α → List �
 
 theorem adjRows_polytime : ComputableInPolyTime
     (fun p : List (List ℤ) × ℤ × ℕ × ℕ ↦ adjRows p.1 p.2.1 p.2.2.1 p.2.2.2)
-    (encPair SoS.PDTestRows.encRows (encPair encIntBin (encPair encUnary encUnary)))
-    SoS.PDTestRows.encRows := by
+    (encPair SoS.Solver.PDTestRows.encRows (encPair encIntBin (encPair encUnary encUnary)))
+    SoS.Solver.PDTestRows.encRows := by
   unfold adjRows
   fun_prop
 
 @[fun_prop]
 theorem adjRows' {S : α → List (List ℤ)} {D : α → ℤ} {i j : α → ℕ}
-    (hS : ComputableInPolyTime S input SoS.PDTestRows.encRows)
+    (hS : ComputableInPolyTime S input SoS.Solver.PDTestRows.encRows)
     (hD : ComputableInPolyTime D input encIntBin) (hi : ComputableInPolyTime i input encUnary)
     (hj : ComputableInPolyTime j input encUnary) :
-    ComputableInPolyTime (fun x ↦ adjRows (S x) (D x) (i x) (j x)) input SoS.PDTestRows.encRows :=
+    ComputableInPolyTime (fun x ↦ adjRows (S x) (D x) (i x) (j x)) input
+      SoS.Solver.PDTestRows.encRows :=
   adjRows_polytime.comp (g := fun x ↦ (S x, D x, i x, j x)) (hS.prod (hD.prod (hi.prod hj)))
 
 theorem basisL_polytime : ComputableInPolyTime (fun p : ℕ × List (List ℚ) ↦ basisL p.1 p.2)
@@ -304,14 +298,14 @@ theorem basisL_polytime : ComputableInPolyTime (fun p : ℕ × List (List ℚ) �
   have hi : ComputableInPolyTime (fun p : ((ℕ × List (List ℚ)) × ℕ) × ℕ ↦ p.1.2)
       (encPair (encPair E encUnary) encUnary) encUnary := (snd _ _).comp (fst _ _)
   have hD : ComputableInPolyTime (fun p : ((ℕ × List (List ℚ)) × ℕ) × ℕ ↦
-      SoS.PDTestRat.commonDen p.1.1.2) (encPair (encPair E encUnary) encUnary) encIntBin :=
-    SoS.PDTestRat.commonDen_polytime.comp hC
+      SoS.Solver.PDTestRat.commonDen p.1.1.2) (encPair (encPair E encUnary) encUnary) encIntBin :=
+    SoS.Solver.PDTestRat.commonDen_polytime.comp hC
   have hS : ComputableInPolyTime (fun p : ((ℕ × List (List ℚ)) × ℕ) × ℕ ↦
-      SoS.PDTestRat.scale p.1.1.2) (encPair (encPair E encUnary) encUnary)
-      SoS.PDTestRows.encRows := SoS.PDTestRat.scale_polytime.comp hC
+      SoS.Solver.PDTestRat.scale p.1.1.2) (encPair (encPair E encUnary) encUnary)
+      SoS.Solver.PDTestRows.encRows := SoS.Solver.PDTestRat.scale_polytime.comp hC
   exact mapWithInput (range.comp (fst _ _)) (mapWithInput (range.comp ((fst _ _).comp (fst _ _)))
-    (ite_prop (unary_le' (snd _ _) hi)
-      (rat_div' (rat_intCast' (SoS.PDTestRows.detRows' (adjRows' hS hD hi (snd _ _))))
+    (ite_decide (unary_le' (snd _ _) hi)
+      (rat_div' (rat_intCast' (SoS.Solver.PDTestRows.detRows' (adjRows' hS hD hi (snd _ _))))
         (rat_pow' (rat_intCast' hD) (unary_add' hi (const 1))))
       (const 0)))
 
@@ -481,7 +475,7 @@ theorem scaleL_eq (q : ℚ) : scaleL q = (2 : ℚ) ^ (-Int.log 4 q) := by
 
 theorem scaleL_polytime : ComputableInPolyTime scaleL encRat encRat := by
   unfold scaleL
-  exact ite_prop (rat_le' (const 1) id')
+  exact ite_decide (rat_le' (const 1) id')
     (rat_inv' (rat_two_pow' ((unary_div_const 2).comp
       (binary_log_two.comp (rat_natFloor' id')))))
     (rat_two_pow' ((unary_div_const 2).comp

@@ -62,7 +62,7 @@ private theorem quadratic_small (E P : Mat d) (a : ℝ)
     IsSumSq (C (a ^ 2) * subst P nsq ^ 2 - subst P (quad E) ^ 2) := by
   have he := energy E P a h
   have hN : IsSumSq (subst P nsq) :=
-    SoS.isSumSq_map (aeval (fun i ↦ lin (P i))) (IsSumSq.sum_sq _ _)
+    (IsSumSq.sum_sq _ _).map (aeval (fun i ↦ lin (P i)))
   have hl := SoS.isSumSq_lagrange Finset.univ
     (fun i ↦ lin (P i)) (fun i ↦ lin ((E * P) i))
   have hn (A : Mat d) : (∑ i, lin (A i) ^ 2) = subst A nsq := by
@@ -95,7 +95,7 @@ private theorem average_gap {σ ι : Type*} [Fintype ι] (w : ι → ℝ)
 private theorem average_squares {σ ι : Type*} [Fintype ι]
     (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (p : ι → MvPolynomial σ ℝ) :
     IsSumSq (∑ i, C (w i) * p i ^ 2) := by
-  exact IsSumSq.sum fun i _ ↦ SoS.isSumSq_C_mul (hw i) (SoS.isSumSq_sq _)
+  exact IsSumSq.sum fun i _ ↦ SoS.isSumSq_C_mul (hw i) (IsSumSq.sq _)
 
 private theorem weighted_lagrange {σ ι : Type*} [Fintype ι]
     (w : ι → ℝ) (a b : ι → MvPolynomial σ ℝ) (hw : ∀ i, 0 ≤ w i) :
@@ -130,7 +130,7 @@ theorem q_feasible (F : FrameModel k d) (w γ rF a εq : ℝ) (P : Mat d)
     (hsmall : ∀ i v, sqnorm (deviation F i *ᵥ (P *ᵥ v)) ≤ a ^ 2 * sqnorm (P *ᵥ v))
     (hq : a ^ 2 ≤ εq) : IsSumSq (subst P (qConstraint (psi F) εq)) := by
   obtain ⟨hQ, hgap⟩ := q_bound F w γ rF a P hF hsmall
-  have hN : IsSumSq (subst P nsq ^ 2) := SoS.isSumSq_sq _
+  have hN : IsSumSq (subst P nsq ^ 2) := IsSumSq.sq _
   have hslack := SoS.isSumSq_C_mul (sub_nonneg.mpr hq) hN
   have hgap' : IsSumSq (C εq * subst P nsq ^ 2 -
       subst P (C (1 / 3) * psi F)) := by
@@ -150,10 +150,9 @@ private def bilin (E P : Mat d) : BiPoly d :=
 private theorem bilin_bound (E P : Mat d) (a : ℝ)
     (h : ∀ v, sqnorm (E *ᵥ (P *ᵥ v)) ≤ a ^ 2 * sqnorm (P *ᵥ v)) :
     IsSumSq (C (a ^ 2) * liftU nsq * liftV (subst P nsq) - bilin E P ^ 2) := by
-  have he := SoS.isSumSq_map (rename (Sum.inr : Fin d → Fin d ⊕ Fin d))
-    (energy E P a h)
+  have he := (energy E P a h).map (rename (Sum.inr : Fin d → Fin d ⊕ Fin d))
   have hU : IsSumSq (liftU (nsq : RPoly d)) :=
-    SoS.isSumSq_map (rename Sum.inl) (IsSumSq.sum_sq _ _)
+    (IsSumSq.sum_sq _ _).map (rename Sum.inl)
   have hl := SoS.isSumSq_lagrange Finset.univ
     (fun i ↦ X (Sum.inl i)) (fun i ↦ liftV (lin ((E * P) i)))
   have hn : (∑ i, liftV (lin ((E * P) i)) ^ 2) =
@@ -228,8 +227,8 @@ private theorem hessian_bound {σ : Type*} (N M X Y : MvPolynomial σ ℝ)
   have hs := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 128) hx2
   have ht := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 32) hy
   have hc : 0 ≤ 64 * a ^ 4 + 16 * e ^ 2 * a ^ 2 := by positivity
-  have hm := SoS.isSumSq_C_mul hc (SoS.isSumSq_sq (M ^ 2 - N ^ 2))
-  convert ((hs.add ht).add (SoS.isSumSq_sq (8 * X - 4 * Y))).add hm using 1
+  have hm := SoS.isSumSq_C_mul hc (IsSumSq.sq (M ^ 2 - N ^ 2))
+  convert ((hs.add ht).add (IsSumSq.sq (8 * X - 4 * Y))).add hm using 1
   simp only [C_add, C_mul, C_pow, map_ofNat]
   ring
 
@@ -249,9 +248,9 @@ theorem h_feasible (F : FrameModel k d) (w γ rF a εh : ℝ) (P : Mat d)
   let QB : BiPoly d := ∑ i, C (F.weight i) * B i ^ 2
   let e : ℝ := 1.1 / w
   have hw (i : Fin k) : 0 ≤ F.weight i := hF.1.1.le.trans (hF.1.2.1 i)
-  have hN : IsSumSq N := SoS.isSumSq_map (rename Sum.inl) (IsSumSq.sum_sq _ _)
-  have hM : IsSumSq M := SoS.isSumSq_map (rename Sum.inr)
-    (SoS.isSumSq_map (aeval (fun i ↦ lin (P i))) (IsSumSq.sum_sq _ _))
+  have hN : IsSumSq N := (IsSumSq.sum_sq _ _).map (rename Sum.inl)
+  have hM : IsSumSq M :=
+    ((IsSumSq.sum_sq _ _).map (aeval (fun i ↦ lin (P i)))).map (rename Sum.inr)
   have hX : IsSumSq X := average_squares _ hw _
   have hQB : IsSumSq QB := average_squares _ hw _
   have hx : IsSumSq (C (a ^ 2) * N * M - X) :=
@@ -259,20 +258,20 @@ theorem h_feasible (F : FrameModel k d) (w γ rF a εh : ℝ) (P : Mat d)
   have ha : IsSumSq (C (a ^ 2) * M ^ 2 - QA) := by
     apply average_gap _ hw hF.1.2.2.1
     intro i
-    have h := SoS.isSumSq_map (rename (Sum.inr : Fin d → Fin d ⊕ Fin d))
-      (quadratic_small (deviation F i) P a (hsmall i))
+    have h := (quadratic_small (deviation F i) P a (hsmall i)).map
+      (rename (Sum.inr : Fin d → Fin d ⊕ Fin d))
     simpa only [M, A, liftV, map_sub, map_mul, map_pow, rename_C] using h
   have hb : IsSumSq (C (e ^ 2) * N ^ 2 - QB) := by
     apply average_gap _ hw hF.1.2.2.1
     intro i
-    have h := SoS.isSumSq_map (rename (Sum.inl : Fin d → Fin d ⊕ Fin d))
-      (SoSKit.quad_square (deviation F i)
+    have h := (SoSKit.quad_square (deviation F i)
         (IdentAux.deviation_symm F (fun j ↦ (hF.1.2.2.2 j).isHermitian) i)
-        e (div_nonneg (by norm_num) hF.1.1.le) ((deviation_bound F w γ rF hF).2 i))
+        e (div_nonneg (by norm_num) hF.1.1.le) ((deviation_bound F w γ rF hF).2 i)).map
+      (rename (Sum.inl : Fin d → Fin d ⊕ Fin d))
     simpa only [N, B, liftU, map_sub, map_mul, map_pow, rename_C] using h
   have hy : IsSumSq (C (a ^ 2 * e ^ 2) * M ^ 2 * N ^ 2 - Y ^ 2) := by
     have hp := sos_prod (C (a ^ 2) * M ^ 2) (C (e ^ 2) * N ^ 2) QA QB
-      (SoS.isSumSq_C_mul (sq_nonneg a) (SoS.isSumSq_sq _)) hQB ha hb
+      (SoS.isSumSq_C_mul (sq_nonneg a) (IsSumSq.sq _)) hQB ha hb
     have hl := weighted_lagrange F.weight A B hw
     convert hp.add hl using 1
     simp only [C_mul]
@@ -280,7 +279,7 @@ theorem h_feasible (F : FrameModel k d) (w γ rF a εh : ℝ) (P : Mat d)
     ring
   have hbound := hessian_bound N M X Y a e hN hM hX hx hy
   have hslack := SoS.isSumSq_C_mul (sub_nonneg.mpr hh)
-    ((SoS.isSumSq_sq (M ^ 2)).add (SoS.isSumSq_sq (N ^ 2)))
+    ((IsSumSq.sq (M ^ 2)).add (IsSumSq.sq (N ^ 2)))
   have heq : substV P (hConstraint (psi F) εh) =
       C εh * (M ^ 4 + N ^ 4) - (8 * X + 4 * Y) ^ 2 := by
     have hv := substV_liftV P (nsq : RPoly d)

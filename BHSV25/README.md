@@ -68,9 +68,8 @@ different route (see [below](#how-the-proof-is-implemented)).
   (`UniqueGames.KhotUGC` in [../Background/UniqueGames.lean](../Background/UniqueGames.lean):
   simple instances on graphs, gap `(1 - ε, ε)` for small `ε`) and concludes NP-hardness
   (`PromiseProblem.NPHard`) of gap problems of colorings, `BHSV25.coloringGap P k δ`: graphs with
-  the promised property `P` and a `(k, δ)`-coloring against graphs with none. complexitylib has
-  no search problems, so "it is NP-hard to find a `(k, δ)`-coloring" is stated through this gap
-  problem; it rules out polynomial-time algorithms finding `(k, δ')`-colorings, `δ' < δ`, unless
+  the promised property `P` and a `(k, δ)`-coloring against graphs with none. "It is NP-hard to
+  find a `(k, δ)`-coloring" is stated through this gap problem; it rules out polynomial-time algorithms finding `(k, δ')`-colorings, `δ' < δ`, unless
   `NP ⊆ P` (`BHSV25.Hard.npSubsetP_of_npHard`). Theorems 1.5 and 1.6 have the body's spectral
   promises `λ₂ = o(1)` and `λ₃ = o(1)`: some `f` with `f n → 0` bounds the second, respectively
   third, eigenvalue of the graphs on `n` vertices. Theorem 1.6 has the body's promise of `3` classes
@@ -83,7 +82,7 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
 ### Running times
 
 Each algorithm is one deterministic machine that reads its parameters in unary together with the
-graph, certified with complexitylib's polynomial-time calculus. Fixing the parameters then gives
+graph, certified with cslib-frontier's polynomial-time calculus. Fixing the parameters then gives
 the running time `K · m^C`, with `C` the degree of that one machine and `K` polynomial in the
 length of the parameters ([Time.lean](Time.lean), `BHSV25.runsInTime_graph_fix`).
 
@@ -92,7 +91,7 @@ rounds of the greedy selection, which they find themselves. Their machines read,
 parameters and the graph, unary paddings `2^F` for exponents `F` computed from the graph in
 polynomial time (`F = ⌈log₂(3 + 12 K)⌉ T` for the net): computing the paddings by doubling, then
 running the machine, takes `c (|p| + 1)^C (2^F + 1)^C · m^C` steps
-([TimePad.lean](TimePad.lean), `BHSV25.runsInTimeWith_graph_fix_pad`, with complexitylib's
+([TimePad.lean](TimePad.lean), `BHSV25.runsInTimeWith_graph_fix_pad`, with cslib-frontier's
 explicit-time combinators). For Theorem 7.20 the parameters have length `O_c((1 + (1 - λ)/γ)/(1 - λ))`
 and `T ≤ t`, and for Theorem 7.12 `T ≤ O_k(t)`, which give the stated factors.
 
@@ -230,7 +229,7 @@ graph, which is between `d/2` and `d` on the good colorings
 to the model a hypothesis, as in the paper). The paper normalizes by the expected degree
 `(k - 1) d / k`; normalizing by `d` keeps `|xᵀ (A_G / d) x| ≤ ‖x‖²` exact. The ingredients:
 
-* **Concentration** (Lemmas 7.13 to 7.15, [Planted/Conc.lean](Planted/Conc.lean)): complexitylib's
+* **Concentration** (Lemmas 7.13 to 7.15, [Planted/Conc.lean](Planted/Conc.lean)): cslib-frontier's
   McDiarmid inequality in counting form for uniform colorings
   ([Planted/Prob.lean](Planted/Prob.lean)), with the deviation `n^{3/4}` in place of
   `√(n log n)`, so that the errors are powers of `n ≥ d + 1`; the averages by resampling one color
@@ -287,7 +286,7 @@ of `k`. The analysis:
 | [Spectral/ThresholdRank.lean](Spectral/ThresholdRank.lean) | Theorem 4.1, in the paper's parameters and for graphs (Theorem 1.7), and Corollary 4.2. |
 | [Net/Machine.lean](Net/Machine.lean), [Net/PolyTime.lean](Net/PolyTime.lean), [Net/Correct.lean](Net/Correct.lean), [Net/Approx.lean](Net/Approx.lean), [Net/Spec.lean](Net/Spec.lean) | Integer matrices on lists of numbers, their products and powers in polynomial time with bounds on the entries; the two filters on the input of a graph; coefficients in an eigenbasis. |
 | [Net/Resid.lean](Net/Resid.lean), [Net/Greedy.lean](Net/Greedy.lean), [Net/GSGrid.lean](Net/GSGrid.lean), [Net/Ball.lean](Net/Ball.lean) | Residuals and Gram determinants; the greedy selection and its residual bound `(2^(T+1) - 1) ℓ` by back substitution; Gram–Schmidt coordinates and the grid point in the ball; the integer points of a ball, cut at a budget, and their number. |
-| [Net/GSMachine.lean](Net/GSMachine.lean), [Net/GSCorrect.lean](Net/GSCorrect.lean), [Net/BallPolyTime.lean](Net/BallPolyTime.lean), [Net/GSPolyTime.lean](Net/GSPolyTime.lean) | The greedy net on lists (Gram–Schmidt by Cramer's rule with complexitylib's determinant), its correctness for the two filters, and its polynomial-time certificate. |
+| [Net/GSMachine.lean](Net/GSMachine.lean), [Net/GSCorrect.lean](Net/GSCorrect.lean), [Net/BallPolyTime.lean](Net/BallPolyTime.lean), [Net/GSPolyTime.lean](Net/GSPolyTime.lean) | The greedy net on lists (Gram–Schmidt by Cramer's rule with cslib-frontier's determinant), its correctness for the two filters, and its polynomial-time certificate. |
 | [Net/Stop.lean](Net/Stop.lean), [Net/StopCorrect.lean](Net/StopCorrect.lean) | The stopping round of the greedy selection, in polynomial time, and the net at the stopping round. |
 | [Alg/GraphMachine.lean](Alg/GraphMachine.lean), [Alg/Rounding.lean](Alg/Rounding.lean) | Graphs as machine inputs; rounding a vertex set to an independent set by removing both ends of a greedy maximal matching (Lemma 7.24). |
 | [Alg/IndepSetSpectral.lean](Alg/IndepSetSpectral.lean), [Alg/IndepSet.lean](Alg/IndepSet.lean), [Alg/EigGap.lean](Alg/EigGap.lean) | Lemmas 7.22 and 7.23; rounding a net to the largest independent set; the spectral gap at `-1`. |

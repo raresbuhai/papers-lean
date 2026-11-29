@@ -2,15 +2,15 @@ module
 
 public import BHSV25.UG.Cover
 public import BHSV25.UG.Regular
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
 
 /-!
 # The double cover and the regularization run in polynomial time
 
-`BHSV25.UG.cover_polytime` and `BHSV25.UG.regularize_polytime`, certified with complexitylib's
+`BHSV25.UG.cover_polytime` and `BHSV25.UG.regularize_polytime`, certified with cslib-frontier's
 calculus: the inverse table maps the positions `a < |π|` to `π.idxOf a`; a block reads the
 constraint at position `j`, filters the constraints at its left vertex, and repeats them a
 unary number of times (`⌊A / d⌋` and `A mod d`, for `A = ℓ |cs|`).

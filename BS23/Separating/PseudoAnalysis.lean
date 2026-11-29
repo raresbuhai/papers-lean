@@ -1,6 +1,6 @@
 module
 
-public import Background.SumOfSquares.PseudoBounds
+public import BS23.Common.PseudoBounds
 public import BS23.Common.Gaussian
 
 /-!
@@ -304,8 +304,8 @@ theorem card_filter_lt_le {ι : Type*} (P : Finset ι) (f : ι → ℝ) (hf : �
 theorem E_pairPoly {ℓ : ℕ} (E : PseudoExpectation σ ℓ) (L : V → MvPolynomial σ ℝ)
     (x : Fin n → V) (p : ℕ) :
     E (pairPoly L x p) = ((n : ℝ) ^ 2)⁻¹ * ∑ i, ∑ j, E (L (x i - x j) ^ p) := by
-  rw [pairPoly, E.map_smul, E.map_sum]
-  simp_rw [E.map_sum]
+  rw [pairPoly, map_smul, smul_eq_mul, map_sum]
+  simp_rw [map_sum]
 
 theorem gaussPow_zero (N : MvPolynomial σ ℝ) : gaussPow N 0 = 1 := by
   simp [gaussPow, gaussMom]
@@ -477,13 +477,13 @@ theorem x_sub_of_mem {a b : Fin k} {i j : Fin n} (hi : i ∈ cluster lab a)
 /-! #### The quadratic-like form `q` -/
 
 theorem qf_nonneg (u : V) : 0 ≤ qf E L s u :=
-  E.apply_pow_two_mul_nonneg (h.totalDegree_L_le u) (by rw [mul_one]; exact h.two_mul_s_le)
+  PE.apply_pow_two_mul_nonneg E (h.totalDegree_L_le u) (by rw [mul_one]; exact h.two_mul_s_le)
 
 theorem qf_neg (u : V) : qf E L s (-u) = qf E L s u := by
   rw [qf, qf, h.L_neg, (even_two_mul s).neg_pow]
 
 theorem qf_zero : qf E L s 0 = 0 := by
-  rw [qf, h.L_zero, zero_pow (by have := h.one_le_s; omega), E.map_zero]
+  rw [qf, h.L_zero, zero_pow (by have := h.one_le_s; omega), map_zero]
 
 theorem qf_sub_comm (u v : V) : qf E L s (u - v) = qf E L s (v - u) := by
   rw [← neg_sub, h.qf_neg]
@@ -492,7 +492,7 @@ theorem qf_sub_comm (u v : V) : qf E L s (u - v) = qf E L s (v - u) := by
 theorem qf_add_le (u v : V) :
     qf E L s (u + v) ≤ 2 ^ (2 * s - 1) * (qf E L s u + qf E L s v) := by
   rw [qf, h.L_add]
-  exact E.apply_add_pow_le_of_totalDegree_le_one (h.totalDegree_L_le u) (h.totalDegree_L_le v)
+  exact PE.apply_add_pow_le_of_totalDegree_le_one E (h.totalDegree_L_le u) (h.totalDegree_L_le v)
     h.two_mul_s_le
 
 theorem qf_sub_le (u v : V) :
@@ -501,11 +501,11 @@ theorem qf_sub_le (u v : V) :
   exact h.qf_add_le u (-v)
 
 theorem E_N_pow_nonneg {j : ℕ} (hj : 2 * j ≤ ℓ) : 0 ≤ E (N ^ j) :=
-  E.nonneg_of_isSumSq (isSumSq_pow h.N_isSumSq j) ((totalDegree_pow _ _).trans
+  E.nonneg_of_isSumSq (h.N_isSumSq.pow j) ((totalDegree_pow _ _).trans
     ((Nat.mul_le_mul_left j h.totalDegree_N_le).trans (by rw [mul_comm]; exact hj)))
 
 theorem E_pow_nonneg (u : V) {p : ℕ} (hp : 2 * p ≤ ℓ) : 0 ≤ E (L u ^ (2 * p)) :=
-  E.apply_pow_two_mul_nonneg (h.totalDegree_L_le u) (by rw [mul_one]; exact hp)
+  PE.apply_pow_two_mul_nonneg E (h.totalDegree_L_le u) (by rw [mul_one]; exact hp)
 
 /-! #### Step 2: `Ẽ N^t ≤ (2/wmin) (2050/t)^t` -/
 
@@ -515,9 +515,9 @@ theorem sum_same_eq (c : Fin k) (p : ℕ) :
       ((cluster lab c).card : ℝ) ^ 2 * E (expand (clusterMom lab L ζ c) p) := by
   calc ∑ i ∈ cluster lab c, ∑ j ∈ cluster lab c, E (L (x i - x j) ^ p)
       = E (∑ i ∈ cluster lab c, ∑ j ∈ cluster lab c, (L (ζ i) - L (ζ j)) ^ p) := by
-        rw [E.map_sum]
+        rw [map_sum]
         refine sum_congr rfl fun i hi ↦ ?_
-        rw [E.map_sum]
+        rw [map_sum]
         refine sum_congr rfl fun j hj ↦ ?_
         rw [h.x_sub_of_mem_same hi hj, h.L_sub]
     _ = _ := by
@@ -540,7 +540,7 @@ theorem E_expand_ge (c : Fin k) :
     rw [totalDegree_C, zero_add, mul_comm 2 t]
     exact (totalDegree_pow _ _).trans (Nat.mul_le_mul_left t h.totalDegree_N_le)
   have habs := h.abs_E_le _ hdeg
-  rw [E.map_sub, E.map_C_mul] at habs
+  rw [map_sub, E.map_C_mul] at habs
   have hR : 0 ≤ R := zero_le_one.trans h.one_le_R
   have h4 : (2 : ℝ) ^ (2 * t) = 4 ^ t := by rw [pow_mul]; norm_num
   have hsm : coeffNorm1 (expand (clusterMom lab L ζ c) (2 * t) -
@@ -631,7 +631,7 @@ theorem E_N_pow_s_le : E (N ^ s) ≤ (4100 / t) ^ s := by
           rw [← mul_pow]
           congr 1
           ring
-  exact E.apply_pow_le_of_apply_pow_mul_le h.N_isSumSq h.totalDegree_N_le h.one_le_r
+  exact PE.apply_pow_le_of_apply_pow_mul_le E h.N_isSumSq h.totalDegree_N_le h.one_le_r
     (by rw [← h.t_eq, mul_comm]; exact h.two_mul_t_le) (by positivity) hEt
 
 /-! #### Step 4: two far apart cluster centers -/
@@ -646,9 +646,9 @@ theorem E_clusterMom_le (c : Fin k) :
       ((totalDegree_gaussPow_le h.totalDegree_N_le _).trans hst))
   have habs := h.abs_E_le _ hdeg
   have hmc := h.mom_close c (2 * s) hst
-  rw [E.map_sub] at habs
+  rw [map_sub] at habs
   have hG : E (gaussPow N (2 * s)) = (gaussMom (2 * s) : ℝ) * E (N ^ s) := by
-    rw [gaussPow, E.map_smul, Nat.mul_div_cancel_left s two_pos]
+    rw [gaussPow, map_smul, smul_eq_mul, Nat.mul_div_cancel_left s two_pos]
   have hgm : (gaussMom (2 * s) : ℝ) ≤ (2 * s) ^ s := by exact_mod_cast gaussMom_two_mul_le s
   have hNs := h.E_N_pow_s_le
   have hNs0 : 0 ≤ E (N ^ s) := h.E_N_pow_nonneg h.two_mul_s_le
@@ -670,8 +670,8 @@ theorem sum_qf_le (c : Fin k) :
       ((cluster lab c).card : ℝ) * ((2 * s) ^ s * (4100 / t) ^ s + R * e) := by
   have : ∑ i ∈ cluster lab c, qf E L s (ζ i) =
       ((cluster lab c).card : ℝ) * E (clusterMom lab L ζ c (2 * s)) := by
-    rw [clusterMom, E.map_smul, ← mul_assoc, mul_inv_cancel₀ (h.card_pos c).ne', one_mul,
-      E.map_sum]
+    rw [clusterMom, map_smul, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (h.card_pos c).ne', one_mul,
+      map_sum]
     rfl
   rw [this]
   exact mul_le_mul_of_nonneg_left (h.E_clusterMom_le c) (h.card_pos c).le

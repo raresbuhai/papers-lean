@@ -13,8 +13,8 @@ Gaussian `g`, `ξₖ = ⟨wₖ, g⟩ = ∑_{l<k} cₖₗ ξₗ + √Dₖ gₖ`, 
 at a time.
 
 The coefficients come from the positive definiteness test of the sum-of-squares solver
-(`SoS.PDTest`): `cₖ = adj(B) b / det B` and `Dₖ = s / det B` for the leading block `B`, its column
-`b` and Schur complement `s` (`BGHKLMM26.Factor.pdtest_spec`).
+(`SoS.Solver.PDTest`): `cₖ = adj(B) b / det B` and `Dₖ = s / det B` for the leading block `B`, its
+column `b` and Schur complement `s` (`BGHKLMM26.Factor.pdtest_spec`).
 -/
 
 @[expose] public section
@@ -231,7 +231,7 @@ end Vectors
 
 section PDTest
 
-open Matrix SoS.PDTest
+open Matrix SoS.Solver.PDTest
 
 variable {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
 
@@ -254,7 +254,7 @@ theorem lead_leadBlock_apply (k : Fin n) (i j : Fin k) :
     lead (leadBlock A k) i j = A ⟨i, by omega⟩ ⟨j, by omega⟩ := rfl
 
 theorem col_leadBlock_apply (k : Fin n) (i : Fin k) :
-    SoS.PDTest.col (leadBlock A k) i = A ⟨i, by omega⟩ k := rfl
+    SoS.Solver.PDTest.col (leadBlock A k) i = A ⟨i, by omega⟩ k := rfl
 
 theorem leadBlock_last (k : Fin n) : leadBlock A k (Fin.last k) (Fin.last k) = A k k := rfl
 
@@ -270,7 +270,7 @@ theorem det_lead_pos (hA : A.PosDef) (k : Fin n) : 0 < (lead (leadBlock A k)).de
 /-- `B u = det B · b`. -/
 theorem lead_mulVec_cof (k : Fin n) :
     lead (leadBlock A k) *ᵥ cof (leadBlock A k) =
-      (lead (leadBlock A k)).det • SoS.PDTest.col (leadBlock A k) := by
+      (lead (leadBlock A k)).det • SoS.Solver.PDTest.col (leadBlock A k) := by
   simp only [cof, mulVec_mulVec, mul_adjugate, smul_mulVec, one_mulVec]
 
 /-- The Schur complement of a positive definite matrix is positive. -/
@@ -281,7 +281,7 @@ theorem schur_pos (hA : A.PosDef) (hAs : Aᵀ = A) (k : Fin n) : 0 < schur (lead
   have hd := det_lead_pos hA k
   set d := (lead L).det
   set u := cof L
-  set b := SoS.PDTest.col L
+  set b := SoS.Solver.PDTest.col L
   have hBs : (lead L)ᵀ = lead L := by rw [transpose_submatrix, hLs]
   have hBu : lead L *ᵥ u = d • b := lead_mulVec_cof k
   have huBu : u ⬝ᵥ lead L *ᵥ u = d * (b ⬝ᵥ u) := by
@@ -327,7 +327,7 @@ theorem diagD_eq (hA : A.PosDef) (hAs : Aᵀ = A) {k : ℕ} (hk : k < n) :
   set L := leadBlock A ⟨k, hk⟩
   rw [← Fin.sum_univ_eq_sum_range (fun l ↦ entry A k l * coef A k l)]
   have hterm : ∀ l : Fin k, entry A k l * coef A k l =
-      SoS.PDTest.col L l * cof L l / (lead L).det := by
+      SoS.Solver.PDTest.col L l * cof L l / (lead L).det := by
     intro l
     have hsym : A ⟨k, hk⟩ ⟨l, l.2.trans hk⟩ = A ⟨l, l.2.trans hk⟩ ⟨k, hk⟩ := by
       rw [← transpose_apply A, hAs]
@@ -462,7 +462,7 @@ theorem rescaled_posDef {n : ℕ} {M : ℕ → ℕ → ℚ} (hM : ∀ i j, M i j
     (hpsd : ∀ a : Fin n → ℝ, 0 ≤ ∑ i : Fin n, ∑ j : Fin n, a i * a j * (M i j : ℝ)) {τ : ℚ}
     (hτ : 0 < τ) :
     (toMat (n := n) (rescaled n M τ)).PosDef := by
-  refine Ellipsoid.posDef_of_quad (rescaled_symm hM τ) fun a ha ↦ ?_
+  refine SoS.Solver.Ellipsoid.posDef_of_quad (rescaled_symm hM τ) fun a ha ↦ ?_
   have hs0 : (0 : ℝ) ≤ smax n M := by exact_mod_cast smax_nonneg n M
   have hτr : (0 : ℝ) < τ := by exact_mod_cast hτ
   obtain ⟨i, hi⟩ : ∃ i, a i ≠ 0 := by
@@ -504,7 +504,7 @@ Gram matrix is the rescaled moments, with the triangle inequalities up to `1/20`
 least `opt - γ - (2(η + γ) + τ) W`. -/
 theorem sosVec_spec {I : Instance} (hI : Valid I) {η γ τ : ℚ} (hη : 0 < η) (hγ : 0 < γ)
     (hτ : 0 < τ) (he : η + γ ≤ 1 / 1000) (hτ1 : τ ≤ 1 / 1000) {out : SoS.Solver.RawPoly}
-    (hc : SoS.Solver.Correct (problem I) η γ out) :
+    (hc : SoS.Solver.Correct (problem I) η γ (some out)) :
     (∀ i < I.1, ‖sosVec I out τ i‖ = 1) ∧
     (∀ i j, i < I.1 → j < I.1 →
       ⟪sosVec I out τ i, sosVec I out τ j⟫ = rescaled I.1 (momentsOf I.1 out) τ i j) ∧
@@ -626,7 +626,7 @@ theorem sosVec_spec {I : Instance} (hI : Valid I) {η γ τ : ℚ} (hη : 0 < η
 identity. -/
 theorem sosVec_coef {I : Instance} (hI : Valid I) {η γ τ : ℚ} (hη : 0 < η) (hγ : 0 < γ)
     (hτ : 0 < τ) (he : η + γ ≤ 1 / 1000) (hτ1 : τ ≤ 1 / 1000) {out : SoS.Solver.RawPoly}
-    (hc : SoS.Solver.Correct (problem I) η γ out) {k : ℕ} (hk : k < I.1) :
+    (hc : SoS.Solver.Correct (problem I) η γ (some out)) {k : ℕ} (hk : k < I.1) :
     0 < diagD (sosMat I out τ) k ∧ diagD (sosMat I out τ) k ≤ 1 ∧
       ∑ l ∈ Finset.range k, coef (sosMat I out τ) k l ^ 2 ≤ 2 / τ := by
   obtain ⟨hpsd, hdiag, -, -⟩ := correct_spec hI hη hγ hc

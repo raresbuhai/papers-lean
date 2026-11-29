@@ -2,8 +2,8 @@ module
 
 public import BHJK25.RS.Alg.PolyTimeGuess
 public import BHJK25.RS.Basic.Params
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
 
 /-!
 # The data of a run in polynomial time

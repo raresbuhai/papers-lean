@@ -15,23 +15,23 @@ open scoped BigOperators
 
 /-- Round after contraction, and bound the result on arbitrary rational inputs. -/
 def entry (p b : ℕ) (s a : ℚ) : ℚ :=
-  SoS.Loop.clamp (2 ^ b) (roundRat p (s * a))
+  SoS.Solver.Loop.clamp (2 ^ b) (roundRat p (s * a))
 
-theorem entry_small (p b : ℕ) (s a : ℚ) : SoS.PolyTime.Small p b (entry p b s a) := by
-  have he : roundRat p (s * a) = SoS.Loop.roundP p (s * a) := by
-    unfold roundRat SoS.Loop.roundP
+theorem entry_small (p b : ℕ) (s a : ℚ) : SoS.Solver.PolyTime.Small p b (entry p b s a) := by
+  have he : roundRat p (s * a) = SoS.Solver.Loop.roundP p (s * a) := by
+    unfold roundRat SoS.Solver.Loop.roundP
     rw [mul_comm]
   rw [entry, he]
-  exact SoS.PolyTime.small_clamp_roundP p b (s * a)
+  exact SoS.Solver.PolyTime.small_clamp_roundP p b (s * a)
 
 theorem entry_bits (p b : ℕ) (s a : ℚ) :
     (Encoding.encRat (entry p b s a)).length ≤ 3 * (b + p) + 6 :=
-  SoS.PolyTime.length_encRat_le_of_small (entry_small p b s a)
+  SoS.Solver.PolyTime.length_encRat_le_of_small (entry_small p b s a)
 
 private theorem clamp_error {B a z e : ℚ} (ha : |a| ≤ B) (he : |z - a| ≤ e) :
-    |SoS.Loop.clamp B z - a| ≤ e := by
+    |SoS.Solver.Loop.clamp B z - a| ≤ e := by
   rw [abs_le] at ha he ⊢
-  unfold SoS.Loop.clamp
+  unfold SoS.Solver.Loop.clamp
   constructor
   · have hz := le_max_right (-B) (min B z)
     have hm : a - e ≤ min B z := le_min (by linarith only [ha.2, he.1, he.2])
@@ -56,7 +56,7 @@ theorem entry_polytime {α : Type} {input : α ↪ List Bool}
     ComputableInPolyTime (fun x ↦ entry (p x) (b x) (s x) (a x))
       input Encoding.encRat := by
   unfold entry
-  exact SoS.PolyTime.clamp' (rat_two_pow' hb)
+  exact SoS.Solver.PolyTime.clamp' (rat_two_pow' hb)
     (FrameAux.roundRat_polytime hp (rat_mul' hs ha))
 
 /-- Affine coefficients are discarded; the same scalar map is used in both matrix positions. -/
@@ -161,7 +161,8 @@ theorem roundedL_bits_envelope (d p b z : ℕ) (s : ℚ) (q : StatisticL)
     (hz : 2 ≤ z) (hd : d ≤ z) (hpb : b + p + 1 ≤ z ^ 4) :
     (encStatistic (roundedL d p b s q)).length ≤ 200 * z ^ 6 := by
   have hzero : (Encoding.encRat 0).length ≤ 6 := by
-    simpa using SoS.PolyTime.length_encRat_le_of_small (SoS.PolyTime.small_zero 0 0)
+    simpa [solver_encRat] using
+      SoS.Solver.PolyTime.length_encRat_le_of_small (SoS.Solver.PolyTime.small_zero 0 0)
   have hZ : 1 ≤ z ^ 4 := one_le_pow₀ (by omega)
   have hcoeff : 6 * (b + p) + 13 ≤ 19 * z ^ 4 := by omega
   have hsimple : (encStatistic (roundedL d p b s q)).length ≤

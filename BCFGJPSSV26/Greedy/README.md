@@ -64,7 +64,7 @@ factor-revealing program [BCFGJPSSV26a, Theorem 4.4], from the library
    number of facilities, `⌊log₂ n⌋ ⌈1/δ²⌉` and `6R`, are at most `10¹⁰ log n / ε²`
    (`BCFGJPSSV26.Greedy.bcomp_le`, `BCFGJPSSV26.Greedy.sixR_le`).
 7. **Polynomial time** (`PolyTime/`): every loop has an explicit count polynomial in the input and
-   every number is a rational of polynomially many bits, so complexitylib's certificates compose
+   every number is a rational of polynomially many bits, so cslib-frontier's certificates compose
    (`BCFGJPSSV26.Greedy.core_polytime`).
 
 ## Files

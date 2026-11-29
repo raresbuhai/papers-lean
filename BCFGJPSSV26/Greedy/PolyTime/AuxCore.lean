@@ -2,7 +2,7 @@ module
 
 public import BCFGJPSSV26.Greedy.PolyTime.AuxMerge
 public import Mathlib.Data.List.GetD
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
 
 /-!
 # Polynomial time of the core: the merge loop

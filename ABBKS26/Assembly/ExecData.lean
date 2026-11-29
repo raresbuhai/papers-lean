@@ -2,7 +2,7 @@ module
 
 public import ABBKS26.Assembly.Schedule
 public import Background.PolyTime.Lists
-public import Background.SumOfSquares.Algorithm.PolyTime
+public import SumOfSquaresSolver.Algorithm.PolyTime
 
 /-!
 # List representations used by the executable layer
@@ -19,6 +19,19 @@ namespace ABBKS26.Assembly.Exec
 open Common _root_.ABBKS26.Tree Select
 open Encoding (encRat)
 open Turing.MultiTapeTM ComputableInPolyTime
+
+/-! The encodings of the solver (`SoS.Solver.Encoding`) are those of `Background/Encoding.lean`,
+definitionally; these equations let rewriting move between them. -/
+
+theorem solver_encPair {α β : Type} (a : α ↪ List Bool) (b : β ↪ List Bool) :
+    SoS.Solver.Encoding.encPair a b = _root_.Encoding.encPair a b := rfl
+
+theorem solver_encList {α : Type} (e : α ↪ List Bool) :
+    SoS.Solver.Encoding.encList e = _root_.Encoding.encList e := rfl
+
+theorem solver_encNat : SoS.Solver.Encoding.encNat = _root_.Encoding.encNat := rfl
+
+theorem solver_encRat : SoS.Solver.Encoding.encRat = _root_.Encoding.encRat := rfl
 
 abbrev Vector := List ℚ
 abbrev MatrixL := List Vector

@@ -1,9 +1,9 @@
 module
 
 public import BDT24.Alg.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Streaming
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
-public import Complexity.Foundations.Data.List.Fold
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Streaming
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
+public import CslibFrontier.Foundations.Data.List.Fold
 
 /-!
 # The running time of the algorithm
@@ -14,7 +14,7 @@ public import Complexity.Foundations.Data.List.Fold
 `rounds δ n · lenBlk ≤ spcaTime e'`.
 
 The machine computes the initial state from the input, copying the coins, in time polynomial in
-`|x|` plus linear in `|r|`, and then folds the coins into the state with complexitylib's streaming
+`|x|` plus linear in `|r|`, and then folds the coins into the state with cslib-frontier's streaming
 fold (`Turing.MultiTapeTM.ComputableTidilyInTimeAndSpace.foldl_bits_pair_stream_sum`), whose time
 is the sum of the costs of the steps. While a round is running the state has length polynomial
 in `|x|`, and so has the cost of a step; there are at most `rounds δ n · lenBlk` such steps, with

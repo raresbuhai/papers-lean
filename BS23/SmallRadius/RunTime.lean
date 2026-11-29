@@ -13,10 +13,10 @@ public import BS23.Separating.RunTime
 On an input `x` with coins `c`, the machine
 
 * writes the budget `Lb = budgetOf C₁ x = (|x| + 2)^E`, `E = C₁ (⌈R²⌉ + L + 1)`, in unary: it
-  computes `E` in binary in polynomial time, converts it to unary in time `O((E + 1)²)`
+  computes `E` in binary in polynomial time, converts it to unary in time `O(E + 1)`
   (`Turing.MultiTapeTM.ComputableInO.natToUnary`), computes `Lb` in binary in polynomial time in
   `|x|` and `E` (`BS23.SmallRadius.RT.bpow_polytime`), and converts it to unary in time
-  `O((Lb + 1)²)`;
+  `O(Lb + 1)`;
 * keeps the first `min n k · (n + 8)` coins, which are all the algorithm reads
   (`BS23.SmallRadius.RT.srCoreL_take`), and runs the list program
   `BS23.SmallRadius.PT.srCoreL` with the budget, in time linear in the input with the coins plus a
@@ -289,7 +289,7 @@ theorem srAlg_runsInTime (C₁ : ℕ) :
     have h1 : bexp C₁ a.1 ≤ (bexp C₁ a.1 + 1) ^ 2 := by nlinarith
     have h2 : bpow (a.1, bexp C₁ a.1) ≤ (bpow (a.1, bexp C₁ a.1) + 1) ^ 2 := by nlinarith
     omega
-  obtain ⟨c, hc, -⟩ := hall.mono K hb hb'
+  obtain ⟨c, hc, -⟩ := hall.mono K hb' hb'
   refine ⟨P * (C₁ + 2), c, ?_⟩
   have heq : srAlg C₁ = fun xr ↦
       algP ((padF C₁ xr).1, (padF C₁ xr).2.take (cbits (padF C₁ xr).1)) :=

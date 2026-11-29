@@ -15,7 +15,7 @@ The proof of [BKS23, Theorem 5.6 (2)] from its parts.
   `(8t + 4) ε > 3` (the certificate beats the coverage) and `(2t + 1) ε ≤ 1` (the characters'
   bias is paid by the size condition).
 * **Sizes**: the threshold `Δ = ⌈n^(1/(2t))⌉` (`BKS23.Assembly.rootCeil_pow_ge`,
-  `BKS23.Assembly.rootCeil_le`) and the constraint norms (`BKS23.Assembly.constraintNorm_le`).
+  `BKS23.Assembly.rootCeil_le`).
 -/
 
 @[expose] public section
@@ -143,40 +143,6 @@ theorem two_mul_add_three_le : ∀ n : ℕ, 2 * n + 3 ≤ 2 ^ (n + 2)
   | 0 => by norm_num
   | n + 1 => by have := two_mul_add_three_le n; rw [pow_succ]; omega
 
-/-- **The constraint norms** `∏ᵢ (1 + ‖fᵢ‖₂) ≤ 2^(2 (n + 2)^3)`, for `k ≤ n` and at most `n²`
-non-edges. -/
-theorem constraintNorm_le {n k ℓ : ℕ} {L : List (ℕ × ℕ)} (hk : k ≤ n) (hL : L.length ≤ n ^ 2) :
-    Rounding.constraintNorm n k ℓ L ≤ 2 ^ (2 * (n + 2) ^ 3) := by
-  unfold Rounding.constraintNorm
-  set A := Clique.realSystem n k ℓ L
-  have hlen : A.length = 2 * n + 3 + 2 * L.length := by
-    simp [A, Clique.realSystem, SoS.Solver.Problem.system, Clique.problem,
-      Clique.length_constraints]
-  have hfac : ∀ i : Fin A.length, 1 + coeffNorm (A.get i) ≤ 2 * n + 3 := by
-    intro i
-    have hmem : A.get i ∈ A := List.get_mem _ _
-    simp only [A, Clique.realSystem, SoS.Solver.Problem.system, Clique.problem, List.map_map,
-      List.mem_map] at hmem
-    obtain ⟨r, hr, hri⟩ := hmem
-    have hget : A.get i = toReal (Solver.RawPoly.toPoly n r) := hri.symm
-    rw [hget]
-    have := Clique.coeffNorm_le (n := n) (k := k) (L := L) hr
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast hk
-    linarith
-  calc ∏ i : Fin A.length, (1 + coeffNorm (A.get i)) ≤ ∏ _i : Fin A.length, (2 * (n : ℝ) + 3) :=
-        Finset.prod_le_prod₀ (fun i _ ↦ by have := coeffNorm_nonneg (A.get i); linarith)
-          fun i _ ↦ hfac i
-    _ = (2 * (n : ℝ) + 3) ^ A.length := by rw [prod_const, card_univ, Fintype.card_fin]
-    _ ≤ ((2 : ℝ) ^ (n + 2)) ^ (2 * (n + 2) ^ 2) := by
-        have h2 : 2 * n + 3 ≤ 2 ^ (n + 2) := two_mul_add_three_le n
-        have h2' : 2 * (n : ℝ) + 3 ≤ (2 : ℝ) ^ (n + 2) := by exact_mod_cast h2
-        have hlen' : A.length ≤ 2 * (n + 2) ^ 2 := by rw [hlen]; nlinarith
-        calc (2 * (n : ℝ) + 3) ^ A.length ≤ ((2 : ℝ) ^ (n + 2)) ^ A.length :=
-              pow_le_pow_left₀ (by positivity) h2' _
-          _ ≤ ((2 : ℝ) ^ (n + 2)) ^ (2 * (n + 2) ^ 2) :=
-              pow_le_pow_right₀ (one_le_pow₀ (by norm_num)) hlen'
-    _ = 2 ^ (2 * (n + 2) ^ 3) := by rw [← pow_mul]; ring_nf
-
 /-! ### The certificate for a good cut -/
 
 /-- The failure probability `δ₀ = 1/400` of the good cut. -/
@@ -196,15 +162,15 @@ theorem one_le_log_four_hundred {t n : ℕ} (ht : 1 ≤ t) (hn : 1 ≤ n) :
 /-- **The certificate for a good cut.** If the cut of `R'` at the planted set `U` is good for a
 `q ∈ [1/2, 1)` (`BKS23.Random.Good`, with `δ₀`) and contains that of `G`, and
 `X = k (1 - q)^(2t + 1)` satisfies `32 n log(400 t n^(2t)) ≤ X²`, then the clique program of `G`
-proves `|x|^(4t) |y| ≤ F_t⁴ |Uᶜ| c⁴` with `c = 2n / X`, in degree `8t + 6` with multipliers of
-norm at most `((n + 2t + 2)²)^(15t + 28)`. -/
-theorem certificate_good {n k t : ℕ} {L : List (ℕ × ℕ)} {G R' : SimpleGraph (Fin n)}
+proves `|x|^(4t) |y| ≤ F_t⁴ |Uᶜ| c⁴` with `c = 2n / X`, in degree `8t + 6` and size at most
+`((n + 2t + 2)²)^(15t + 28)`, of any width `w`. -/
+theorem certificate_good {n k t w : ℕ} {L : List (ℕ × ℕ)} {G R' : SimpleGraph (Fin n)}
     (hL : Clique.ListsNonEdges G L) {U : Finset (Fin n)} (hU : U.card = k)
     (hcut : ∀ u ∈ U, ∀ v ∈ Uᶜ, G.Adj u v → R'.Adj u v)
     {q : ℝ} (hq : 1 / 2 ≤ q) (hq1 : q < 1) (ht : 1 ≤ t) (hk : 1 ≤ k) (hkn : k ≤ n)
     (hgood : Random.Good U q t δ₀ R')
     (hX : 32 * n * Real.log (400 * t * n ^ (2 * t)) ≤ ((k : ℝ) * (1 - q) ^ (2 * t + 1)) ^ 2) :
-    DerivesN (Clique.realSystem n k (8 * t + 6) L) (8 * t + 6)
+    Derives (Clique.realSystem n k (8 * t + 6) L) (8 * t + 6) w
       ((((n : ℝ) + 2 * t + 2) ^ 2) ^ (15 * t + 28))
       (C ((∑ m ∈ range (t + 1), (stirlingCoeff t m : ℝ)) ^ 4 * Uᶜ.card *
         (2 * n / ((k : ℝ) * (1 - q) ^ (2 * t + 1))) ^ 4) -
@@ -372,7 +338,8 @@ theorem certificate_good {n k t : ℕ} {L : List (ℕ × ℕ)} {G R' : SimpleGra
     exact mul_le_mul (by linarith) (by linarith) (by positivity) (by positivity)
   refine hA.certificate_pBiased (p := q) (W := W) (c := 2 * n / X)
     (d := Random.degreeBound U q δ₀) (Δ := Random.balance U q δ₀ t) hq0 hq1
-    (by linarith) (by rw [hUk]; linarith) (by rw [hUc]; linarith) (by linarith)
+    (by linarith) (by rw [hUk]; linarith) (by rw [hUc]; linarith)
+    (by rw [abs_of_nonneg (Nat.cast_nonneg _)]; linarith) (by linarith)
     (by rw [le_div_iff₀ hX0]; linarith) ?_ ?_ hgood.2 ?_ ?_ ?_ (fun m hm S hS T hT hST ↦
       hgood.1 m hm S hS T hT hST) ?_ ?_
   · -- `c ≤ W`
@@ -439,28 +406,39 @@ noncomputable def roundZ (n T : ℕ) (M : ℝ) : ℝ :=
 
 /-- **The numerical hypotheses of the rounding** (`BKS23.Rounding.exists_round_eq`): if
 `n ≤ k² `, the certificate's bound `ω` satisfies `4 ω (2n/k²)^T ≤ 1/8`, and the solver's error
-`τ = (η + γ) ∏ (1 + ‖fᵢ‖₂)` satisfies `τ Z ≤ 1` (`BKS23.Assembly.roundZ`), then the errors are
-small, the coverage is at least `k²/(2n)`, and the ratio of `hsmall` is below `3/8`. -/
-theorem round_numeric {n k T : ℕ} {η γ PN ω M ε cov eH : ℝ} (hη : 0 < η) (hγ : 0 < γ)
-    (hPN : 0 ≤ PN) (hM : 0 ≤ M) (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
+`τ = (η + γ) (2n + 1)` satisfies `τ Z ≤ 1` (`BKS23.Assembly.roundZ`), then the errors are small,
+the coverage is at least `k²/(2n)`, and the ratio of `hsmall` is below `3/8`. -/
+theorem round_numeric {n k T : ℕ} {η γ ω M ε cov eH : ℝ} (hη : 0 < η) (hγ : 0 < γ)
+    (hM : 0 ≤ M) (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
     (hmain : 4 * ω * (2 * n / (k : ℝ) ^ 2) ^ T ≤ 1 / 8)
-    (htiny : (η + γ) * PN * roundZ n T M ≤ 1)
+    (htiny : (η + γ) * (2 * n + 1) * roundZ n T M ≤ 1)
     (hlam : γ / (η + γ) * (5 * n) ≤ 1 / 8) (hηγ : η + γ ≤ 1 / 8)
-    (hε : ε = (η + γ) * (2 * 10 ^ (T + 1)) * PN)
+    (hε : ε = (η + γ) * (2 * 10 ^ (T + 1) * (n + k + 1)))
     (hcov : cov = (k - ε) ^ 2 / n - γ / (η + γ) * (4 * n + k) - (η + γ))
-    (heH : eH = (η + γ) * PN * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T)) :
+    (heH : eH = (η + γ) * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T)) :
     ε ≤ 1 ∧ ε ≤ k ∧ 0 < cov ∧ 0 < cov ^ T - eH ∧
-      2 * (ω + (η + γ) * M * PN + (k : ℝ) ^ T * n * ε) / (cov ^ T - eH) +
+      2 * (ω + (η + γ) * M + (k : ℝ) ^ T * n * ε) / (cov ^ T - eH) +
         n * (2 * (k : ℝ) ^ T * ε / (cov ^ T - eH)) < 1 / 2 := by
-  obtain ⟨τ, hτ⟩ : ∃ τ, τ = (η + γ) * PN := ⟨_, rfl⟩
+  obtain ⟨τ, hτ⟩ : ∃ τ, τ = (η + γ) * (2 * n + 1) := ⟨_, rfl⟩
   have hτ0 : 0 ≤ τ := by rw [hτ]; positivity
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have hkn' : (k : ℝ) ≤ n := by exact_mod_cast hkn
   have hn1 : (1 : ℝ) ≤ n := hk1.trans hkn'
   have hn0 : (0 : ℝ) < n := by linarith
   have hkk' : (n : ℝ) ≤ (k : ℝ) ^ 2 := by exact_mod_cast hkk
-  have hετ : ε = τ * (2 * 10 ^ (T + 1)) := by rw [hε, hτ]; ring
-  have heHτ : eH = τ * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T) := by rw [heH, hτ]
+  -- The errors are at most their values for `τ`.
+  have hηγ0 : 0 ≤ η + γ := by linarith
+  have hητ : η + γ ≤ τ := by rw [hτ]; nlinarith
+  have hετ : ε ≤ τ * (2 * 10 ^ (T + 1)) := by
+    have h1 : (n : ℝ) + k + 1 ≤ 2 * n + 1 := by linarith
+    have h2 : (η + γ) * (2 * 10 ^ (T + 1) * (n + k + 1)) ≤
+        (η + γ) * (2 * 10 ^ (T + 1) * (2 * n + 1)) := by gcongr
+    rw [hε, hτ]
+    linarith
+  have heHτ : eH ≤ τ * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T) := by
+    rw [heH]
+    exact mul_le_mul_of_nonneg_right hητ (by positivity)
+  have hMτ : (η + γ) * M ≤ τ * M := mul_le_mul_of_nonneg_right hητ hM
   -- The three parts of `τ Z ≤ 1`.
   have hZ : τ * roundZ n T M ≤ 1 := by rw [hτ]; exact htiny
   unfold roundZ at hZ
@@ -479,8 +457,8 @@ theorem round_numeric {n k T : ℕ} {η γ PN ω M ε cov eH : ℝ} (hη : 0 < �
     have : 0 ≤ τ * (4 * (T : ℝ) ^ 2 * (30 * n + 20) ^ T * P + 16 * 10 ^ (T + 1)) := by positivity
     linarith
   -- The error `ε ≤ 1/8`.
-  have hε8 : ε ≤ 1 / 8 := by rw [hετ]; linarith
-  have hε0 : 0 ≤ ε := by rw [hετ]; positivity
+  have hε8 : ε ≤ 1 / 8 := by linarith
+  have hε0 : 0 ≤ ε := by rw [hε]; positivity
   -- The coverage is at least `c₀ = k² / (2n)`.
   obtain ⟨c₀, hc₀⟩ : ∃ c₀, c₀ = (k : ℝ) ^ 2 / (2 * n) := ⟨_, rfl⟩
   have hc₀half : 1 / 2 ≤ c₀ := by rw [hc₀, le_div_iff₀ (by positivity)]; linarith
@@ -509,7 +487,6 @@ theorem round_numeric {n k T : ℕ} {η γ PN ω M ε cov eH : ℝ} (hη : 0 < �
     linarith
   -- `eH ≤ c₀^T / 2`.
   have heH2 : eH ≤ c₀ ^ T / 2 := by
-    rw [heHτ]
     have h1 : (30 * (k : ℝ) + 20) ^ T ≤ (30 * n + 20) ^ T :=
       pow_le_pow_left₀ (by positivity) (by linarith) T
     have h2 : τ * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T) ≤
@@ -554,16 +531,17 @@ theorem round_numeric {n k T : ℕ} {η γ PN ω M ε cov eH : ℝ} (hη : 0 < �
     have h2 : τ * (n : ℝ) ^ (T + 1) * 10 ^ (T + 1) ≤ c₀ ^ T / 128 := by
       have h3 : τ * (n : ℝ) ^ (T + 1) * 10 ^ (T + 1) * P ≤ c₀ ^ T * P / 128 := by linarith
       exact (mul_le_mul_iff_of_pos_right hP0).1 (h3.trans_eq (by ring))
-    have h4 : 4 * (n : ℝ) * (k : ℝ) ^ T * ε = 8 * τ * ((k : ℝ) ^ T * n) * 10 ^ (T + 1) := by
-      rw [hετ]; ring
+    have h4 : 4 * (n : ℝ) * (k : ℝ) ^ T * ε ≤ 8 * τ * ((k : ℝ) ^ T * n) * 10 ^ (T + 1) := by
+      have := mul_le_mul_of_nonneg_left hετ (by positivity : (0 : ℝ) ≤ 4 * (n : ℝ) * (k : ℝ) ^ T)
+      linarith
     have h5 : 8 * τ * ((k : ℝ) ^ T * n) * 10 ^ (T + 1) ≤ 8 * τ * (n : ℝ) ^ (T + 1) * 10 ^ (T + 1) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hkT (by positivity)) (by positivity)
     linarith
   refine ⟨by linarith, by linarith, by linarith, hYpos, ?_⟩
-  have hsum : 2 * (ω + (η + γ) * M * PN + (k : ℝ) ^ T * n * ε) / (cov ^ T - eH) +
+  have hsum : 2 * (ω + (η + γ) * M + (k : ℝ) ^ T * n * ε) / (cov ^ T - eH) +
       n * (2 * (k : ℝ) ^ T * ε / (cov ^ T - eH)) =
-      (2 * ω + 2 * (τ * M) + 4 * (n : ℝ) * (k : ℝ) ^ T * ε) / (cov ^ T - eH) := by
-    rw [hτ]; field_simp; ring
+      (2 * ω + 2 * ((η + γ) * M) + 4 * (n : ℝ) * (k : ℝ) ^ T * ε) / (cov ^ T - eH) := by
+    field_simp; ring
   rw [hsum, div_lt_iff₀ hYpos]
   linarith
 
@@ -587,7 +565,7 @@ noncomputable def omegaOf (n k t : ℕ) (q : ℝ) : ℝ :=
   (∑ m ∈ range (t + 1), (stirlingCoeff t m : ℝ)) ^ 4 * ((n : ℝ) - k) *
     (2 * n / ((k : ℝ) * (1 - q) ^ (2 * t + 1))) ^ 4
 
-/-- The certificate's norm `M = ((n + 2t + 2)²)^(15t + 28)`. -/
+/-- The certificate's size `M = ((n + 2t + 2)²)^(15t + 28)`. -/
 noncomputable def normOf (n t : ℕ) : ℝ := (((n : ℝ) + 2 * t + 2) ^ 2) ^ (15 * t + 28)
 
 /-- **The algorithm succeeds on a good cut.** Let `U` be the planted set and `R` the random graph.
@@ -602,7 +580,7 @@ theorem succeeds_of_good {n k t : ℕ} (ht : 1 ≤ t) {q : ℝ} (hq : 1 / 2 ≤ 
     (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
     (hX : 32 * n * Real.log (400 * t * n ^ (2 * t)) ≤ ((k : ℝ) * (1 - q) ^ (2 * t + 1)) ^ 2)
     (hmain : 4 * omegaOf n k t q * (2 * n / (k : ℝ) ^ 2) ^ (4 * t) ≤ 1 / 8)
-    (htiny : ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * 2 ^ (2 * (n + 2) ^ 3) *
+    (htiny : ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * (2 * n + 1) *
       roundZ n (4 * t) (normOf n t) ≤ 1)
     (hlam : (Algorithm.accγ n t : ℝ) / (Algorithm.accη n t + Algorithm.accγ n t) * (5 * n) ≤ 1 / 8)
     (hηγ : (Algorithm.accη n t : ℝ) + Algorithm.accγ n t ≤ 1 / 8)
@@ -618,27 +596,18 @@ theorem succeeds_of_good {n k t : ℕ} (ht : 1 ≤ t) {q : ℝ} (hq : 1 / 2 ≤ 
   set L := Algorithm.nonEdges n (adjBits G)
   have hLc := Algorithm.listsNonEdges G
   have hLs := Algorithm.onlyNonEdges G
-  have hLlen : L.length ≤ n ^ 2 := length_nonEdges_le n _
   have hcutR : ∀ u ∈ U, ∀ v ∉ U, G.Adj u v → R.Adj u v := fun u hu v hv h ↦
     Adv.cut U R u v hu hv h
   have hcutG : ∀ u ∈ U, ∀ v ∈ Uᶜ, G.Adj u v → R'.Adj u v := fun u hu v hv h ↦
     hRR' u hu v hv (hcutR u hu v (mem_compl.1 hv) h)
-  have hcert := certificate_good hLc hU hcutG hq hq1 ht hk hkn hgood hX
+  have hcert := certificate_good (w := 0) hLc hU hcutG hq hq1 ht hk hkn hgood hX
   have hUc : (Uᶜ.card : ℝ) = n - k := by
     rw [card_compl, Fintype.card_fin, hU, Nat.cast_sub hkn]
   rw [hUc] at hcert
   -- The rounding.
-  have hPN := constraintNorm_le (ℓ := 8 * t + 6) hkn hLlen
-  have hPN0 := Rounding.constraintNorm_nonneg n k (8 * t + 6) L
   have hM0 : 0 ≤ normOf n t := by unfold normOf; positivity
-  have hZ0 : 0 ≤ roundZ n (4 * t) (normOf n t) := by unfold roundZ; positivity
-  have hηγ0 : (0 : ℝ) ≤ Algorithm.accη n t + Algorithm.accγ n t := by
-    have := accη_pos n t; have := accγ_pos n t; linarith
-  have htiny' : ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) *
-      Rounding.constraintNorm n k (8 * t + 6) L * roundZ n (4 * t) (normOf n t) ≤ 1 :=
-    le_trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hPN hηγ0) hZ0) htiny
   obtain ⟨h1, h2', h3, h4, h5⟩ := round_numeric (n := n) (k := k) (T := 4 * t)
-    (accη_pos n t) (accγ_pos n t) hPN0 hM0 hk hkn hkk hmain htiny' hlam hηγ rfl rfl rfl
+    (accη_pos n t) (accγ_pos n t) hM0 hk hkn hkk hmain htiny hlam hηγ rfl rfl rfl
   obtain ⟨Q, hQ⟩ := Rounding.exists_round_eq (ℓ := Algorithm.deg t) (T := 4 * t)
     (D := 8 * t + 6) hS hLc hLs (accη_pos n t) (accγ_pos n t) (accγ_le_accη n t) hA hopt
     (by simp only [Algorithm.deg]; omega) (by simp only [Algorithm.deg]; omega) hcert h1 h2' h3 h4
@@ -724,7 +693,7 @@ structure Large (ε : ℝ) (t n : ℕ) : Prop where
   main : 4 * ((2 * t + 1 : ℝ) ^ t) ^ 4 * n *
       (2 * n / ((1 / 2 : ℝ) ^ (2 * t + 1) * (n : ℝ) ^ (1 / 2 + ε))) ^ 4 *
       (2 * n / ((n : ℝ) ^ (1 / 2 + ε)) ^ 2) ^ (4 * t) ≤ 1 / 8
-  tiny : ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * 2 ^ (2 * (n + 2) ^ 3) *
+  tiny : ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * (2 * n + 1) *
       roundZ n (4 * t) (normOf n t) ≤ 1
   lam : (Algorithm.accγ n t : ℝ) / (Algorithm.accη n t + Algorithm.accγ n t) * (5 * n) ≤ 1 / 8
   acc : (Algorithm.accη n t : ℝ) + Algorithm.accγ n t ≤ 1 / 8
@@ -1022,16 +991,24 @@ theorem acc_le (n t : ℕ) : (Algorithm.accη n t : ℝ) + Algorithm.accγ n t �
   linarith
 
 theorem tiny_le (n t : ℕ) :
-    ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * 2 ^ (2 * (n + 2) ^ 3) ≤ 2 / 2 ^ n := by
+    ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * (2 * n + 1) ≤ 2 / 2 ^ n := by
   refine (mul_le_mul_of_nonneg_right (acc_sum_le n t) (by positivity)).trans ?_
-  have h : (2 : ℝ) ^ (2 * (n + 2) ^ 3) * 2 ^ n ≤ 2 ^ Algorithm.accExp n t := by
-    rw [← pow_add]; exact pow_le_pow_right₀ (by norm_num) (accExp_ge n t)
+  have h : (2 * (n : ℝ) + 1) * 2 ^ n ≤ 2 ^ Algorithm.accExp n t := by
+    have h1 : 2 * n + 1 ≤ 2 ^ (n + 2) := by have := two_mul_add_three_le n; omega
+    have h2 : n + 2 + n ≤ Algorithm.accExp n t := by
+      have := accExp_ge n t
+      have : n + 2 ≤ (n + 2) ^ 3 := Nat.le_self_pow (by norm_num) _
+      linarith
+    calc (2 * (n : ℝ) + 1) * 2 ^ n ≤ 2 ^ (n + 2) * 2 ^ n :=
+          mul_le_mul_of_nonneg_right (by exact_mod_cast h1) (by positivity)
+      _ = 2 ^ (n + 2 + n) := by rw [← pow_add]
+      _ ≤ 2 ^ Algorithm.accExp n t := pow_le_pow_right₀ (by norm_num) h2
   rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) n]
 
 /-- The solver's errors are eventually small. -/
 theorem eventually_tiny (t : ℕ) :
-    ∀ᶠ n : ℕ in atTop, ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * 2 ^ (2 * (n + 2) ^ 3) *
+    ∀ᶠ n : ℕ in atTop, ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * (2 * n + 1) *
       roundZ n (4 * t) (normOf n t) ≤ 1 := by
   have hK : 0 < zK t := by unfold zK; positivity
   have h := eventually_pow_div_two_pow_le (zm t) (by positivity : 0 < 1 / (2 * zK t * 2 ^ zm t))
@@ -1043,7 +1020,7 @@ theorem eventually_tiny (t : ℕ) :
     push_cast at this; linarith
   have hNm : ((n : ℝ) + 2 * t + 2) ^ zm t ≤ 2 ^ zm t * (n : ℝ) ^ zm t := by
     rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) hN _
-  calc ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * 2 ^ (2 * (n + 2) ^ 3) *
+  calc ((Algorithm.accη n t : ℝ) + Algorithm.accγ n t) * (2 * n + 1) *
         roundZ n (4 * t) (normOf n t) ≤ 2 / 2 ^ n * (zK t * (2 ^ zm t * (n : ℝ) ^ zm t)) :=
         mul_le_mul (tiny_le n t) (hZ.trans (mul_le_mul_of_nonneg_left hNm hK.le)) hZ0
           (by positivity)

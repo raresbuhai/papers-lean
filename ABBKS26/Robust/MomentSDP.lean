@@ -77,11 +77,11 @@ def MomentContract (run : MomentProc) : Prop :=
     (∀ j, LE (D.model.cov j) ((1.1 / (w : ℝ)) • (1 : Mat d))) →
     (n + d + 2) ^ (100 * (J.sup id + 1)) ≤ fuel →
     Certified D.model
-      (fun r ↦ SoS.toReal (run x D.block J w ε fuel r)) J
+      (fun r ↦ toReal (run x D.block J w ε fuel r)) J
       (fun r ↦ 250 * ε * momentBudget w r + 3 * θ ^ 2 * momentBudget w r)
 
 private theorem sos_nsq_pow (s : ℕ) : IsSumSq ((nsq : RPoly d) ^ s) :=
-  SoS.isSumSq_pow (IsSumSq.sum_sq _ _) s
+  (IsSumSq.sum_sq _ _).pow s
 
 private theorem sos_budget_mono {a b : ℝ} (hab : a ≤ b) (s : ℕ) :
     IsSumSq (C b * (nsq : RPoly d) ^ s - C a * nsq ^ s) := by
@@ -94,7 +94,7 @@ private theorem sos_lin_pow (u : Vec d) (s : ℕ) :
   have he : (∑ i, (C (u i) : RPoly d) ^ 2) = C (sqnorm u) := by
     simp only [sqnorm, dotProduct, map_sum, map_mul, sq]
   rw [he] at h
-  have hp := SoS.isSumSq_pow_sub_pow (SoS.isSumSq_sq (lin u)) h s
+  have hp := SoS.isSumSq_pow_sub_pow (IsSumSq.sq (lin u)) h s
   simpa only [mul_pow, ← C_pow, ← pow_mul, nsq, lin] using hp
 
 private theorem homogeneous_lin (u : Vec d) : (lin u).IsHomogeneous 1 :=
@@ -137,7 +137,7 @@ theorem population_sos
   have hlin (j : Fin k) : IsSumSq (C A * nsq - lin (F.mean j) ^ 2) := by
     have h := sos_lin_pow (F.mean j) 1
     simp only [pow_one] at h
-    exact SoS.isSumSq_sub_trans h (by simpa only [pow_one] using
+    exact SoSKit.isSumSq_sub_trans h (by simpa only [pow_one] using
       (sos_budget_mono (d := d) (hm j) 1))
   have hquad (j : Fin k) : IsSumSq (C V * nsq - quad (F.cov j)) := by
     have hpsd : (V • (1 : Mat d) - F.cov j).PosSemidef := by
@@ -158,7 +158,7 @@ theorem population_sos
             lin (F.mean j) ^ (2 * r - 2 * i) * quad (F.cov j) ^ i) := by
       have hir : i ≤ r := by simpa only [Finset.mem_range, Nat.lt_succ_iff] using hi
       have hh := SoSKit.mixed_powers (lin (F.mean j) ^ 2) (quad (F.cov j)) A V
-        hA hV (SoS.isSumSq_sq _) (SoSKit.psd_quad _ (hF.2.2.2 j).posSemidef)
+        hA hV (IsSumSq.sq _) (SoSKit.psd_quad _ (hF.2.2.2 j).posSemidef)
         (hlin j) (hquad j) (r - i) i
       have he : r - i + i = r := Nat.sub_add_cancel hir
       have he' : 2 * (r - i) = 2 * r - 2 * i := by omega
@@ -187,7 +187,7 @@ theorem population_sos
       ring
     rw [he]
     linarith only [hrR]
-  exact SoS.isSumSq_sub_trans hmix' (sos_budget_mono hK r)
+  exact SoSKit.isSumSq_sub_trans hmix' (sos_budget_mono hK r)
 
 private theorem reference_partition_poly (D : Reference n k d) (w : ℝ)
     (hD : D.Valid w) (f : Fin n → RPoly d) :
@@ -301,7 +301,7 @@ theorem reference_sos
     apply (homogeneous_empirical D.reference D.clean (2 * s)).sub
     exact IsHomogeneous.sum _ _ _ fun j _ ↦
       (homogeneous_hmom (D.model.mean j) (D.model.cov j) (2 * s)).C_mul _
-  have herror := SoS.isSumSq_l1 hhom
+  have herror := SoSKit.isSumSq_l1 hhom
   have hpop := population_sos D.model w hD.1 s hs hm hc
   have hnorm := reference_error_even D w θ hD s hr hθ.1 hm hc
   have hw : 0 < w := hD.1.1
@@ -347,7 +347,7 @@ theorem clipping_sos
         linarith [(hw i).1]
     have hp : IsSumSq (lin (x i) ^ (2 * s)) := by
       rw [pow_mul']
-      exact SoS.isSumSq_sq _
+      exact IsSumSq.sq _
     convert (SoS.isSumSq_C_mul hρ (sos_lin_pow (x i) s)).add
       (SoS.isSumSq_C_mul (sub_nonneg.mpr hclip) hp) using 1
     simp only [C_mul, C_sub]
@@ -502,7 +502,7 @@ theorem momentProgram_feasible_at_ball
       _ = _ := by simp
   have hpack : ((Rounding.NestedAux.pack blocks J.length).map fun z ↦ z ^ 2).sum ≤
       ∑ a : Fin J.length, momentTraceBound n d J[a] (B J[a]) := by
-    rw [Rounding.NestedAux.pack_sq, SoS.Coords.sum_range_map]
+    rw [Rounding.NestedAux.pack_sq, SoS.Solver.Coords.sum_range_map]
     apply Finset.sum_le_sum
     intro a _
     simp only [blocks, dite_eq_left a.isLt, Rounding.NestedAux.matrixData_sq]

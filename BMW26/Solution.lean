@@ -12,7 +12,7 @@ Restates each theorem of `Challenge.lean` with the same name and statement, and 
 development in this folder. Don't import `Challenge` here: the names would clash.
 
 * Theorem 1.2: `BMW26.hypercube_recovery_of_parts` in `BMW26/Assembly.lean`.
-* Theorem 4.1: `BMW26.sos_fkn_of_parts` in `BMW26/Paper/FKN.lean`.
+* Theorem 4.1: `BMW26.sos_fkn_of_fkn` in `BMW26/Paper/FKN.lean`.
 * Lemma 5.1: `BMW26.spectral_concentration_of_parts` in `BMW26/Paper/Spectral.lean`.
 -/
 
@@ -35,24 +35,15 @@ theorem hypercube_recovery :
   hypercube_recovery_of_parts
 
 open MvPolynomial in
-/-- **Theorem 4.1** of [BMW26], the sum-of-squares FKN theorem: the constraints
-`∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - δ`, `δ ≥ 0` and `f(x)² = 1` prove `∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - K δ` in degree `4`, by a
-proof whose coefficients are at most `2^(K (d + 1))` in absolute value and in which `δ` appears in
-each term only as the monomial `δ`; and when `δ` is replaced by any polynomial `q` of degree at most
-`2`, there is still such a proof of degree `4`, whose coefficients are at most `2^(b + K (d + 1))`
-when those of `q` are at most `2^b`. -/
+/-- **Theorem 4.1** of [BMW26], the sum-of-squares FKN theorem: for every polynomial `q` of degree
+at most `2` in place of `δ`, the constraints `∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - q`, `q ≥ 0` and `f(x)² = 1` prove
+`∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - K q` in degree `4` and width `1`, by a proof of size at most
+`K^(d + 1) (1 + ‖q‖₁)`. -/
 theorem sos_fkn :
-    ∃ K : ℝ,
-      (∀ d : ℕ, ∃ P : SoS.Proof (fknSystem (X none : MvPolynomial (FKNVar d) ℝ))
-          (∑ i, fourierCoeff i ^ 4 - (1 - C K * X none)) 4,
-        P.BitComplexityLE (K * (d + 1)) ∧
-          ∀ S, ∀ m ∈ (P.mult S * SoS.System.prod (fknSystem (X none : MvPolynomial (FKNVar d) ℝ))
-            S).support, m none ≠ 0 → m = Finsupp.single none 1) ∧
-      ∀ (d b : ℕ) (q : MvPolynomial (FKNVar d) ℝ), q.totalDegree ≤ 2 →
-        SoS.CoeffsLE q (2 ^ b) →
-          SoS.DerivesWithin (fknSystem q) 4 (b + K * (d + 1))
-            (∑ i, fourierCoeff i ^ 4 - (1 - C K * q)) :=
-  sos_fkn_of_parts
+    ∃ K : ℝ, ∀ (d : ℕ) (q : MvPolynomial (FKNVar d) ℝ), q.totalDegree ≤ 2 →
+      SoS.Derives (fknSystem q) 4 1 (K ^ (d + 1) * (1 + SoS.coeffNorm1 q))
+        (∑ i, fourierCoeff i ^ 4 - (1 - C K * q)) :=
+  sos_fkn_of_fkn
 
 /-- **Lemma 5.1** of [BMW26], spectral concentration of the percolated hypercube: with probability
 at least `1 - 1/d^C₁`, there is a set `R` of at most `2^d / d^C₂` vertices such that

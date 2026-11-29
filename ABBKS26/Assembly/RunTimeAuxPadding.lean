@@ -1,7 +1,7 @@
 module
 
 public import ABBKS26.Assembly.ExecData
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
 
 /-! # Unary padding and ignoring coins with linear overhead -/
 

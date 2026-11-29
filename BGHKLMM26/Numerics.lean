@@ -1,7 +1,7 @@
 module
 
 public import Background.PhiSeries
-public import Background.SumOfSquares.Algorithm.Loop
+public import SumOfSquaresSolver.Algorithm.Loop
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 Rational approximations, with error bounds, of what a Turing machine needs to round with Gaussians:
 
 * `π`, from Mathlib's bounds by nested square roots `√(2 + √(2 + ⋯))`, computed from below with
-  the integer square root `SoS.Loop.sqrtP` (`BGHKLMM26.Num.abs_piQ_sub_le`);
+  the integer square root `SoS.Solver.Loop.sqrtP` (`BGHKLMM26.Num.abs_piQ_sub_le`);
 * `Φ`, from its series (`Gaussian.Phi_eq`) and `π` (`BGHKLMM26.Num.abs_phiQ_sub_le`);
 * a Gaussian from its cell `⌊2^B Φ(g)⌋`, by bisection on `Φ` (`BGHKLMM26.Num.abs_cellInv_sub_le`).
 -/
@@ -19,7 +19,7 @@ Rational approximations, with error bounds, of what a Turing machine needs to ro
 
 namespace BGHKLMM26.Num
 
-open Real Gaussian SoS.Loop ProbabilityTheory
+open Real Gaussian SoS.Solver.Loop ProbabilityTheory
 
 /-! ### Square roots from below -/
 

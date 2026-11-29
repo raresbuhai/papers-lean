@@ -33,23 +33,25 @@ failure probability `δ` of the input. For `δ > 0`, with `R = max ⌈1/δ⌉ 10
 (`BS23.Separating.ratioR`) and `Kc = ⌈log₂ (4R)⌉` (`BS23.Separating.kcR`); for `δ ≤ 0` it
 outputs nothing.
 
-**The specification** (`BS23.Separating.alg_spec`): if the solver output is correct
-(`SoS.Solver.Correct`), there is a degree-`2t` pseudo-expectation `Ẽ` (`BS23.Separating.SolverPE`)
+**The specification** (`BS23.Separating.alg_spec`): if the solver's budget suffices, so that its
+output is correct (`SoS.Solver.Correct`), and some pseudo-expectation satisfies the program, so
+that it reports a solution, there is a degree-`2t` pseudo-expectation `Ẽ`
+(`BS23.Separating.SolverPE`)
 with the solver's pseudo-moments, satisfying the program with slack `2 · 2^-(|P|+2)`, with
 `Ẽ F_{2s} ≥ 1/2`, `Ẽ F_{2t} ≤ 1024^t + 1/2` and `|Ẽ f| ≤ ‖f‖₁ 258^t`, such that
 `q(u) = Ẽ ⟨u, v⟩^(2s)` for every `u`, and the output is
 `List.ofFn fun j ↦ if Ẽ ⟨x_p - x_j, v⟩^(2s) ≤ τ then 0 else 1` for the real whitened points `x`
 (`BS23.Separating.xR`). Here `F_p = n⁻² ∑_{i,j} ⟨x_i - x_j, v⟩^p` (`BS23.Separating.pairLin`).
-The program is valid as soon as some point satisfies its constraints
-(`BS23.Separating.progOf_valid`), and then the output is correct
-(`BS23.Separating.correct_outOf`).
+The program is valid and satisfied as soon as some point satisfies its constraints
+(`BS23.Separating.Solvable`, `BS23.Separating.progOf_solvable`), and the global budget `Lg`
+suffices (`BS23.Separating.budgetOK_progOf`).
 -/
 
 @[expose] public section
 
 namespace BS23.Separating
 
-open MvPolynomial SoS SoS.Solver SoS.Poly
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly
 
 variable {n d : ℕ}
 
@@ -99,15 +101,16 @@ def whitened (x : BipartitionInput) : Fin x.points.length → Fin (dim x.points)
 def progOf (r : ℕ) (x : BipartitionInput) (Lb : ℕ) : Problem :=
   prob Lb (sDeg x) (tDeg r x) (whitened x)
 
-/-- The solver output: pseudo-moments `∑ α, Ẽ[vᵅ] vᵅ`. -/
-def outOf (r : ℕ) (x : BipartitionInput) (Lb : ℕ) : SoS.Solver.Output :=
-  solve Lb (progOf r x Lb)
+/-- The solver output: pseudo-moments `∑ α, Ẽ[vᵅ] vᵅ`, or none if the solver reports no
+solution (then the moments are empty). -/
+def outOf (r : ℕ) (x : BipartitionInput) (Lb : ℕ) : RawPoly :=
+  (solve Lb (progOf r x Lb)).getD []
 
 /-- The value at `u` of the degree-`p` moment polynomial of the pseudo-moments `out`: the sum,
 over the terms `(e, a)` of `⟨u, v⟩^p` (`BS23.Separating.powRaw`), of `a` times the coefficient of
 `vᵉ` in `out`. -/
 def qvOf (d Lb p : ℕ) (out : RawPoly) (u : Fin d → ℚ) : ℚ :=
-  ((powRaw Lb p u).map fun t => t.2 * SoS.Poly.coeff d out (expo d t.1)).sum
+  ((powRaw Lb p u).map fun t => t.2 * Poly.coeff d out (expo d t.1)).sum
 
 /-- `q(u) = Ẽ ⟨u, v⟩^(2s)`, read off the solver output. -/
 def qv (r : ℕ) (x : BipartitionInput) (Lb : ℕ) (u : Fin (dim x.points) → ℚ) : ℚ :=
@@ -199,18 +202,16 @@ definition `BS23.Separating.PA.pairPoly lin x p` of `BS23/Separating/PseudoAnaly
 noncomputable def pairLin (x : Fin n → Fin d → ℝ) (p : ℕ) : MvPolynomial (Fin d) ℝ :=
   ((n : ℝ) ^ 2)⁻¹ • ∑ i, ∑ j, lin (x i - x j) ^ p
 
-theorem toReal_linQ (u : Fin d → ℚ) : toReal (linQ u) = lin fun k => (u k : ℝ) := by
-  simp [toReal, linQ, lin]
+theorem linQ_eq (u : Fin d → ℚ) : linQ u = lin fun k => (u k : ℝ) := by
+  simp [linQ, lin]
 
-theorem toReal_pairQ (p : ℕ) (Z : Fin n → Fin d → ℚ) :
-    toReal (pairQ p Z) = pairLin (fun j k => (Z j k : ℝ)) p := by
-  rw [pairQ, pairLin, toReal, map_mul, map_C, ← C_mul', eq_ratCast, map_sum]
+theorem pairQ_eq (p : ℕ) (Z : Fin n → Fin d → ℚ) :
+    pairQ p Z = pairLin (fun j k => (Z j k : ℝ)) p := by
+  rw [pairQ, pairLin, ← C_mul']
   push_cast
   congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_pow, ← toReal, toReal_linQ]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [linQ_eq]
   congr 2
   funext k
   simp
@@ -220,48 +221,53 @@ theorem toReal_pairQ (p : ℕ) (Z : Fin n → Fin d → ℚ) :
 theorem qvOf_eq {ℓ Lb p : ℕ} {out : RawPoly} {E : PseudoExpectation (Fin d) ℓ}
     (hE : HasMoments E (out.toPoly d)) (hp : p ≤ ℓ) (hLb : (d + 1) ^ p ≤ Lb) (u : Fin d → ℚ) :
     (qvOf d Lb p out u : ℝ) = E (lin (fun k => (u k : ℝ)) ^ p) := by
-  set Y : (Fin d →₀ ℕ) → ℝ := fun α => ((out.toPoly d).coeff α : ℝ) with hY
-  have h1 : (qvOf d Lb p out u : ℝ) = riesz Y (toReal ((powRaw Lb p u).toPoly d)) := by
+  set Y : (Fin d →₀ ℕ) → ℝ := fun α => (out.toPoly d).coeff α with hY
+  have h1 : (qvOf d Lb p out u : ℝ) = riesz Y ((powRaw Lb p u).toPoly d) := by
     rw [riesz_toPoly, qvOf, Rat.cast_list_sum, List.map_map]
     congr 1
     refine List.map_congr_left fun t _ => ?_
     simp only [Function.comp_apply, Rat.cast_mul, hY]
     rw [← coeff_toPoly out (length_expo d t.1), toFinsupp_expo]
-  have h2 : toReal ((powRaw Lb p u).toPoly d) = lin (fun k => (u k : ℝ)) ^ p := by
-    rw [toPoly_powRaw hLb, toReal, map_pow, ← toReal, toReal_linQ]
-  rw [h1, h2, riesz_apply, E.coe_apply, apply_eq_sum_coeff_mul]
+  have h2 : (powRaw Lb p u).toPoly d = lin (fun k => (u k : ℝ)) ^ p := by
+    rw [toPoly_powRaw hLb, linQ_eq]
+  rw [h1, h2, riesz_apply, ← PseudoExpectation.coe_toLinearMap, apply_eq_sum_coeff_mul]
   refine Finset.sum_congr rfl fun m hm => ?_
   have hdeg : m.degree ≤ ℓ :=
     (le_totalDegree hm).trans (((isHomogeneous_lin _).pow p).totalDegree_le.trans (by omega))
-  rw [hE m hdeg]
+  rw [PseudoExpectation.coe_toLinearMap, hE.1 m hdeg]
 
 /-! ### Validity -/
 
-/-- **The program is valid** if some point `v` has `‖v‖² ≤ 256`, `F_{2s}(v) ≥ 1` and
-`F_{2t}(v) ≤ 1024^t`. -/
-theorem progOf_valid {r : ℕ} (hr : 1 ≤ r) {x : BipartitionInput} {Lb : ℕ}
+/-- The program is valid and some pseudo-expectation satisfies it, so that a correct solver
+reports a solution. -/
+def Solvable (P : Problem) : Prop :=
+  P.Valid ∧ ∃ E : PseudoExpectation (Fin P.numVars) P.degree, E.Satisfies P.system
+
+/-- **The program is valid and satisfied** if some point `v` has `‖v‖² ≤ 256`, `F_{2s}(v) ≥ 1`
+and `F_{2t}(v) ≤ 1024^t`. -/
+theorem progOf_solvable {r : ℕ} (hr : 1 ≤ r) {x : BipartitionInput} {Lb : ℕ}
     (hLb : (dim x.points + 1) ^ (2 * tDeg r x) ≤ Lb) {v : Fin (dim x.points) → ℝ}
     (hball : ∑ i, v i ^ 2 ≤ 256) (hlow : 1 ≤ eval v (pairLin (xR x) (2 * sDeg x)))
     (hhigh : eval v (pairLin (xR x) (2 * tDeg r x)) ≤ 1024 ^ tDeg r x) :
-    (progOf r x Lb).Valid := by
+    Solvable (progOf r x Lb) := by
   have hs : (dim x.points + 1) ^ (2 * sDeg x) ≤ Lb :=
     (Nat.pow_le_pow_right (by omega) (by have := sDeg_le_tDeg hr x; omega)).trans hLb
-  refine valid_of_eval (one_le_tDeg hr x) hs hLb hball ?_ ?_
-  · rw [toReal_pairQ]
-    exact hlow
-  · rw [toReal_pairQ]
-    exact hhigh
+  have hlow' : 1 ≤ eval v (pairQ (2 * sDeg x) (whitened x)) := by rw [pairQ_eq]; exact hlow
+  have hhigh' : eval v (pairQ (2 * tDeg r x) (whitened x)) ≤ 1024 ^ tDeg r x := by
+    rw [pairQ_eq]; exact hhigh
+  exact ⟨valid_of_eval (one_le_sDeg x) (one_le_tDeg hr x) hs hLb hball hlow' hhigh',
+    _, satisfies_of_eval hs hLb hball hlow' hhigh' _⟩
 
 /-- The solver budget suffices with the global budget `Lg`. -/
 theorem budgetOK_progOf (r : ℕ) (x : BipartitionInput) :
-    SoS.Correct.BudgetOK (progOf r x (Lg r x)) (solverBudget (Lg r x) (progOf r x (Lg r x))) :=
+    Correctness.BudgetOK (progOf r x (Lg r x)) (solverBudget (Lg r x) (progOf r x (Lg r x))) :=
   budgetOK_solverBudget le_rfl
 
-/-- **The solver output is correct** for a valid program with the global budget `Lg`. -/
-theorem correct_outOf {r : ℕ} {x : BipartitionInput} (hP : (progOf r x (Lg r x)).Valid) :
-    Correct (progOf r x (Lg r x)) (acc (progOf r x (Lg r x))) (acc (progOf r x (Lg r x)))
-      (outOf r x (Lg r x)) :=
-  SoS.Correct.core_correct_of_budget _ hP _ _ (acc_pos _) (acc_pos _) (budgetOK_progOf r x)
+/-- The solver is correct on a valid problem for a budget that suffices. The budget is a
+variable here, so that elaboration does not evaluate the solver on it. -/
+theorem correct_core {P : Problem} (hP : P.Valid) {η γ : ℚ} (hη : 0 < η) (hγ : 0 < γ) {L : ℕ}
+    (hL : Correctness.BudgetOK P L) : Correct P η γ (Core.core ((P, η, γ), L)) :=
+  Correctness.core_correct_of_budget P hP η γ hη hγ hL
 
 /-! ### The specification -/
 
@@ -273,7 +279,7 @@ structure SolverPE (r : ℕ) (x : BipartitionInput) (Lb : ℕ)
   /-- The output lists the pseudo-moments of `Ẽ`. -/
   moments : HasMoments E ((outOf r x Lb).toPoly (dim x.points))
   /-- `Ẽ` satisfies the program with slack `2 acc`. -/
-  approx : E.ApproxSatisfies (progOf r x Lb).system (2 * (acc (progOf r x Lb) : ℝ)) 0
+  approx : E.ApproxSatisfies (progOf r x Lb).system (2 * (acc (progOf r x Lb) : ℝ))
   /-- `Ẽ F_{2s} ≥ 1/2`. -/
   low : 1 / 2 ≤ E (pairLin (xR x) (2 * sDeg x))
   /-- `Ẽ F_{2t} ≤ 1024^t + 1/2`. -/
@@ -292,7 +298,7 @@ theorem solverPE_of {r : ℕ} (hr : 1 ≤ r) {x : BipartitionInput} {Lb : ℕ}
     {E : PseudoExpectation (Fin (dim x.points)) (2 * tDeg r x)}
     (hmom : HasMoments E ((outOf r x Lb).toPoly (dim x.points)))
     (happrox : E.ApproxSatisfies (progOf r x Lb).system
-      ((acc (progOf r x Lb) : ℝ) + acc (progOf r x Lb)) 0) :
+      ((acc (progOf r x Lb) : ℝ) + acc (progOf r x Lb))) :
     SolverPE r x Lb E := by
   have hst := sDeg_le_tDeg hr x
   have hs : (dim x.points + 1) ^ (2 * sDeg x) ≤ Lb :=
@@ -301,10 +307,10 @@ theorem solverPE_of {r : ℕ} (hr : 1 ≤ r) {x : BipartitionInput} {Lb : ℕ}
   refine ⟨hmom, by rw [two_mul ((acc (progOf r x Lb) : ℚ) : ℝ)]; exact happrox, ?_, ?_, hb.bound,
     fun u => qvOf_eq hmom (by omega) hs u⟩
   · have h := hb.low
-    rw [toReal_pairQ] at h
+    rw [pairQ_eq] at h
     exact h
   · have h := hb.high
-    rw [toReal_pairQ] at h
+    rw [pairQ_eq] at h
     exact h
 
 /-- **The output from the pseudo-expectation**: for the pivot `p` read from the coins, label `0`
@@ -331,18 +337,27 @@ theorem run_eq_of_solverPE {r Kc : ℕ} {x : BipartitionInput} {c : List Bool} {
   rw [← hq]
   exact Rat.cast_le.symm
 
-/-- **The specification of the algorithm.** If the solver output is correct and the budget cuts
-nothing, there is a degree-`2t` pseudo-expectation `Ẽ` with the properties of
-`BS23.Separating.SolverPE`, and for the pivot `p` read from the coins the output is
-`List.ofFn fun j ↦ if Ẽ ⟨x_p - x_j, v⟩^(2s) ≤ τ then 0 else 1`. -/
+/-- **The specification of the algorithm.** If the program is valid and satisfied, the solver's
+budget suffices and the budget `Lb` cuts nothing, there is a degree-`2t` pseudo-expectation `Ẽ`
+with the properties of `BS23.Separating.SolverPE`, and for the pivot `p` read from the coins the
+output is `List.ofFn fun j ↦ if Ẽ ⟨x_p - x_j, v⟩^(2s) ≤ τ then 0 else 1`. -/
 theorem alg_spec {r Kc : ℕ} (hr : 1 ≤ r) {x : BipartitionInput} (c : List Bool) {Lb : ℕ}
-    (hLb : (dim x.points + 1) ^ (2 * tDeg r x) ≤ Lb)
-    (hC : Correct (progOf r x Lb) (acc (progOf r x Lb)) (acc (progOf r x Lb)) (outOf r x Lb)) :
+    (hLb : (dim x.points + 1) ^ (2 * tDeg r x) ≤ Lb) (hS : Solvable (progOf r x Lb))
+    (hB : Correctness.BudgetOK (progOf r x Lb) (solverBudget Lb (progOf r x Lb))) :
     ∃ E : PseudoExpectation (Fin (dim x.points)) (2 * tDeg r x), SolverPE r x Lb E ∧
       ∀ p : Fin x.points.length, (p : ℕ) = pivot x.points.length Kc c →
         run r Kc x c Lb = List.ofFn fun j =>
           if E (lin (xR x p - xR x j) ^ (2 * sDeg x)) ≤ (tau (sDeg x) : ℝ) then 0 else 1 := by
+  obtain ⟨hV, E', hE'⟩ := hS
+  obtain ⟨L, hL⟩ : ∃ L, solverBudget Lb (progOf r x Lb) = L := ⟨_, rfl⟩
+  rw [hL] at hB
+  have hC := correct_core hV (acc_pos (progOf r x Lb)) (acc_pos (progOf r x Lb)) hB
+  obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1
+    (hC.isSome (hE'.approxSatisfies.weaken (by exact_mod_cast (acc_pos _).le)))
+  rw [ho] at hC
   obtain ⟨E, hmom, happrox, -⟩ := hC
+  have hout : outOf r x Lb = o := by rw [outOf, solve, hL, ho, Option.getD_some]
+  rw [← hout] at hmom
   have hE := solverPE_of hr hLb hmom happrox
   exact ⟨E, hE, fun p hp => run_eq_of_solverPE hE p hp⟩
 

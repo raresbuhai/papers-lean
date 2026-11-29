@@ -114,14 +114,14 @@ theorem discrete_mismatch
   have hweight (i : Fin k) : 0 ≤ D.weight i := hπ.trans (hw i)
   have heven (i : Fin k) : IsSumSq (lin (D.mean i) ^ (2 * t)) := by
     rw [mul_comm 2 t, pow_mul]
-    exact SoS.isSumSq_sq _
+    exact IsSumSq.sq _
   have hcross := sum_sq_sub_sum_sq univ
     (fun i ↦ C (D.weight i) * lin (D.mean i) ^ (2 * t))
     (fun i _ ↦ SoS.isSumSq_C_mul (hweight i) (heven i))
   have hdiag : IsSumSq (∑ i, C (D.weight i * (D.weight i - π)) *
       (lin (D.mean i) ^ (2 * t)) ^ 2) := by
     exact IsSumSq.sum fun i _ ↦ SoS.isSumSq_C_mul
-      (mul_nonneg (hweight i) (sub_nonneg.mpr (hw i))) (SoS.isSumSq_sq _)
+      (mul_nonneg (hweight i) (sub_nonneg.mpr (hw i))) (IsSumSq.sq _)
   have hid : (∑ i, C (D.weight i * (D.weight i - π)) *
       (lin (D.mean i) ^ (2 * t)) ^ 2) =
       (∑ i, (C (D.weight i) * lin (D.mean i) ^ (2 * t)) ^ 2) -

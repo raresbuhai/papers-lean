@@ -32,19 +32,19 @@ def scale (c : ℚ) (p : RawPoly) : RawPoly := p.map fun t ↦ (t.1, c * t.2)
 /-- Delete all copies of a cancelled monomial before inspecting its exponents.
 This matters for valid inputs containing huge exponents which cancel exactly. -/
 def clean (v : ℕ) (p : RawPoly) : RawPoly :=
-  (p.filter fun t ↦ SoS.Poly.coeff v p (SoS.Poly.expo v t.1) ≠ 0).map
-    fun t ↦ (SoS.Poly.expo v t.1, t.2)
+  (p.filter fun t ↦ SoS.Solver.Poly.coeff v p (SoS.Solver.Poly.expo v t.1) ≠ 0).map
+    fun t ↦ (SoS.Solver.Poly.expo v t.1, t.2)
 
 /-- All Gram bases use the existing capped monomial enumerator. -/
 def plainBases (I : Rounding.RawInput) : List (List (List ℕ)) :=
   (constant 1 :: I.family.plain).map fun p ↦
-    SoS.Mono.allB I.fuel I.family.dimension
-      ((I.degree - SoS.Poly.degree I.family.dimension p) / 2)
+    SoS.Solver.Mono.allB I.fuel I.family.dimension
+      ((I.degree - SoS.Solver.Poly.degree I.family.dimension p) / 2)
 
 def familyBases (I : Rounding.RawInput) : List (List (List ℕ)) :=
   I.family.families.map fun p ↦
-    SoS.Mono.allB I.fuel I.family.dimension
-      ((I.degree - SoS.Poly.degree (2 * I.family.dimension) p) / 2)
+    SoS.Solver.Mono.allB I.fuel I.family.dimension
+      ((I.degree - SoS.Solver.Poly.degree (2 * I.family.dimension) p) / 2)
 
 /-- This is the same filtering of invalid slot labels as `RawFamily.real`. -/
 def slots (I : Rounding.RawInput) : List ℕ :=
@@ -66,7 +66,7 @@ def gramRaw (I : Rounding.RawInput) (start : ℕ) (M : List (List ℕ)) : RawPol
   (List.range M.length).flatMap fun c ↦
     let row := M.zipIdx.map fun a ↦
       (a.1 ++ unitExp n (start + a.2 * M.length + c) 1, (1 : ℚ))
-    SoS.Coords.mulRaw (d + n) row row
+    SoS.Solver.Coords.mulRaw (d + n) row row
 
 /-- A family variable is replaced by Xi*v, or by the corresponding auxiliary variable. -/
 def replacement (I : Rounding.RawInput) (a i : ℕ) : RawPoly :=
@@ -83,7 +83,7 @@ before `replicate`, including on malformed inputs with binary-encoded huge expon
 def substitute (I : Rounding.RawInput) (a : ℕ) (p : RawPoly) : RawPoly :=
   let d := I.family.dimension
   (clean (2 * d) p).flatMap fun t ↦
-    scale t.2 (SoS.Poly.prodRaw (d + numVars I) I.fuel
+    scale t.2 (SoS.Solver.Poly.prodRaw (d + numVars I) I.fuel
       ((List.range (2 * d)).flatMap fun i ↦
         List.replicate (min (t.1.getD i 0) I.degree) (replacement I a i)))
 
@@ -91,10 +91,10 @@ def templateRaw (I : Rounding.RawInput) : RawPoly :=
   let d := I.family.dimension
   let n := numVars I
   ((constant 1 :: I.family.plain).zipIdx.flatMap fun p ↦
-    SoS.Coords.mulRaw (d + n)
+    SoS.Solver.Coords.mulRaw (d + n)
       (gramRaw I (plainStart I p.2) ((plainBases I).getD p.2 [])) (clean d p.1)) ++
     ((slots I).zipIdx.flatMap fun a ↦
-      SoS.Coords.mulRaw (d + n)
+      SoS.Solver.Coords.mulRaw (d + n)
         (gramRaw I (slotStart I a.2) ((familyBases I).getD a.1 []))
         (substitute I a.2 (I.family.families.getD a.1 [])))
 
@@ -104,31 +104,34 @@ def residual (I : Rounding.RawInput) : RawPoly :=
   let n := numVars I
   let uv := (List.range d).map fun i ↦
     (unitExp d i 1 ++ unitExp n i 1, (1 : ℚ))
-  constant (4 * I.epsilon) ++ scale (-1) (SoS.Coords.mulRaw (d + n) uv uv) ++
+  constant (4 * I.epsilon) ++ scale (-1) (SoS.Solver.Coords.mulRaw (d + n) uv uv) ++
     scale (-1) (templateRaw I)
 
 def normRaw (n d : ℕ) : RawPoly :=
   (List.range d).map fun i ↦ (unitExp n i 2, 1)
 
-/-- Sphere pair, paired coefficient equations in canonical order, then the explicit ball. -/
-def constraints (I : Rounding.RawInput) : List RawPoly :=
+/-- The explicit ball, the only inequality of the solver problem. -/
+def ineqs (I : Rounding.RawInput) : List RawPoly :=
   let n := numVars I
-  let sphere := normRaw n I.family.dimension ++ constant (-1)
-  [sphere, scale (-1) sphere] ++
-    ((SoS.Mono.allB I.fuel I.family.dimension I.degree).flatMap fun μ ↦
-      let c := Rounding.splitCoeffsRaw I.family.dimension μ (residual I)
-      [c, scale (-1) c]) ++
-    [constant I.ball ++ scale (-1) (normRaw n n)]
+  [constant I.ball ++ scale (-1) (normRaw n n)]
+
+/-- The sphere and the coefficient equations in canonical order, the equalities of the solver
+problem. -/
+def eqs (I : Rounding.RawInput) : List RawPoly :=
+  let n := numVars I
+  (normRaw n I.family.dimension ++ constant (-1)) ::
+    (SoS.Solver.Mono.allB I.fuel I.family.dimension I.degree).map fun μ ↦
+      Rounding.splitCoeffsRaw I.family.dimension μ (residual I)
 
 /-- Preserve the solver's even-degree convention, including unused families. -/
 def degree (I : Rounding.RawInput) : ℕ :=
   let outer := 2 + (I.family.families.map
-    (SoS.Poly.degree (2 * I.family.dimension))).foldl max 0
+    (SoS.Solver.Poly.degree (2 * I.family.dimension))).foldl max 0
   2 * ((2 * I.degree + outer + 1) / 2)
 
 def build (q : NestedArgs × ℕ) : Problem :=
   let I := nestedInput q
-  (numVars I, degree I, constraints I, [], [])
+  (numVars I, degree I, (ineqs I, eqs I), [], [])
 
 def code : NestedCode := ⟨build⟩
 

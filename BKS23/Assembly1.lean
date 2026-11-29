@@ -32,18 +32,18 @@ open SoS MvPolynomial Finset Filter Topology
 /-! ### The rounding, numerically -/
 
 /-- **The numerical hypotheses of the rounding to a nearby set**, for `T = 1`: if `n ≤ k²` and the
-solver's error `τ = (η + γ) ∏ (1 + ‖fᵢ‖₂)` satisfies `τ (M + 1000 (n + 1)³) ≤ 1`, the errors are
-small and the coverage is at least `k² / (4n)`. -/
-theorem near_numeric {n k : ℕ} {η γ PN M ε cov eH : ℝ} (hη : 0 < η) (hγ : 0 < γ)
-    (hPN : 0 ≤ PN) (hM : 0 ≤ M) (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
-    (htiny : (η + γ) * PN * (M + 1000 * ((n : ℝ) + 1) ^ 3) ≤ 1)
+solver's error `τ = (η + γ) (2n + 1)` satisfies `τ (M + 1000 (n + 1)³) ≤ 1`, the errors are small
+and the coverage is at least `k² / (4n)`. -/
+theorem near_numeric {n k : ℕ} {η γ M ε cov eH : ℝ} (hη : 0 < η) (hγ : 0 < γ)
+    (hM : 0 ≤ M) (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
+    (htiny : (η + γ) * (2 * n + 1) * (M + 1000 * ((n : ℝ) + 1) ^ 3) ≤ 1)
     (hlam : γ / (η + γ) * (5 * n) ≤ 1 / 8) (hηγ : η + γ ≤ 1 / 8)
-    (hε : ε = (η + γ) * (2 * 10 ^ (1 + 1)) * PN)
+    (hε : ε = (η + γ) * (2 * 10 ^ (1 + 1) * (n + k + 1)))
     (hcov : cov = (k - ε) ^ 2 / n - γ / (η + γ) * (4 * n + k) - (η + γ))
-    (heH : eH = (η + γ) * PN * (2 * ((1 : ℕ) : ℝ) ^ 2 * (30 * k + 20) ^ 1)) :
+    (heH : eH = (η + γ) * (2 * ((1 : ℕ) : ℝ) ^ 2 * (30 * k + 20) ^ 1)) :
     ε ≤ 1 ∧ ε ≤ k ∧ 0 < cov ∧ 0 < cov ^ 1 - eH ∧ (k : ℝ) ^ 2 / (4 * n) ≤ cov ^ 1 - eH ∧
-      (η + γ) * M * PN + 2 * (k : ℝ) ^ 1 * (n + 1) * ε ≤ 1 := by
-  obtain ⟨τ, hτ⟩ : ∃ τ, τ = (η + γ) * PN := ⟨_, rfl⟩
+      (η + γ) * M + 2 * (k : ℝ) ^ 1 * (n + 1) * ε ≤ 1 := by
+  obtain ⟨τ, hτ⟩ : ∃ τ, τ = (η + γ) * (2 * n + 1) := ⟨_, rfl⟩
   have hτ0 : 0 ≤ τ := by rw [hτ]; positivity
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have hkn' : (k : ℝ) ≤ n := by exact_mod_cast hkn
@@ -60,10 +60,18 @@ theorem near_numeric {n k : ℕ} {η γ PN M ε cov eH : ℝ} (hη : 0 < η) (h�
     pow_le_pow_right₀ (by linarith) (by norm_num)
   have hτM : τ * M ≤ 1 - τ * (1000 * ((n : ℝ) + 1) ^ 3) := by nlinarith
   have hτn : τ * (1000 * ((n : ℝ) + 1) ^ 3) ≤ 1 := by nlinarith [mul_nonneg hτ0 hM]
-  have hετ : ε = 200 * τ := by rw [hε, hτ]; ring
+  -- The errors are at most their values for `τ`.
+  have hηγ0 : 0 ≤ η + γ := by linarith
+  have hητ : η + γ ≤ τ := by rw [hτ]; nlinarith
+  have hετ : ε ≤ 200 * τ := by
+    have h1 : (n : ℝ) + k + 1 ≤ 2 * n + 1 := by linarith
+    have h2 : (η + γ) * (n + k + 1) ≤ (η + γ) * (2 * n + 1) := mul_le_mul_of_nonneg_left h1 hηγ0
+    have h3 : (2 : ℝ) * 10 ^ (1 + 1) = 200 := by norm_num
+    rw [hε, hτ, h3]
+    linarith
   have hτ8 : τ * 8000 ≤ 1 := by nlinarith
-  have hε8 : ε ≤ 1 / 8 := by rw [hετ]; linarith
-  have hε0 : 0 ≤ ε := by rw [hετ]; positivity
+  have hε8 : ε ≤ 1 / 8 := by linarith
+  have hε0 : 0 ≤ ε := by rw [hε]; positivity
   -- The coverage is at least `k² / (2n)`.
   have hlam0 : 0 ≤ γ / (η + γ) := by positivity
   have hcovc : (k : ℝ) ^ 2 / (2 * n) ≤ cov := by
@@ -82,7 +90,10 @@ theorem near_numeric {n k : ℕ} {η γ PN M ε cov eH : ℝ} (hη : 0 < η) (h�
     linarith
   -- `eH ≤ 1/10 ≤ k² / (4n)`.
   have heH1 : eH ≤ k ^ 2 / (4 * n) := by
-    have h1 : eH = τ * (60 * k + 40) := by rw [heH, hτ]; push_cast; ring
+    have h1 : eH ≤ τ * (60 * k + 40) := by
+      have e : eH = (η + γ) * (60 * k + 40) := by rw [heH]; push_cast; ring
+      rw [e]
+      exact mul_le_mul_of_nonneg_right hητ (by positivity)
     have h2 : τ * (60 * (k : ℝ) + 40) ≤ τ * (1000 * ((n : ℝ) + 1) ^ 3) / 10 := by
       have : 60 * (k : ℝ) + 40 ≤ 100 * ((n : ℝ) + 1) ^ 3 := by linarith
       have h' := mul_le_mul_of_nonneg_left this hτ0
@@ -98,19 +109,21 @@ theorem near_numeric {n k : ℕ} {η γ PN M ε cov eH : ℝ} (hη : 0 < η) (h�
   refine ⟨by linarith, by linarith, by linarith [hcovc, (by positivity : (0 : ℝ) <
     (k : ℝ) ^ 2 / (2 * n))], by linarith, hcovk, ?_⟩
   -- The rest of the numerator.
-  have h1 : (η + γ) * M * PN = τ * M := by rw [hτ]; ring
+  have h1 : (η + γ) * M ≤ τ * M := mul_le_mul_of_nonneg_right hητ hM
   have h2 : 2 * (k : ℝ) ^ 1 * (n + 1) * ε ≤ τ * (1000 * ((n : ℝ) + 1) ^ 3) := by
-    rw [hετ, pow_one]
+    rw [pow_one]
     have hk' : (k : ℝ) * (n + 1) ≤ ((n : ℝ) + 1) ^ 2 := by
       rw [sq]; exact mul_le_mul_of_nonneg_right (by linarith) (by linarith)
     have : 400 * (k : ℝ) * (n + 1) ≤ 1000 * ((n : ℝ) + 1) ^ 3 := by linarith
     have h' := mul_le_mul_of_nonneg_left this hτ0
+    have h'' : 2 * (k : ℝ) * (n + 1) * ε ≤ 2 * (k : ℝ) * (n + 1) * (200 * τ) :=
+      mul_le_mul_of_nonneg_left hετ (by positivity)
     linarith
   linarith
 
 /-! ### Success on a good cut -/
 
-/-- The certificate's norm is at most `(20n + 3)^12`, when `1 ≤ Λ ≤ 18 n` and `1/(1 - q) ≤ n`. -/
+/-- The certificate's size is at most `(20n + 3)^12`, when `1 ≤ Λ ≤ 18 n` and `1/(1 - q) ≤ n`. -/
 theorem specNorm_le {n : ℕ} {Λ q : ℝ} (hΛ1 : 1 ≤ Λ) (hΛn : Λ ≤ 18 * n) (hq1 : q < 1)
     (hq' : 1 / (1 - q) ≤ n) :
     ((n : ℝ) + Λ + 1 / Λ + 1 / (1 - q) + 2) ^ 12 ≤ (20 * (n : ℝ) + 3) ^ 12 := by
@@ -120,38 +133,29 @@ theorem specNorm_le {n : ℕ} {Λ q : ℝ} (hΛ1 : 1 ≤ Λ) (hΛn : Λ ≤ 18 *
   refine pow_le_pow_left₀ (by positivity) ?_ 12
   linarith
 
-/-- **The numbers of the rounding**, for the clique program of degree `6` with at most `n²`
-non-edges and a certificate of norm `M ≤ (20n + 3)^12`. -/
-theorem round_numbers {n k : ℕ} {L : List (ℕ × ℕ)} (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
-    (hLlen : L.length ≤ n ^ 2) {M : ℝ} (hM0 : 0 ≤ M) (hMle : M ≤ (20 * (n : ℝ) + 3) ^ 12)
-    (htiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * 2 ^ (2 * (n + 2) ^ 3) *
-      Size1.zOf n ≤ 1)
+/-- **The numbers of the rounding**, for the clique program of degree `6` and a certificate of size
+`M ≤ (20n + 3)^12`. -/
+theorem round_numbers {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
+    {M : ℝ} (hM0 : 0 ≤ M) (hMle : M ≤ (20 * (n : ℝ) + 3) ^ 12)
+    (htiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * (2 * n + 1) * Size1.zOf n ≤ 1)
     (hlam : (Algorithm.accγ n 0 : ℝ) / (Algorithm.accη n 0 + Algorithm.accγ n 0) * (5 * n) ≤ 1 / 8)
     (hηγ : (Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0 ≤ 1 / 8) :
     let η : ℝ := Algorithm.accη n 0
     let γ : ℝ := Algorithm.accγ n 0
-    let ε := Rounding.err n k (Algorithm.deg 0) L η γ 1
+    let ε := Rounding.err n k η γ 1
     let cov := Rounding.coverage n k η γ ε
-    let eH := Rounding.errH n k (Algorithm.deg 0) L η γ 1
+    let eH := Rounding.errH k η γ 1
     ε ≤ 1 ∧ ε ≤ k ∧ 0 < cov ∧ 0 < cov ^ 1 - eH ∧ (k : ℝ) ^ 2 / (4 * n) ≤ cov ^ 1 - eH ∧
-      (η + γ) * M * Rounding.constraintNorm n k (Algorithm.deg 0) L +
-        2 * (k : ℝ) ^ 1 * (n + 1) * ε ≤ 1 := by
+      (η + γ) * M + 2 * (k : ℝ) ^ 1 * (n + 1) * ε ≤ 1 := by
   intro η γ ε cov eH
-  have hPN := Assembly.constraintNorm_le (ℓ := Algorithm.deg 0) hkn hLlen
-  have hPN0 := Rounding.constraintNorm_nonneg n k (Algorithm.deg 0) L
   have hηγ0 : (0 : ℝ) ≤ η + γ := by
     have := Assembly.accη_pos n 0; have := Assembly.accγ_pos n 0; linarith
-  have htiny' : (η + γ) * Rounding.constraintNorm n k (Algorithm.deg 0) L *
-      (M + 1000 * ((n : ℝ) + 1) ^ 3) ≤ 1 := by
+  have htiny' : (η + γ) * (2 * n + 1) * (M + 1000 * ((n : ℝ) + 1) ^ 3) ≤ 1 := by
     refine le_trans ?_ htiny
     unfold Size1.zOf
-    have hc0 : 0 ≤ M + 1000 * ((n : ℝ) + 1) ^ 3 :=
-      add_nonneg hM0 (mul_nonneg (by norm_num) (pow_nonneg (by positivity) 3))
-    have hb0 : 0 ≤ (η + γ) * (2 : ℝ) ^ (2 * (n + 2) ^ 3) :=
-      mul_nonneg hηγ0 (pow_nonneg (by norm_num) _)
-    exact mul_le_mul (mul_le_mul_of_nonneg_left hPN hηγ0) (add_le_add hMle le_rfl) hc0 hb0
+    exact mul_le_mul_of_nonneg_left (add_le_add hMle le_rfl) (mul_nonneg hηγ0 (by positivity))
   exact near_numeric (ε := ε) (cov := cov) (eH := eH) (Assembly.accη_pos n 0)
-    (Assembly.accγ_pos n 0) hPN0 hM0 hk hkn hkk htiny' hlam hηγ rfl rfl rfl
+    (Assembly.accγ_pos n 0) hM0 hk hkn hkk htiny' hlam hηγ rfl rfl rfl
 
 /-- **Some `S_i` is near the planted set.** If the clique program of `G` is solved as the solver
 does, and the cut of `G` is inside that of a graph `R'` whose centred cut matrix has norm at
@@ -159,12 +163,11 @@ most `√(18 n q (1 - q))`, then some `S_i = {j | Ẽ[wᵢ] ≤ 2 Ẽ[wᵢ wⱼ]
 set `U` in at most `32 n (18 n q / (1 - q) + 1) / k²` vertices. -/
 theorem exists_near {n k : ℕ} {G R' : SimpleGraph (Fin n)} {U : Finset (Fin n)}
     (hS : G.IsNClique k U) {E : PseudoExpectation (Fin n) (Algorithm.deg 0)}
-    (hA : E.ApproxSatisfies (Clique.problem n k (Algorithm.deg 0)
-      (Algorithm.nonEdges n (adjBits G))).system
-        ((Algorithm.accη n 0 : ℝ) + (Algorithm.accγ n 0 : ℝ)) 0)
+    (hA : E.ApproxSatisfies (Clique.realSystem n k (Algorithm.deg 0)
+      (Algorithm.nonEdges n (adjBits G))) ((Algorithm.accη n 0 : ℝ) + (Algorithm.accγ n 0 : ℝ)))
     (hopt : ∀ E' : PseudoExpectation (Fin n) (Algorithm.deg 0),
-      E'.ApproxSatisfies (Clique.problem n k (Algorithm.deg 0)
-        (Algorithm.nonEdges n (adjBits G))).system (Algorithm.accη n 0 : ℝ) 0 →
+      E'.ApproxSatisfies (Clique.realSystem n k (Algorithm.deg 0)
+        (Algorithm.nonEdges n (adjBits G))) (Algorithm.accη n 0 : ℝ) →
       (Clique.problem n k (Algorithm.deg 0) (Algorithm.nonEdges n (adjBits G))).objective E ≤
         (Clique.problem n k (Algorithm.deg 0) (Algorithm.nonEdges n (adjBits G))).objective E' +
           (Algorithm.accγ n 0 : ℝ))
@@ -173,8 +176,7 @@ theorem exists_near {n k : ℕ} {G R' : SimpleGraph (Fin n)} {U : Finset (Fin n)
     (hnorm : Spectral.NormLE q U (18 * n * (q * (1 - q))) R')
     (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
     (hΛ1 : 1 ≤ 18 * n * (q * (1 - q))) (hq' : 1 / (1 - q) ≤ n)
-    (htiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * 2 ^ (2 * (n + 2) ^ 3) *
-      Size1.zOf n ≤ 1)
+    (htiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * (2 * n + 1) * Size1.zOf n ≤ 1)
     (hlam : (Algorithm.accγ n 0 : ℝ) / (Algorithm.accη n 0 + Algorithm.accγ n 0) * (5 * n) ≤ 1 / 8)
     (hηγ : (Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0 ≤ 1 / 8) :
     ∃ i : Fin n, (((univ.filter fun j ↦ E (X i) ≤ 2 * E (X i * X j)) \ U).card +
@@ -183,10 +185,9 @@ theorem exists_near {n k : ℕ} {G R' : SimpleGraph (Fin n)} {U : Finset (Fin n)
   set L := Algorithm.nonEdges n (adjBits G)
   have hLc := Algorithm.listsNonEdges G
   have hLs := Algorithm.onlyNonEdges G
-  have hLlen : L.length ≤ n ^ 2 := Assembly.length_nonEdges_le n _
   set Λ := 18 * (n : ℝ) * (q * (1 - q)) with hΛ
   have hq10 : 0 < 1 - q := by linarith
-  have hcert : DerivesN (Clique.realSystem n k (Algorithm.deg 0) L) 6
+  have hcert : Derives (Clique.realSystem n k (Algorithm.deg 0) L) 6 0
       (((n : ℝ) + Λ + 1 / Λ + 1 / (1 - q) + 2) ^ 12)
       (C (Λ / (1 - q) ^ 2) - (∑ u ∈ U, X u) ^ 1 * ∑ v ∈ Uᶜ, X v) :=
     (Spectral.certificate_spectral (k := k) (ℓ := Algorithm.deg 0) (Algorithm.listsNonEdges G)
@@ -202,7 +203,7 @@ theorem exists_near {n k : ℕ} {G R' : SimpleGraph (Fin n)} {U : Finset (Fin n)
         _ = 1 := one_mul 1
     have := mul_le_mul_of_nonneg_left hqq (by positivity : (0 : ℝ) ≤ 18 * n)
     rw [hΛ]; linarith
-  obtain ⟨h1, h2, h3, h4, hcovk, hrest⟩ := round_numbers (L := L) hk hkn hkk hLlen hM0
+  obtain ⟨h1, h2, h3, h4, hcovk, hrest⟩ := round_numbers hk hkn hkk hM0
     (specNorm_le hΛ1 hΛn hq1 hq') htiny hlam hηγ
   obtain ⟨Q, hQ⟩ := Rounding.exists_round_near_eq (ℓ := Algorithm.deg 0) (T := 1) (D := 6) hS hLc
     hLs (Assembly.accη_pos n 0) (Assembly.accγ_pos n 0) (Assembly.accγ_le_accη n 0) hA hopt
@@ -238,8 +239,7 @@ theorem succeeds1_of_good {n k : ℕ} {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (Adv
     (hk : 1 ≤ k) (hkn : k ≤ n) (hkk : n ≤ k ^ 2)
     (hΛ1 : 1 ≤ 18 * n * (q * (1 - q))) (hq' : 1 / (1 - q) ≤ n)
     (hmain : 32 * n * (18 * n * q / (1 - q) + 1) / (k : ℝ) ^ 2 + 1 < (1 - q) * k / 2)
-    (htiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * 2 ^ (2 * (n + 2) ^ 3) *
-      Size1.zOf n ≤ 1)
+    (htiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * (2 * n + 1) * Size1.zOf n ≤ 1)
     (hlam : (Algorithm.accγ n 0 : ℝ) / (Algorithm.accη n 0 + Algorithm.accγ n 0) * (5 * n) ≤ 1 / 8)
     (hηγ : (Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0 ≤ 1 / 8)
     (hΔk : Algorithm.delta1 n k ≤ k) (h2 : 2 * n * Algorithm.delta1 n k ≤ k ^ 2)

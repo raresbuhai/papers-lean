@@ -25,7 +25,7 @@ open scoped BigOperators
 
 /-- Extract coefficients in the first d variables and retain the remaining exponent rows. -/
 def splitCoeffsRaw (d : ℕ) (μ : List ℕ) (p : RawPoly) : RawPoly :=
-  (p.filter (fun t ↦ SoS.Poly.expo d t.1 = μ)).map (fun t ↦ (t.1.drop d, t.2))
+  (p.filter (fun t ↦ SoS.Solver.Poly.expo d t.1 = μ)).map (fun t ↦ (t.1.drop d, t.2))
 
 structure RawFamily where
   dimension : ℕ
@@ -38,8 +38,8 @@ def sumIndex (d : ℕ) (i : Fin (d + d)) : Fin d ⊕ Fin d :=
 
 def RawFamily.real (A : RawFamily) : FamilySystem A.dimension :=
   let Fs := A.families.map fun F ↦
-    rename (sumIndex A.dimension) (SoS.toReal (F.toPoly (A.dimension + A.dimension)))
-  ⟨A.plain.map (fun p ↦ SoS.toReal (p.toPoly A.dimension)), Fs,
+    rename (sumIndex A.dimension) (F.toPoly (A.dimension + A.dimension))
+  ⟨A.plain.map (fun p ↦ p.toPoly A.dimension), Fs,
     A.slots.filterMap (fun a ↦ if h : a < Fs.length then some ⟨a, h⟩ else none)⟩
 
 structure RawInput where
@@ -49,11 +49,13 @@ structure RawInput where
   ball : ℚ
   fuel : ℕ
 
+/-- The solver problem `P` represents the nested system: its inequality is the ball constraint
+and its equalities are those of `nestedEqs`, in the variables `Fin n ⊆ ℕ`. -/
 def RawRep (I : RawInput) (P : Problem) : Prop :=
   P.numVars = nestedVars I.family.real I.degree ∧
   P.degree = solverDegree I.family.real I.degree ∧
-  (P.system.map (fun f ↦ rename Fin.val (SoS.toReal f))) =
-    nestedSystem I.family.real I.degree I.epsilon I.ball
+  P.ineqList.map (rename Fin.val) = nestedIneqs I.family.real I.degree I.ball ∧
+  P.eqList.map (rename Fin.val) = nestedEqs I.family.real I.degree I.epsilon
 
 
 end

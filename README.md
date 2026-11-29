@@ -22,19 +22,19 @@ results stated in `Challenge.lean` and proved in `Solution.lean`:
 
 All papers live in one Lake package and share one version of Mathlib. Algorithms and their running
 times are formalized on top of
-[complexitylib](https://github.com/cslib-community/complexitylib), the complexity-theory library of
+[cslib-frontier](https://github.com/cslib-community/cslib-frontier), the complexity-theory library of
 the [CSLib](https://www.cslib.io/) community. It defines machine models and classes such as P, NP
 and BPP, and its `polytime` tactic proves ordinary Lean functions polynomial-time on multi-tape
-Turing machines. CSLib and Mathlib come with it, at the versions it pins.
+Turing machines. Gaussian analysis comes partly from
+[Tau Ceti](https://github.com/TauCetiProject/TauCeti). The package depends on
+[sos-lean](https://github.com/raresbuhai/sos-lean), a library for the sum-of-squares method, and
+takes cslib-frontier, Tau Ceti, CSLib and Mathlib at the versions it pins.
 
 ## Layout
 
 ```
 Background/                 shared material used by more than one paper
-  SumOfSquares/             the sum-of-squares method (see its README.md)
 Imported/                   libraries copied from elsewhere, adapted to our Lean and Mathlib
-  TauCeti/                  from TauCeti: the Gaussian distribution function, Owen's T function,
-                            Bernstein's inequality, and the Hermite basis of Gaussian L²
   OAI/                      from OpenAI's library: Majority is Stablest
   KMedian195/               from project-k-median: the 1.95 bound on a factor-revealing program
 <Key>/
@@ -62,7 +62,7 @@ Install Lean with [elan](https://github.com/leanprover/elan); it reads the versi
 ```sh
 git clone https://github.com/raresbuhai/papers-lean.git
 cd papers-lean
-scripts/get-cache.sh  # download prebuilt Mathlib and complexitylib
+scripts/get-cache.sh  # download prebuilt Mathlib and cslib-frontier
 lake build            # everything, or `lake build BKS23` for one paper
 ```
 
@@ -85,7 +85,7 @@ checked. CI runs the same command for every paper on each push.
 
 ## License
 
-Apache-2.0, see [LICENSE](LICENSE). The files copied into `Imported/TauCeti`, `Imported/OAI`
-and `Imported/KMedian195` are Apache-2.0 as well and keep their own `LICENSE` files and notices.
+Apache-2.0, see [LICENSE](LICENSE). The files copied into `Imported/OAI` and `Imported/KMedian195`
+are Apache-2.0 as well and keep their own `LICENSE` files and notices.
 
 *Formalized with Claude (Anthropic) and GPT (OpenAI).*

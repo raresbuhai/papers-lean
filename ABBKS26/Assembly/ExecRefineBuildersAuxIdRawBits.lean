@@ -67,16 +67,16 @@ theorem sum_range {d : ℕ} (f : ℕ → ℕ) :
   | succ d ih => simp [List.range_succ, ih, Fin.sum_univ_castSucc]
 
 theorem addE_sum (d : ℕ) (xs ys : List ℕ) :
-    (SoS.Poly.addE d xs ys).sum ≤ xs.sum + ys.sum := by
-  rw [SoS.Poly.addE, sum_range, Finset.sum_add_distrib]
+    (SoS.Solver.Poly.addE d xs ys).sum ≤ xs.sum + ys.sum := by
+  rw [SoS.Solver.Poly.addE, sum_range, Finset.sum_add_distrib]
   exact Nat.add_le_add (sum_getD_le d xs) (sum_getD_le d ys)
 
 theorem Bound.mul {d r s L M b c : ℕ} {p q : RawPoly}
     (hp : Bound d r L b p) (hq : Bound d s M c q) :
-    Bound d (r + s) (L * M) (b + c) (SoS.Coords.mulRaw d p q) := by
+    Bound d (r + s) (L * M) (b + c) (SoS.Solver.Coords.mulRaw d p q) := by
   refine ⟨?_, ?_⟩
-  · have he : (SoS.Coords.mulRaw d p q).length = p.length * q.length := by
-      simp [SoS.Coords.mulRaw, List.length_flatMap]
+  · have he : (SoS.Solver.Coords.mulRaw d p q).length = p.length * q.length := by
+      simp [SoS.Solver.Coords.mulRaw, List.length_flatMap]
     rw [he]
     exact Nat.mul_le_mul hp.length hq.length
   · intro t ht
@@ -87,23 +87,23 @@ theorem Bound.mul {d r s L M b c : ℕ} {p q : RawPoly}
       (hp.terms s hs).2.2.mul (hq.terms u hu).2.2⟩
 
 theorem sections (fuel s : ℕ) (p : RawPoly) :
-    (SoS.Poly.sectB fuel (List.replicate s p)).length ≤ p.length ^ s ∧
-      ∀ xs ∈ SoS.Poly.sectB fuel (List.replicate s p),
+    (SoS.Solver.Poly.sectB fuel (List.replicate s p)).length ≤ p.length ^ s ∧
+      ∀ xs ∈ SoS.Solver.Poly.sectB fuel (List.replicate s p),
         xs.length = s ∧ ∀ t ∈ xs, t ∈ p := by
   induction s with
-  | zero => simp [SoS.Poly.sectB]
+  | zero => simp [SoS.Solver.Poly.sectB]
   | succ s ih =>
-    have he : SoS.Poly.sectB fuel (List.replicate (s + 1) p) =
-        SoS.Poly.sectStep fuel (SoS.Poly.sectB fuel (List.replicate s p)) p := by
+    have he : SoS.Solver.Poly.sectB fuel (List.replicate (s + 1) p) =
+        SoS.Solver.Poly.sectStep fuel (SoS.Solver.Poly.sectB fuel (List.replicate s p)) p := by
       rw [show List.replicate (s + 1) p = List.replicate s p ++ [p] by
         simp [List.replicate_add]]
-      simp only [SoS.Poly.sectB, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      simp only [SoS.Solver.Poly.sectB, List.foldl_append, List.foldl_cons, List.foldl_nil]
     rw [he]
     refine ⟨?_, ?_⟩
-    · unfold SoS.Poly.sectStep
-      have hl : ((SoS.Poly.sectB fuel (List.replicate s p)).flatMap
+    · unfold SoS.Solver.Poly.sectStep
+      have hl : ((SoS.Solver.Poly.sectB fuel (List.replicate s p)).flatMap
           fun xs ↦ p.map fun a ↦ xs ++ [a]).length =
-            (SoS.Poly.sectB fuel (List.replicate s p)).length * p.length := by
+            (SoS.Solver.Poly.sectB fuel (List.replicate s p)).length * p.length := by
         simp [List.length_flatMap]
       rw [List.length_take, hl, pow_succ]
       exact (Nat.min_le_right _ _).trans (Nat.mul_le_mul_right _ ih.1)
@@ -126,13 +126,13 @@ theorem prod_bound {b : ℕ} (xs : List ℚ) (h : ∀ x ∈ xs, RatBound b x) :
       using (h x List.mem_cons_self).mul (ih (fun y hy ↦ h y (List.mem_cons_of_mem _ hy)))
 
 theorem sumE_sum (d : ℕ) (xs : RawPoly) :
-    (SoS.Poly.sumE d xs).sum ≤ (xs.map fun t ↦ t.1.sum).sum := by
+    (SoS.Solver.Poly.sumE d xs).sum ≤ (xs.map fun t ↦ t.1.sum).sum := by
   induction xs with
-  | nil => simp [SoS.Poly.sumE]
+  | nil => simp [SoS.Solver.Poly.sumE]
   | cons t xs ih =>
-    have he : (SoS.Poly.sumE d (t :: xs)).sum =
-        (∑ i : Fin d, t.1.getD i.val 0) + (SoS.Poly.sumE d xs).sum := by
-      simp only [SoS.Poly.sumE, List.map_cons, List.sum_cons, sum_range,
+    have he : (SoS.Solver.Poly.sumE d (t :: xs)).sum =
+        (∑ i : Fin d, t.1.getD i.val 0) + (SoS.Solver.Poly.sumE d xs).sum := by
+      simp only [SoS.Solver.Poly.sumE, List.map_cons, List.sum_cons, sum_range,
         Finset.sum_add_distrib]
     rw [he, List.map_cons, List.sum_cons]
     exact Nat.add_le_add (sum_getD_le d t.1) ih
@@ -146,12 +146,12 @@ theorem Bound.power {d r L b : ℕ} {p : RawPoly} (hp : Bound d r L b p)
   refine ⟨?_, ?_⟩
   · calc
       _ ≤ (p ++ NestedProgram.constant 0).length ^ s := by
-        simpa only [IdSystem.power, SoS.Poly.prodRaw, List.length_map] using hlen
+        simpa only [IdSystem.power, SoS.Solver.Poly.prodRaw, List.length_map] using hlen
       _ ≤ _ := Nat.pow_le_pow_left hp'.length s
   · intro t ht
     obtain ⟨xs, hxs, rfl⟩ := List.mem_map.mp ht
     obtain ⟨hlen, hmem⟩ := (sections fuel s (p ++ NestedProgram.constant 0)).2 xs hxs
-    refine ⟨by simp [SoS.Poly.prodTerm, SoS.Poly.sumE], ?_, ?_⟩
+    refine ⟨by simp [SoS.Solver.Poly.prodTerm, SoS.Solver.Poly.sumE], ?_, ?_⟩
     · apply (sumE_sum d xs).trans
       calc
         _ ≤ (xs.map fun _ ↦ r).sum := by
@@ -163,7 +163,7 @@ theorem Bound.power {d r L b : ℕ} {p : RawPoly} (hp : Bound d r L b p)
         intro q hq
         obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hq
         exact (hp'.terms u (hmem u hu)).2.2.mono (by omega))
-      simpa only [SoS.Poly.prodTerm, List.length_map, hlen] using hb
+      simpa only [SoS.Solver.Poly.prodTerm, List.length_map, hlen] using hb
 
 
 theorem normSq (d : ℕ) : Bound d 2 d 0 (MomentProgram.normSq d) := by

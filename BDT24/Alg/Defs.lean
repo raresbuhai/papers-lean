@@ -114,7 +114,7 @@ def predict (q : ℕ) (u u' : Pts) (xh : Estimate) : List ℚ :=
   List.zipWith (fun r r' ↦ dotQ q (r.tail ++ r'.tail) xh) u u'
 
 /-- `√(2/3)` from below, to `q` bits. -/
-def sQ (q : ℕ) : ℚ := SoS.Loop.sqrtP q (2 / 3)
+def sQ (q : ℕ) : ℚ := SoS.Solver.Loop.sqrtP q (2 / 3)
 
 /-- The squared distance of the predictions to `√(2/3)` times the first coordinates of `u`. -/
 def resid (q : ℕ) (pr : List ℚ) (u : Pts) : ℚ :=

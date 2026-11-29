@@ -1,7 +1,7 @@
 module
 
 public import BGHKLMM26.Hardness.Defs
-public import Complexity.Foundations.Data.BitString.Block
+public import CslibFrontier.Foundations.Data.BitString.Block
 public import Mathlib.Data.Int.CardIntervalMod
 
 /-!

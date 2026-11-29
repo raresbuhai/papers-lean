@@ -81,14 +81,14 @@ noncomputable def toBP (BY L : ℕ) (Q : List (List (List ℕ))) : F[X][X] :=
 theorem coeff_toP (L : ℕ) (q : List (List ℕ)) (i : ℕ) :
     (S.toP L q).coeff i = if i < L then S.ev (q.getD i []) else 0 := by
   rw [toP, finsetSum_coeff]
-  simp only [coeff_monomial]
+  simp only [coeff_monomial, Finsupp.single_apply]
   rw [Finset.sum_ite_eq' (Finset.range L) i]
   simp
 
 theorem coeff_toBP (BY L : ℕ) (Q : List (List (List ℕ))) (j : ℕ) :
     (S.toBP BY L Q).coeff j = if j < BY then S.toP L (Q.getD j []) else 0 := by
   rw [toBP, finsetSum_coeff]
-  simp only [coeff_monomial]
+  simp only [coeff_monomial, Finsupp.single_apply]
   rw [Finset.sum_ite_eq' (Finset.range BY) j]
   simp
 

@@ -1,12 +1,12 @@
 module
 
 public import BBKS24.Algorithm
-public import Complexity.Tactic.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Tactic.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 
 /-!
 # The algorithm runs in polynomial time
@@ -33,14 +33,6 @@ abbrev encE2 : List (ℕ × ℕ) ↪ List Bool := encList (encPair encUnary encU
 
 /-- Lists of vertex numbers, in unary. -/
 abbrev encVs : List ℕ ↪ List Bool := encList encUnary
-
-/-- A case distinction on a decidable proposition. -/
-theorem ite_prop {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]
-    {f g : α → β} (hp : ComputableInPolyTime (fun a => decide (p a)) input encBool)
-    (hf : ComputableInPolyTime f input encB) (hg : ComputableInPolyTime g input encB) :
-    ComputableInPolyTime (fun a => if p a then f a else g a) input encB := by
-  have := ite' hp hf hg
-  simpa only [decide_eq_true_eq] using this
 
 /-- A unary natural, in binary. -/
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
@@ -477,11 +469,11 @@ theorem chunkValN' {b e : α → ℕ} {c : α → List ℕ} (hb : ComputableInPo
   have hterm : ComputableInPolyTime (fun p : α × ℕ ↦
       if (c p.1).getD (e p.1 * b p.1 + p.2) 0 = 1 then 2 ^ p.2 else 0)
       (encPair input encUnary) encNat :=
-    ite_prop (unary_eq' (listGetDWithInput (hc.comp (fst _ _)) hidx 0) (const 1))
+    ite_decide (unary_eq' (listGetDWithInput (hc.comp (fst _ _)) hidx 0) (const 1))
       (binary_two_pow.comp (snd _ _)) (const 0)
   have hmap := mapWithInput (f := fun a t ↦ if (c a).getD (e a * b a + t) 0 = 1 then 2 ^ t else 0)
     (by fun_prop : ComputableInPolyTime (fun a ↦ List.range (b a)) input encVs) hterm
-  exact .of_tidy (ComputableTidilyInPolyTime.binary_sum.comp hmap.tidy)
+  exact ComputableInPolyTime.binary_sum.comp hmap
 
 @[fun_prop]
 theorem nonEdgesAugN' {n b j : α → ℕ} {a : α → List Bool} {c : α → List ℕ}

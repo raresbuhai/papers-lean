@@ -93,10 +93,10 @@ theorem bounds (w β : ℚ) (hβ : 0 < β ∧ β ≤ 1 / 4) : Bounds w β := by
 
 theorem rounded_certificate (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ)
     (hβ : 0 < β ∧ β ≤ 1 / 4)
-    (hM : momentCertificate D (fun r ↦ SoS.toReal (M r)) (tDegree w)
+    (hM : momentCertificate D (fun r ↦ toReal (M r)) (tDegree w)
       (etaStar w β / 4)) :
     momentCertificate D
-      (fun r ↦ SoS.toReal (roundPoly (robustPrecision d w β) (M r)))
+      (fun r ↦ toReal (roundPoly (robustPrecision d w β) (M r)))
       (tDegree w) (etaStar w β) := by
   have hb := bounds w β hβ
   have heta : (0 : ℝ) < etaStar w β := by exact_mod_cast hb.error.1
@@ -186,7 +186,7 @@ theorem system_length (M : ℕ → RPoly d) (t : ℕ) (ε : ℝ) :
   omega
 
 def roundedMoments (d : ℕ) (w β : ℚ) (M : ℕ → QPoly d) : ℕ → RPoly d :=
-  fun r ↦ SoS.toReal (roundPoly (robustPrecision d w β) (M r))
+  fun r ↦ toReal (roundPoly (robustPrecision d w β) (M r))
 
 def identBound (d : ℕ) (w β : ℚ) : ℝ :=
   (sizeParameter d w β ^ 2) ^ (29 * tDegree w) *
@@ -198,10 +198,10 @@ def projectionBound (d : ℕ) (w β : ℚ) : ℝ :=
 theorem mean_ident (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ) (γ : ℝ)
     (hw : 0 < w ∧ w ≤ 1 / 2) (hβ : 0 < β ∧ β ≤ 1 / 4)
     (hD : D.Valid (w / 2) γ) (hγ : γ ≤ gammaStar β)
-    (hM : momentCertificate D (fun r ↦ SoS.toReal (M r)) (tDegree w)
+    (hM : momentCertificate D (fun r ↦ toReal (M r)) (tDegree w)
       (etaStar w β / 4)) :
-    SoS.DerivesNq (system (roundedMoments d w β M) (tDegree w) (epsilonSys w β))
-      (8 * tDegree w) (identBound d w β) 1 (C (cStar β : ℝ) - Q D) := by
+    LinDerives (system (roundedMoments d w β M) (tDegree w) (epsilonSys w β))
+      (8 * tDegree w) (identBound d w β) (C (cStar β : ℝ) - Q D) := by
   let t := tDegree w
   let W := sizeParameter d w β
   have hb := bounds w β hβ
@@ -246,7 +246,7 @@ theorem mean_ident (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ) (γ : ℝ)
     dsimp [gammaD, t]
     exact_mod_cast h
   rw [heq] at htrans
-  apply (SoS.DerivesNq.trans htrans hid).mono le_rfl
+  apply (LinDerives.trans htrans hid).mono le_rfl
   dsimp [identBound, W, t]
   gcongr
   exact_mod_cast system_length (moment D) (tDegree w) (epsilonId w β)
@@ -254,11 +254,11 @@ theorem mean_ident (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ) (γ : ℝ)
 theorem projection_ident (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ) (γ : ℝ)
     (hw : 0 < w ∧ w ≤ 1 / 2) (hβ : 0 < β ∧ β ≤ 1 / 4)
     (hD : D.Valid (w / 2) γ) (hγ : γ ≤ gammaStar β)
-    (hM : momentCertificate D (fun r ↦ SoS.toReal (M r)) (tDegree w)
+    (hM : momentCertificate D (fun r ↦ toReal (M r)) (tDegree w)
       (etaStar w β / 4)) (P : Mat d) (hP : Projection P)
     (hle : LE ((tauStar β : ℝ) • P) (between D)) :
-    SoS.DerivesNq (system (roundedMoments d w β M) (tDegree w) (epsilonSys w β))
-      (8 * tDegree w) (projectionBound d w β) 1 (C (epsilonR β : ℝ) - quad P) := by
+    LinDerives (system (roundedMoments d w β M) (tDegree w) (epsilonSys w β))
+      (8 * tDegree w) (projectionBound d w β) (C (epsilonR β : ℝ) - quad P) := by
   have hb := bounds w β hβ
   have he0 : (0 : ℝ) < epsilonR β := by exact_mod_cast hb.rounding.1
   have hτ : (0 : ℝ) < tauStar β := by
@@ -292,14 +292,14 @@ theorem projection_ident (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ) (γ :
     _ ≤ projectionBound d w β := le_max_right _ _
 
 theorem plain_derives (A : List (RPoly d)) (deg : ℕ) (M X : ℝ) (g : RPoly d)
-    (h : SoS.DerivesNq A deg M 1 g) : (Rounding.plainSystem A).Derives deg M X g := by
+    (h : LinDerives A deg M g) : (Rounding.plainSystem A).Derives deg M X g := by
   let Ξ : Fin (Rounding.plainSystem A).slots.length → Mat d := fun i ↦ Fin.elim0 i
   refine ⟨Ξ, fun i ↦ Fin.elim0 i, ?_⟩
   have hi : (Rounding.plainSystem A).instances Ξ = A := by
     simp [Rounding.FamilySystem.instances, Rounding.plainSystem]
-  have h' : SoS.DerivesNq ((Rounding.plainSystem A).instances Ξ) deg M 1 g := hi.symm ▸ h
-  obtain ⟨P, hn, hq⟩ := h'
-  exact ⟨P, hn, hq, fun i ↦ Fin.elim0 i⟩
+  have h' : LinDerives ((Rounding.plainSystem A).instances Ξ) deg M g := hi.symm ▸ h
+  obtain ⟨P, hn⟩ := h'
+  exact ⟨P, hn, fun i ↦ Fin.elim0 i⟩
 
 def input (k d : ℕ) (w β : ℚ) (M : ℕ → QPoly d) : Rounding.ComplementInput d :=
   ⟨Rounding.plainSystem (system (roundedMoments d w β M) (tDegree w) (epsilonSys w β)),
@@ -311,7 +311,7 @@ theorem input_hypotheses_bounded (D : Data k d) (cap : ℕ) (hkcap : k ≤ cap)
     (M : ℕ → QPoly d) (w β : ℚ) (γ : ℝ)
     (hw : 0 < w ∧ w ≤ 1 / 2) (hβ : 0 < β ∧ β ≤ 1 / 4)
     (hD : D.Valid (w / 2) γ) (hγ : γ ≤ gammaStar β)
-    (hM : momentCertificate D (fun r ↦ SoS.toReal (M r)) (tDegree w)
+    (hM : momentCertificate D (fun r ↦ toReal (M r)) (tDegree w)
       (etaStar w β / 4)) :
     ∃ P : Mat d, (input cap d w β M).Hypotheses [P] ∧
       ∀ u, sqnorm u = 1 → qform D.cov u ≤ tauStar β →

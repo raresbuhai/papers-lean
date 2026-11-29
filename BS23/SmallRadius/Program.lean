@@ -1,7 +1,6 @@
 module
 
 public import BS23.SmallRadius.RawAlg
-public import Background.SumOfSquares.Boolean
 
 /-!
 # The sum-of-squares program of the small-radius algorithm
@@ -18,7 +17,7 @@ are, in this order,
 * `P_{βc}` for `β, c` in the exponent vectors of degree at most `t` (`Lay.pv`, the list
   `Lay.Bs`), a Gram factor.
 
-The constraints (`Lay.constraints`), each equality as the pair `±h`:
+The constraints: the inequality (Ball) and the equalities (`Lay.equalities`):
 
 * (Ball) `Bd - ∑ xₖ² ≥ 0` over all variables;
 * (Bool) `wᵢ² - wᵢ = 0` (only the `w`-variables are Boolean);
@@ -33,30 +32,32 @@ The objective is `q₀ = -∑ᵢ wᵢ` and the degree is `64 t` (`BS23.SmallRadi
 
 Rather than expanding these coefficients by hand (multinomial coefficients, tuples summing to
 `γ`), the polynomials `F_coef` and `F_mom` are built as raw polynomials in the program variables
-together with `d` extra variables `v` (with `SoS.Poly.prodRaw` for the powers), and the constraint
-for `γ` keeps their terms with `v`-exponent `γ` (`RawAlg.coeffV`). So `C_α` exists also for
-`|α| < 2s`, where the constraint forces `C_α = 0`.
+together with `d` extra variables `v` (with `SoS.Solver.Poly.prodRaw` for the powers), and the
+constraint for `γ` keeps their terms with `v`-exponent `γ` (`RawAlg.coeffV`). So `C_α` exists also
+for `|α| < 2s`, where the constraint forces `C_α = 0`.
 
 ## Main statements
 
 * **The identities** (`Lay.mom_identity`, `Lay.coef_identity`), in every commutative
-  `ℚ`-algebra, after substituting `ψ` for the program variables and `φ` for `v`:
+  `ℝ`-algebra, after substituting `ψ` for the program variables and `φ` for `v`:
   `∑_γ φ^γ Mom_γ = K σ^m B̃(φ) - (∑_α C_α φ^α)^m - ∑_c (∑_β P_{βc} φ^β)²` and
   `∑_α φ^α Coef_α = ∑_α C_α φ^α - ∑ᵢ wᵢ ⟨zᵢ - μ, φ⟩^{2s}`. Their forms for symbolic real
   polynomials `φ` (`Lay.mom_identity_X`, `Lay.coef_identity_X`) and at a real point, where a
   constraint is the coefficient of `v^γ` in a polynomial in `v` (`Lay.eval_momRaw`,
   `Lay.eval_coefRaw`).
   They need `Lay.Good`: the lists of exponent vectors are the right ones and nothing is cut.
-* **The system** (`BS23.SmallRadius.hasEq_bool`, `hasEq_sum`, `hasEq_coef`, `hasEq_mom`,
+* **The system** (`BS23.SmallRadius.bool_mem`, `sum_mem`, `coef_mem`, `mom_mem`,
   `ball_mem_system`), the degrees of the constraints (`Lay.totalDegree_coefRaw_le`,
-  `Lay.totalDegree_momRaw_le`, `BS23.SmallRadius.totalDegree_le_of_mem_system`), validity from a
-  feasible point (`BS23.SmallRadius.valid_of_eval`; points are built block by block with
-  `Lay.point`) and the objective (`BS23.SmallRadius.objective_eq`).
+  `Lay.totalDegree_momRaw_le`, `BS23.SmallRadius.totalDegree_le_of_mem_eq`), validity
+  (`BS23.SmallRadius.problem_valid`), satisfaction at a feasible point
+  (`BS23.SmallRadius.satisfies_of_eval`; points are built block by block with `Lay.point`), so
+  that the program is `SoS.Solver.Problem.Solvable`, and the objective
+  (`BS23.SmallRadius.objective_eq`).
 * **`B̃` from data** (`BS23.SmallRadius.bOf`): the coefficients of `(n t^t)⁻¹ ∑ⱼ ⟨Yⱼ, v⟩^{2t}`,
   so that `B̃(φ) = (n t^t)⁻¹ ∑ⱼ ⟨Yⱼ, φ⟩^{2t}` (`BS23.SmallRadius.sum_bOf_mul_powE`).
 
-The lists of exponent vectors are cut by a unary budget `Lb` (`SoS.Mono.allB`), which also cuts
-the products; nothing is cut when `m s ≤ t`, `s ≤ t` and `(2d + 2)^{2t} ≤ Lb`
+The lists of exponent vectors are cut by a unary budget `Lb` (`SoS.Solver.Mono.allB`), which also
+cuts the products; nothing is cut when `m s ≤ t`, `s ≤ t` and `(2d + 2)^{2t} ≤ Lb`
 (`BS23.SmallRadius.Fits`; then `BS23.SmallRadius.good_lay` gives `Lay.Good`).
 -/
 
@@ -64,7 +65,7 @@ the products; nothing is cut when `m s ≤ t`, `s ≤ t` and `(2d + 2)^{2t} ≤ 
 
 namespace BS23.SmallRadius
 
-open MvPolynomial SoS SoS.Solver SoS.Poly RawAlg
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly RawAlg
 
 /-! ### The layout of the variables -/
 
@@ -219,13 +220,11 @@ def sumRaw : RawPoly :=
 /-- The objective `q₀ = -∑ᵢ wᵢ`. -/
 def objRaw : RawPoly := (List.finRange L.n).map fun i => (unitExp L.N (L.wv i) 1, -1)
 
-/-- The constraints: the ball, then `±` the Boolean, size, coefficient and moment equalities. -/
-def constraints (Gs : List (List ℕ)) (b : List ℕ → ℚ) (s m : ℕ) (K Bd : ℚ) (Lb : ℕ) :
+/-- The equality constraints: the Boolean, size, coefficient and moment equalities. -/
+def equalities (Gs : List (List ℕ)) (b : List ℕ → ℚ) (s m : ℕ) (K : ℚ) (Lb : ℕ) :
     List RawPoly :=
-  L.ballRaw Bd :: ((List.finRange L.n).flatMap fun i => [L.boolRaw i, neg (L.boolRaw i)]) ++
-    [L.sumRaw, neg L.sumRaw] ++
-    (L.As.flatMap fun α => [L.coefRaw z s Lb α, neg (L.coefRaw z s Lb α)]) ++
-    (Gs.flatMap fun γ => [L.momRaw Gs b m K Lb γ, neg (L.momRaw Gs b m K Lb γ)])
+  (List.finRange L.n).map L.boolRaw ++ [L.sumRaw] ++ L.As.map (L.coefRaw z s Lb) ++
+    Gs.map (L.momRaw Gs b m K Lb)
 
 end Raw
 
@@ -242,10 +241,12 @@ def gams (d t Lb : ℕ) : List (List ℕ) := Mono.allB Lb d (2 * t)
 
 /-- **The program of one round** on the points `z₀, …, zₙ₋₁ ∈ ℚ^d`, with the coefficients `b`
 of `B̃`, the degrees `s, t`, the power `m`, the constant `K`, the ball radius `Bd` and the budget
-`Lb`: degree `64 t`, the constraints `BS23.SmallRadius.Lay.constraints`, objective `-∑ᵢ wᵢ`. -/
+`Lb`: degree `64 t`, the inequality `Bd - ∑ₖ xₖ² ≥ 0`, the equalities
+`BS23.SmallRadius.Lay.equalities`, objective `-∑ᵢ wᵢ`. -/
 def problem {n d : ℕ} (z : Fin n → Fin d → ℚ) (b : List ℕ → ℚ) (s t m : ℕ) (K Bd : ℚ)
     (Lb : ℕ) : Problem :=
-  ((lay n d s t Lb).N, 64 * t, (lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb,
+  ((lay n d s t Lb).N, 64 * t,
+    ([(lay n d s t Lb).ballRaw Bd], (lay n d s t Lb).equalities z (gams d t Lb) b s m K Lb),
     ((lay n d s t Lb).objRaw, []))
 
 /-! ### The polynomials -/
@@ -254,31 +255,31 @@ namespace Lay
 
 variable (L : Lay)
 
-theorem toPoly_ballRaw (Bd : ℚ) : (L.ballRaw Bd).toPoly L.N = C Bd - ∑ k, X k ^ 2 := by
+theorem toPoly_ballRaw (Bd : ℚ) : (L.ballRaw Bd).toPoly L.N = C (Bd : ℝ) - ∑ k, X k ^ 2 := by
   rw [ballRaw, toPoly_cons, termPoly_nil, toPoly_map, sub_eq_add_neg,
     ← Finset.sum_neg_distrib, Fin.sum_univ_def]
   congr 2
   refine List.map_congr_left fun k _ => ?_
-  rw [termPoly_unitExp, map_neg, map_one, neg_one_mul]
+  rw [termPoly_unitExp, Rat.cast_neg, Rat.cast_one, map_neg, map_one, neg_one_mul]
 
 theorem toPoly_boolRaw (i : Fin L.n) : (L.boolRaw i).toPoly L.N = X (L.wv i) ^ 2 - X (L.wv i) := by
   rw [boolRaw, toPoly_cons, toPoly_cons, toPoly_nil, termPoly_unitExp, termPoly_unitExp]
-  simp only [map_one, one_mul, map_neg, neg_mul, pow_one, add_zero]
+  simp only [Rat.cast_one, Rat.cast_neg, map_one, one_mul, map_neg, neg_mul, pow_one, add_zero]
   ring
 
 theorem toPoly_sumRaw : L.sumRaw.toPoly L.N = X L.sv - ∑ i, X (L.wv i) := by
   rw [sumRaw, toPoly_cons, termPoly_unitExp, toPoly_map, sub_eq_add_neg,
     ← Finset.sum_neg_distrib, Fin.sum_univ_def]
-  simp only [map_one, one_mul, pow_one]
+  simp only [Rat.cast_one, map_one, one_mul, pow_one]
   congr 2
   refine List.map_congr_left fun i _ => ?_
-  rw [termPoly_unitExp, map_neg, map_one, neg_one_mul, pow_one]
+  rw [termPoly_unitExp, Rat.cast_neg, Rat.cast_one, map_neg, map_one, neg_one_mul, pow_one]
 
 theorem toPoly_objRaw : L.objRaw.toPoly L.N = -∑ i, X (L.wv i) := by
   rw [objRaw, toPoly_map, ← Finset.sum_neg_distrib, Fin.sum_univ_def]
   congr 1
   refine List.map_congr_left fun i _ => ?_
-  rw [termPoly_unitExp, map_neg, map_one, neg_one_mul, pow_one]
+  rw [termPoly_unitExp, Rat.cast_neg, Rat.cast_one, map_neg, map_one, neg_one_mul, pow_one]
 
 @[simp] theorem length_cLin : L.cLin.length = L.A := by simp [cLin]
 
@@ -290,29 +291,29 @@ theorem toPoly_objRaw : L.objRaw.toPoly L.N = -∑ i, X (L.wv i) := by
 
 section Aeval
 
-variable {S : Type*} [CommRing S] [Algebra ℚ S] (ψ : Fin L.N → S) (φ : Fin L.d → S)
+variable {S : Type*} [CommRing S] [Algebra ℝ S] (ψ : Fin L.N → S) (φ : Fin L.d → S)
 
 theorem aeval_linRaw (z : Fin L.n → Fin L.d → ℚ) (i : Fin L.n) :
     aeval (Fin.append ψ φ) ((L.linRaw z i).toPoly (L.N + L.d)) =
-      ∑ a, (algebraMap ℚ S (z i a) - ψ (L.mv a)) * φ a := by
+      ∑ a, (algebraMap ℝ S (z i a : ℝ) - ψ (L.mv a)) * φ a := by
   rw [linRaw, toPoly_flatMap, map_list_sum, List.map_map, Fin.sum_univ_def]
   congr 1
   refine List.map_congr_left fun a _ => ?_
   simp only [Function.comp_apply, toPoly_cons, toPoly_nil, add_zero, map_add, aeval_append_tm0,
-    aeval_append_tm, powE_unitExp, map_neg, map_one, pow_one]
+    aeval_append_tm, powE_unitExp, Rat.cast_neg, Rat.cast_one, map_neg, map_one, pow_one]
   ring
 
 theorem aeval_wTerm (i : Fin L.n) :
     aeval (Fin.append ψ φ) ((L.wTerm i).toPoly (L.N + L.d)) = ψ (L.wv i) := by
-  simp only [wTerm, toPoly_cons, toPoly_nil, add_zero, aeval_append_tm, powE_nil, map_one,
-    one_mul, pow_one, mul_one]
+  simp only [wTerm, toPoly_cons, toPoly_nil, add_zero, aeval_append_tm, powE_nil, Rat.cast_one,
+    map_one, one_mul, pow_one, mul_one]
 
 theorem aeval_cLin :
     aeval (Fin.append ψ φ) (L.cLin.toPoly (L.N + L.d)) = ∑ j, ψ (L.cv j) * powE φ (L.As.get j) := by
   rw [cLin, toPoly_map, map_list_sum, List.map_map, Fin.sum_univ_def]
   congr 1
   refine List.map_congr_left fun j _ => ?_
-  simp only [Function.comp_apply, aeval_append_tm, map_one, one_mul, pow_one]
+  simp only [Function.comp_apply, aeval_append_tm, Rat.cast_one, map_one, one_mul, pow_one]
 
 theorem aeval_pLin (c : Fin L.B) :
     aeval (Fin.append ψ φ) ((L.pLin c).toPoly (L.N + L.d)) =
@@ -320,22 +321,23 @@ theorem aeval_pLin (c : Fin L.B) :
   rw [pLin, toPoly_map, map_list_sum, List.map_map, Fin.sum_univ_def]
   congr 1
   refine List.map_congr_left fun β _ => ?_
-  simp only [Function.comp_apply, aeval_append_tm, map_one, one_mul, pow_one]
+  simp only [Function.comp_apply, aeval_append_tm, Rat.cast_one, map_one, one_mul, pow_one]
 
 theorem aeval_bPart (Gs : List (List ℕ)) (b : List ℕ → ℚ) (m : ℕ) (K : ℚ) :
     aeval (Fin.append ψ φ) ((L.bPart Gs b m K).toPoly (L.N + L.d)) =
-      algebraMap ℚ S K * ψ L.sv ^ m * (Gs.map fun γ => algebraMap ℚ S (b γ) * powE φ γ).sum := by
+      algebraMap ℝ S (K : ℝ) * ψ L.sv ^ m *
+        (Gs.map fun γ => algebraMap ℝ S (b γ : ℝ) * powE φ γ).sum := by
   rw [bPart, toPoly_map, map_list_sum, List.map_map, ← List.sum_map_mul_left]
   congr 1
   refine List.map_congr_left fun γ _ => ?_
-  simp only [Function.comp_apply, aeval_append_tm, map_mul]
+  simp only [Function.comp_apply, aeval_append_tm, Rat.cast_mul, map_mul]
   ring
 
 /-- `F_coef(ψ, φ) = ∑_α C_α φ^α - ∑ᵢ wᵢ ⟨zᵢ - μ, φ⟩^{2s}`, when the products are not cut. -/
 theorem aeval_coefF (z : Fin L.n → Fin L.d → ℚ) {s Lb : ℕ} (hLb : (2 * L.d) ^ (2 * s) ≤ Lb) :
     aeval (Fin.append ψ φ) ((L.coefF z s Lb).toPoly (L.N + L.d)) =
       ∑ j, ψ (L.cv j) * powE φ (L.As.get j) -
-        ∑ i, ψ (L.wv i) * (∑ a, (algebraMap ℚ S (z i a) - ψ (L.mv a)) * φ a) ^ (2 * s) := by
+        ∑ i, ψ (L.wv i) * (∑ a, (algebraMap ℝ S (z i a : ℝ) - ψ (L.mv a)) * φ a) ^ (2 * s) := by
   rw [coefF, toPoly_append, toPoly_neg, toPoly_flatMap, map_add, map_neg, aeval_cLin,
     map_list_sum, List.map_map, sub_eq_add_neg]
   congr 2
@@ -351,7 +353,8 @@ not cut. -/
 theorem aeval_momF {Gs : List (List ℕ)} {b : List ℕ → ℚ} {m : ℕ} {K : ℚ} {Lb : ℕ}
     (hA : L.A ^ m ≤ Lb) (hB : L.B ^ 2 ≤ Lb) :
     aeval (Fin.append ψ φ) ((L.momF Gs b m K Lb).toPoly (L.N + L.d)) =
-      algebraMap ℚ S K * ψ L.sv ^ m * (Gs.map fun γ => algebraMap ℚ S (b γ) * powE φ γ).sum -
+      algebraMap ℝ S (K : ℝ) * ψ L.sv ^ m *
+        (Gs.map fun γ => algebraMap ℝ S (b γ : ℝ) * powE φ γ).sum -
         (∑ j, ψ (L.cv j) * powE φ (L.As.get j)) ^ m -
         ∑ c, (∑ β, ψ (L.pv β c) * powE φ (L.Bs.get β)) ^ 2 := by
   rw [momF, toPoly_append, toPoly_append, toPoly_neg, toPoly_neg,
@@ -544,24 +547,25 @@ variable {L} {Gs : List (List ℕ)} {s t m Lb : ℕ}
 
 section Identities
 
-variable {S : Type*} [CommRing S] [Algebra ℚ S] (ψ : Fin L.N → S) (φ : Fin L.d → S)
+variable {S : Type*} [CommRing S] [Algebra ℝ S] (ψ : Fin L.N → S) (φ : Fin L.d → S)
 
 /-- **The coefficient identity**: `∑_α φ^α Coef_α = ∑_α C_α φ^α - ∑ᵢ wᵢ ⟨zᵢ - μ, φ⟩^{2s}`, after
-substituting `ψ` for the program variables, in every commutative `ℚ`-algebra. -/
+substituting `ψ` for the program variables, in every commutative `ℝ`-algebra. -/
 theorem coef_identity (hL : L.Good Gs s t m Lb) (z : Fin L.n → Fin L.d → ℚ) :
     (L.As.map fun α => powE φ α * aeval ψ ((L.coefRaw z s Lb α).toPoly L.N)).sum =
       ∑ j, ψ (L.cv j) * powE φ (L.As.get j) -
-        ∑ i, ψ (L.wv i) * (∑ a, (algebraMap ℚ S (z i a) - ψ (L.mv a)) * φ a) ^ (2 * s) := by
+        ∑ i, ψ (L.wv i) * (∑ a, (algebraMap ℝ S (z i a : ℝ) - ψ (L.mv a)) * φ a) ^ (2 * s) := by
   rw [← L.aeval_coefF ψ φ z hL.lin]
   exact (aeval_append_eq_sum_coeffV ψ φ hL.nodupA (L.vpart_mem_coefF hL.memA z Lb)).symm
 
 /-- **The moment identity**:
 `∑_γ φ^γ Mom_γ = K σ^m B̃(φ) - (∑_α C_α φ^α)^m - ∑_c (∑_β P_{βc} φ^β)²` with
 `B̃(φ) = ∑_γ b_γ φ^γ`, after substituting `ψ` for the program variables, in every commutative
-`ℚ`-algebra. -/
+`ℝ`-algebra. -/
 theorem mom_identity (hL : L.Good Gs s t m Lb) (b : List ℕ → ℚ) (K : ℚ) :
     (Gs.map fun γ => powE φ γ * aeval ψ ((L.momRaw Gs b m K Lb γ).toPoly L.N)).sum =
-      algebraMap ℚ S K * ψ L.sv ^ m * (Gs.map fun γ => algebraMap ℚ S (b γ) * powE φ γ).sum -
+      algebraMap ℝ S (K : ℝ) * ψ L.sv ^ m *
+        (Gs.map fun γ => algebraMap ℝ S (b γ : ℝ) * powE φ γ).sum -
         (∑ j, ψ (L.cv j) * powE φ (L.As.get j)) ^ m -
         ∑ c, (∑ β, ψ (L.pv β c) * powE φ (L.Bs.get β)) ^ 2 := by
   rw [← L.aeval_momF ψ φ hL.powA hL.powB]
@@ -573,41 +577,41 @@ end Identities
 /-- **The coefficient identity** for real polynomials `φ` in the program variables. -/
 theorem coef_identity_X (hL : L.Good Gs s t m Lb) (z : Fin L.n → Fin L.d → ℚ)
     (φ : Fin L.d → MvPolynomial (Fin L.N) ℝ) :
-    (L.As.map fun α => powE φ α * toReal ((L.coefRaw z s Lb α).toPoly L.N)).sum =
+    (L.As.map fun α => powE φ α * (L.coefRaw z s Lb α).toPoly L.N).sum =
       ∑ j, X (L.cv j) * powE φ (L.As.get j) -
         ∑ i, X (L.wv i) * (∑ a, (C (z i a : ℝ) - X (L.mv a)) * φ a) ^ (2 * s) := by
   have h := coef_identity X φ hL z
-  simp only [aeval_X_eq_toReal, MvPolynomial.algebraMap_apply] at h
+  simp only [aeval_X_left_apply, MvPolynomial.algebraMap_apply] at h
   simpa using h
 
 /-- **The moment identity** for real polynomials `φ` in the program variables. -/
 theorem mom_identity_X (hL : L.Good Gs s t m Lb) (b : List ℕ → ℚ) (K : ℚ)
     (φ : Fin L.d → MvPolynomial (Fin L.N) ℝ) :
-    (Gs.map fun γ => powE φ γ * toReal ((L.momRaw Gs b m K Lb γ).toPoly L.N)).sum =
+    (Gs.map fun γ => powE φ γ * (L.momRaw Gs b m K Lb γ).toPoly L.N).sum =
       C (K : ℝ) * X L.sv ^ m * (Gs.map fun γ => C (b γ : ℝ) * powE φ γ).sum -
         (∑ j, X (L.cv j) * powE φ (L.As.get j)) ^ m -
         ∑ c, (∑ β, X (L.pv β c) * powE φ (L.Bs.get β)) ^ 2 := by
   have h := mom_identity X φ hL b K
-  simp only [aeval_X_eq_toReal, MvPolynomial.algebraMap_apply] at h
+  simp only [aeval_X_left_apply, MvPolynomial.algebraMap_apply] at h
   simpa using h
 
 /-- **`Coef_α` at a point** `y`: the coefficient of `v^α` in
 `∑_α C_α v^α - ∑ᵢ wᵢ ⟨zᵢ - μ, v⟩^{2s}` at `y`. -/
 theorem eval_coefRaw (hL : L.Good Gs s t m Lb) (z : Fin L.n → Fin L.d → ℚ) (y : Fin L.N → ℝ)
     {α : List ℕ} (hα : α ∈ L.As) :
-    eval y (toReal ((L.coefRaw z s Lb α).toPoly L.N)) =
+    eval y ((L.coefRaw z s Lb α).toPoly L.N) =
       (∑ j, C (y (L.cv j)) * powE X (L.As.get j) -
         ∑ i, C (y (L.wv i)) * (∑ a, (C (z i a : ℝ) - C (y (L.mv a))) * X a) ^ (2 * s) :
           MvPolynomial (Fin L.d) ℝ).coeff (Mono.toFinsupp L.d α) := by
   rw [coefRaw, eval_coeffV y hL.nodupA (fun e he => ((hL.memA e).1 he).1)
     (L.vpart_mem_coefF hL.memA z Lb) hα, L.aeval_coefF _ _ z hL.lin]
-  simp [MvPolynomial.algebraMap_apply]
+  simp
 
 /-- **`Mom_γ` at a point** `y`: the coefficient of `v^γ` in
 `K σ^m B̃(v) - (∑_α C_α v^α)^m - ∑_c (∑_β P_{βc} v^β)²` at `y`. -/
 theorem eval_momRaw (hL : L.Good Gs s t m Lb) (b : List ℕ → ℚ) (K : ℚ) (y : Fin L.N → ℝ)
     {γ : List ℕ} (hγ : γ ∈ Gs) :
-    eval y (toReal ((L.momRaw Gs b m K Lb γ).toPoly L.N)) =
+    eval y ((L.momRaw Gs b m K Lb γ).toPoly L.N) =
       (C ((K : ℝ) * y L.sv ^ m) * (Gs.map fun γ' => C (b γ' : ℝ) * powE X γ').sum -
         (∑ j, C (y (L.cv j)) * powE X (L.As.get j)) ^ m -
         ∑ c, (∑ β, C (y (L.pv β c)) * powE X (L.Bs.get β)) ^ 2 :
@@ -615,7 +619,103 @@ theorem eval_momRaw (hL : L.Good Gs s t m Lb) (b : List ℕ → ℚ) (K : ℚ) (
   rw [momRaw, eval_coeffV y hL.nodupG (fun e he => ((hL.memG e).1 he).1)
     (L.vpart_mem_momF hL.memA hL.memB hL.memG hL.ms b K Lb) hγ,
     L.aeval_momF _ _ hL.powA hL.powB]
-  simp [MvPolynomial.algebraMap_apply]
+  simp
+
+/-! ### The coefficient norms of the constraints -/
+
+section Norms
+
+open SoS.Solver.Correctness (rawNorm1 coeffNorm1_toPoly_le)
+
+variable (L)
+
+theorem rawNorm1_cLin : rawNorm1 L.cLin = L.A := by
+  simp [rawNorm1, cLin, tm, Function.comp_def]
+
+theorem rawNorm1_pLin (c : Fin L.B) : rawNorm1 (L.pLin c) = L.B := by
+  simp [rawNorm1, pLin, tm, Function.comp_def]
+
+theorem rawNorm1_wTerm (i : Fin L.n) : rawNorm1 (L.wTerm i) = 1 := by
+  simp [rawNorm1, wTerm, tm]
+
+theorem rawNorm1_linRaw (z : Fin L.n → Fin L.d → ℚ) (i : Fin L.n) :
+    rawNorm1 (L.linRaw z i) = ∑ a, (|(z i a : ℝ)| + 1) := by
+  rw [linRaw, rawNorm1_flatMap, Fin.sum_univ_def]
+  congr 1
+  refine List.map_congr_left fun a _ => ?_
+  simp [rawNorm1, tm]
+
+theorem rawNorm1_momF {Gs : List (List ℕ)} (b : List ℕ → ℚ) {m : ℕ} (K : ℚ) {Lb : ℕ}
+    (hA : L.A ^ m ≤ Lb) (hB : L.B ^ 2 ≤ Lb) :
+    rawNorm1 (L.momF Gs b m K Lb) =
+      (Gs.map fun γ => |((K * b γ : ℚ) : ℝ)|).sum + (L.A : ℝ) ^ m + L.B * (L.B : ℝ) ^ 2 := by
+  rw [momF, rawNorm1_append, rawNorm1_append, rawNorm1_neg, rawNorm1_neg,
+    rawNorm1_prodRaw (by simpa using hA), rawNorm1_flatMap]
+  have h2 : ∀ c : Fin L.B,
+      rawNorm1 (prodRaw (L.N + L.d) Lb (List.replicate 2 (L.pLin c))) = (L.B : ℝ) ^ 2 := by
+    intro c
+    rw [rawNorm1_prodRaw (by simpa [sq] using hB), List.map_replicate, List.prod_replicate,
+      rawNorm1_pLin]
+  simp only [h2, List.map_replicate, List.prod_replicate, rawNorm1_cLin, List.map_const',
+    List.sum_replicate, List.length_finRange, nsmul_eq_mul]
+  congr 2
+  simp [rawNorm1, bPart, tm, Function.comp_def]
+
+theorem rawNorm1_coefF (z : Fin L.n → Fin L.d → ℚ) {s Lb : ℕ} (hLb : (2 * L.d) ^ (2 * s) ≤ Lb) :
+    rawNorm1 (L.coefF z s Lb) = L.A + ∑ i, (∑ a, (|(z i a : ℝ)| + 1)) ^ (2 * s) := by
+  rw [coefF, rawNorm1_append, rawNorm1_neg, rawNorm1_cLin, rawNorm1_flatMap, Fin.sum_univ_def]
+  congr 2
+  refine List.map_congr_left fun i _ => ?_
+  rw [rawNorm1_prodRaw (by simpa [wTerm] using hLb), List.map_cons, List.prod_cons,
+    List.map_replicate, List.prod_replicate, rawNorm1_wTerm, rawNorm1_linRaw, one_mul]
+
+variable {L}
+
+/-- **The moment constraints are small**: `‖Mom_γ‖₁ ≤ |K| |Gs| b₀ + |𝒜|^m + |ℬ|³` for
+coefficients `|b_γ| ≤ b₀`. -/
+theorem coeffNorm1_momRaw_le (hL : L.Good Gs s t m Lb) (b : List ℕ → ℚ) (K : ℚ) {b₀ : ℝ}
+    (hb : ∀ γ ∈ Gs, |(b γ : ℝ)| ≤ b₀) (γ : List ℕ) :
+    coeffNorm1 ((L.momRaw Gs b m K Lb γ).toPoly L.N) ≤
+      |(K : ℝ)| * (Gs.length * b₀) + (L.A : ℝ) ^ m + (L.B : ℝ) ^ 3 := by
+  refine (coeffNorm1_toPoly_le _ _).trans ((rawNorm1_coeffV_le _ _ _ _).trans ?_)
+  rw [L.rawNorm1_momF b K hL.powA hL.powB]
+  have h : (Gs.map fun γ => |((K * b γ : ℚ) : ℝ)|).sum ≤ |(K : ℝ)| * (Gs.length * b₀) := by
+    calc (Gs.map fun γ => |((K * b γ : ℚ) : ℝ)|).sum
+        ≤ (Gs.map fun _ => |(K : ℝ)| * b₀).sum := List.sum_le_sum fun γ hγ => by
+          rw [Rat.cast_mul, abs_mul]
+          exact mul_le_mul_of_nonneg_left (hb γ hγ) (abs_nonneg _)
+      _ = |(K : ℝ)| * (Gs.length * b₀) := by
+          rw [List.map_const', List.sum_replicate, nsmul_eq_mul]
+          ring
+  nlinarith
+
+/-- **The coefficient constraints are small**: `‖Coef_α‖₁ ≤ |𝒜| + n (d (Z₀ + 1))^{2s}` for data
+`|zᵢₐ| ≤ Z₀`. -/
+theorem coeffNorm1_coefRaw_le (hL : L.Good Gs s t m Lb) (z : Fin L.n → Fin L.d → ℚ) {Z₀ : ℝ}
+    (hz : ∀ i a, |(z i a : ℝ)| ≤ Z₀) (α : List ℕ) :
+    coeffNorm1 ((L.coefRaw z s Lb α).toPoly L.N) ≤ L.A + L.n * (L.d * (Z₀ + 1)) ^ (2 * s) := by
+  refine (coeffNorm1_toPoly_le _ _).trans ((rawNorm1_coeffV_le _ _ _ _).trans ?_)
+  rw [L.rawNorm1_coefF z hL.lin]
+  have h : ∀ i, (∑ a, (|(z i a : ℝ)| + 1)) ^ (2 * s) ≤ (L.d * (Z₀ + 1)) ^ (2 * s) := fun i => by
+    refine pow_le_pow_left₀ (Finset.sum_nonneg fun a _ => by positivity) ?_ _
+    calc ∑ a, (|(z i a : ℝ)| + 1) ≤ ∑ _a : Fin L.d, (Z₀ + 1) :=
+          Finset.sum_le_sum fun a _ => by linarith [hz i a]
+      _ = L.d * (Z₀ + 1) := by simp; ring
+  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => h i
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
+  linarith
+
+/-- `‖σ - ∑ᵢ wᵢ‖₁ ≤ n + 1`. -/
+theorem coeffNorm1_sum_sub_le :
+    coeffNorm1 (X L.sv - ∑ i, X (L.wv i) : MvPolynomial (Fin L.N) ℝ) ≤ L.n + 1 := by
+  refine (coeffNorm1_sub_le _ _).trans ?_
+  rw [coeffNorm1_X]
+  have := coeffNorm1_sum_le_card_mul (Finset.univ : Finset (Fin L.n))
+    (fun i => (X (L.wv i) : MvPolynomial (Fin L.N) ℝ)) (b := 1) fun i _ => (coeffNorm1_X _).le
+  simp only [Finset.card_univ, Fintype.card_fin, mul_one] at this
+  linarith
+
+end Norms
 
 end Lay
 
@@ -626,84 +726,50 @@ namespace Lay
 variable (L : Lay) (z : Fin L.n → Fin L.d → ℚ) (Gs : List (List ℕ)) (b : List ℕ → ℚ)
   (s m : ℕ) (K Bd : ℚ) (Lb : ℕ)
 
-theorem ballRaw_mem : L.ballRaw Bd ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ List.mem_cons_self))
+theorem boolRaw_mem (i : Fin L.n) : L.boolRaw i ∈ L.equalities z Gs b s m K Lb :=
+  List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
+    (List.mem_map.2 ⟨i, List.mem_finRange i, rfl⟩)))
 
-theorem boolRaw_mem (i : Fin L.n) : L.boolRaw i ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_cons_of_mem _
-    (List.mem_flatMap.2 ⟨i, List.mem_finRange i, List.mem_cons_self⟩))))
-
-theorem neg_boolRaw_mem (i : Fin L.n) : neg (L.boolRaw i) ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_cons_of_mem _
-    (List.mem_flatMap.2 ⟨i, List.mem_finRange i, by simp⟩))))
-
-theorem sumRaw_mem : L.sumRaw ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (by simp)))
-
-theorem neg_sumRaw_mem : neg L.sumRaw ∈ L.constraints z Gs b s m K Bd Lb :=
+theorem sumRaw_mem : L.sumRaw ∈ L.equalities z Gs b s m K Lb :=
   List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (by simp)))
 
 theorem coefRaw_mem {α : List ℕ} (hα : α ∈ L.As) :
-    L.coefRaw z s Lb α ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_left _ (List.mem_append_right _ (List.mem_flatMap.2 ⟨α, hα, by simp⟩))
-
-theorem neg_coefRaw_mem {α : List ℕ} (hα : α ∈ L.As) :
-    neg (L.coefRaw z s Lb α) ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_left _ (List.mem_append_right _ (List.mem_flatMap.2 ⟨α, hα, by simp⟩))
+    L.coefRaw z s Lb α ∈ L.equalities z Gs b s m K Lb :=
+  List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨α, hα, rfl⟩))
 
 theorem momRaw_mem {γ : List ℕ} (hγ : γ ∈ Gs) :
-    L.momRaw Gs b m K Lb γ ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_right _ (List.mem_flatMap.2 ⟨γ, hγ, by simp⟩)
+    L.momRaw Gs b m K Lb γ ∈ L.equalities z Gs b s m K Lb :=
+  List.mem_append_right _ (List.mem_map.2 ⟨γ, hγ, rfl⟩)
 
-theorem neg_momRaw_mem {γ : List ℕ} (hγ : γ ∈ Gs) :
-    neg (L.momRaw Gs b m K Lb γ) ∈ L.constraints z Gs b s m K Bd Lb :=
-  List.mem_append_right _ (List.mem_flatMap.2 ⟨γ, hγ, by simp⟩)
+variable {L z Gs b s m K Lb} in
+/-- **The equalities, case by case.** -/
+theorem cases_of_mem_equalities {r : RawPoly} (hr : r ∈ L.equalities z Gs b s m K Lb) :
+    (∃ i, r = L.boolRaw i) ∨ r = L.sumRaw ∨ (∃ α ∈ L.As, r = L.coefRaw z s Lb α) ∨
+      ∃ γ ∈ Gs, r = L.momRaw Gs b m K Lb γ := by
+  simp only [equalities, List.mem_append, List.mem_map, List.mem_finRange, true_and,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with ((⟨i, h⟩ | h) | ⟨α, hα, h⟩) | ⟨γ, hγ, h⟩
+  · exact Or.inl ⟨i, h.symm⟩
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inl ⟨α, hα, h.symm⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨γ, hγ, h.symm⟩))
 
-variable {L z Gs b s m K Bd Lb} in
-/-- **The constraints, case by case.** -/
-theorem cases_of_mem_constraints {r : RawPoly} (hr : r ∈ L.constraints z Gs b s m K Bd Lb) :
-    r = L.ballRaw Bd ∨ (∃ i, r = L.boolRaw i ∨ r = neg (L.boolRaw i)) ∨
-      (r = L.sumRaw ∨ r = neg L.sumRaw) ∨
-      (∃ α ∈ L.As, r = L.coefRaw z s Lb α ∨ r = neg (L.coefRaw z s Lb α)) ∨
-      ∃ γ ∈ Gs, r = L.momRaw Gs b m K Lb γ ∨ r = neg (L.momRaw Gs b m K Lb γ) := by
-  simp only [constraints, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_finRange,
-    true_and, List.not_mem_nil, or_false] at hr
-  rcases hr with (((h | ⟨i, h⟩) | h) | ⟨α, hα, h⟩) | ⟨γ, hγ, h⟩
-  · exact Or.inl h
-  · exact Or.inr (Or.inl ⟨i, h⟩)
-  · exact Or.inr (Or.inr (Or.inl h))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨α, hα, h⟩)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨γ, hγ, h⟩)))
+theorem totalDegree_ballRaw_le : ((L.ballRaw Bd).toPoly L.N).totalDegree ≤ 2 := by
+  refine totalDegree_toPoly_le fun τ hτ => ?_
+  rcases List.mem_cons.1 hτ with rfl | hτ
+  · simp [udeg, List.getD_eq_getElem?_getD]
+  · obtain ⟨k, -, rfl⟩ := List.mem_map.1 hτ
+    rw [udeg_unitExp]
 
-variable {L z Gs b s m K Bd Lb} in
-/-- **Every constraint has degree at most `max (2s + 1) (max m 2)`.** -/
-theorem totalDegree_le_of_mem {r : RawPoly} (hr : r ∈ L.constraints z Gs b s m K Bd Lb) :
+variable {L z Gs b s m K Lb} in
+/-- **Every equality has degree at most `max (2s + 1) (max m 2)`.** -/
+theorem totalDegree_le_of_mem {r : RawPoly} (hr : r ∈ L.equalities z Gs b s m K Lb) :
     (r.toPoly L.N).totalDegree ≤ max (2 * s + 1) (max m 2) := by
-  have hneg : ∀ p : RawPoly, (neg p).toPoly L.N = -p.toPoly L.N := toPoly_neg _
-  rcases cases_of_mem_constraints hr with rfl | ⟨i, rfl | rfl⟩ | (rfl | rfl) |
-    ⟨α, -, rfl | rfl⟩ | ⟨γ, -, rfl | rfl⟩
-  · refine totalDegree_toPoly_le fun τ hτ => ?_
-    rcases List.mem_cons.1 hτ with rfl | hτ
-    · simp [udeg, List.getD_eq_getElem?_getD]
-    · obtain ⟨k, -, rfl⟩ := List.mem_map.1 hτ
-      rw [udeg_unitExp]
-      omega
+  rcases cases_of_mem_equalities hr with ⟨i, rfl⟩ | rfl | ⟨α, -, rfl⟩ | ⟨γ, -, rfl⟩
   · refine totalDegree_toPoly_le fun τ hτ => ?_
     simp only [boolRaw, List.mem_cons, List.not_mem_nil, or_false] at hτ
     rcases hτ with rfl | rfl <;> rw [udeg_unitExp] <;> omega
-  · rw [hneg, totalDegree_neg]
-    refine totalDegree_toPoly_le fun τ hτ => ?_
-    simp only [boolRaw, List.mem_cons, List.not_mem_nil, or_false] at hτ
-    rcases hτ with rfl | rfl <;> rw [udeg_unitExp] <;> omega
   · refine totalDegree_toPoly_le fun τ hτ => ?_
-    rcases List.mem_cons.1 hτ with rfl | hτ
-    · rw [udeg_unitExp]
-      omega
-    · obtain ⟨i, -, rfl⟩ := List.mem_map.1 hτ
-      rw [udeg_unitExp]
-      omega
-  · rw [hneg, totalDegree_neg]
-    refine totalDegree_toPoly_le fun τ hτ => ?_
     rcases List.mem_cons.1 hτ with rfl | hτ
     · rw [udeg_unitExp]
       omega
@@ -711,11 +777,7 @@ theorem totalDegree_le_of_mem {r : RawPoly} (hr : r ∈ L.constraints z Gs b s m
       rw [udeg_unitExp]
       omega
   · exact (L.totalDegree_coefRaw_le z s Lb α).trans (le_max_left _ _)
-  · rw [hneg, totalDegree_neg]
-    exact (L.totalDegree_coefRaw_le z s Lb α).trans (le_max_left _ _)
   · exact (L.totalDegree_momRaw_le Gs b m K Lb γ).trans (le_max_right _ _)
-  · rw [hneg, totalDegree_neg]
-    exact (L.totalDegree_momRaw_le Gs b m K Lb γ).trans (le_max_right _ _)
 
 end Lay
 
@@ -783,148 +845,129 @@ section System
 
 variable {n d : ℕ} (z : Fin n → Fin d → ℚ) (b : List ℕ → ℚ) (s t m : ℕ) (K Bd : ℚ) (Lb : ℕ)
 
-/-- The constraints of the problem as real polynomials. -/
-noncomputable abbrev realSystem : System (Fin (lay n d s t Lb).N) ℝ :=
-  (problem z b s t m K Bd Lb).system.map toReal
+/-- The system of the problem. -/
+noncomputable abbrev realSystem : System (Fin (lay n d s t Lb).N) :=
+  (problem z b s t m K Bd Lb).system
 
 variable {z b s t m K Bd Lb}
 
-theorem system_problem :
-    (problem z b s t m K Bd Lb).system =
-      ((lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb).map
-        (RawPoly.toPoly (lay n d s t Lb).N) :=
-  rfl
-
-theorem mem_system {r : RawPoly}
-    (hr : r ∈ (lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb) :
-    r.toPoly (lay n d s t Lb).N ∈ (problem z b s t m K Bd Lb).system :=
+theorem mem_eq {r : RawPoly}
+    (hr : r ∈ (lay n d s t Lb).equalities z (gams d t Lb) b s m K Lb) :
+    r.toPoly (lay n d s t Lb).N ∈ (realSystem z b s t m K Bd Lb).eq :=
   List.mem_map.2 ⟨r, hr, rfl⟩
 
-theorem mem_realSystem {r : RawPoly}
-    (hr : r ∈ (lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb) :
-    toReal (r.toPoly (lay n d s t Lb).N) ∈ realSystem z b s t m K Bd Lb :=
-  List.mem_map.2 ⟨_, mem_system hr, rfl⟩
+/-- **The ball** `Bd - ∑ₖ xₖ² ≥ 0` is the only inequality. -/
+theorem ineq_realSystem :
+    (realSystem z b s t m K Bd Lb).ineq = {C (Bd : ℝ) - ∑ k : Fin (lay n d s t Lb).N, X k ^ 2} := by
+  ext f
+  change f ∈ [((lay n d s t Lb).ballRaw Bd).toPoly (lay n d s t Lb).N] ↔ _
+  rw [Lay.toPoly_ballRaw, List.mem_singleton, Set.mem_singleton_iff]
 
-theorem toReal_neg' {σ : Type*} (p : MvPolynomial σ ℚ) : toReal (-p) = -toReal p :=
-  map_neg _ _
-
-/-- An equality `r = 0` given as the pair `r ≥ 0`, `-r ≥ 0`. -/
-theorem hasEq_of_mem {r : RawPoly}
-    (h₁ : r ∈ (lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb)
-    (h₂ : neg r ∈ (lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb) :
-    HasEq (realSystem z b s t m K Bd Lb) (toReal (r.toPoly (lay n d s t Lb).N)) := by
-  refine ⟨mem_realSystem h₁, ?_⟩
-  have := mem_realSystem h₂
-  rwa [toPoly_neg, toReal_neg'] at this
-
-/-- **The ball** `Bd - ∑ₖ xₖ² ≥ 0` is a constraint. -/
 theorem ball_mem_system :
-    (C Bd - ∑ k : Fin (lay n d s t Lb).N, X k ^ 2) ∈ (problem z b s t m K Bd Lb).system := by
-  have := mem_system (z := z) (b := b) (s := s) (t := t) (m := m) (K := K) (Lb := Lb)
-    ((lay n d s t Lb).ballRaw_mem z (gams d t Lb) b s m K Bd Lb)
-  rwa [Lay.toPoly_ballRaw] at this
-
-theorem ball_mem_realSystem :
-    (C (Bd : ℝ) - ∑ k : Fin (lay n d s t Lb).N, X k ^ 2) ∈ realSystem z b s t m K Bd Lb := by
-  have := mem_realSystem (z := z) (b := b) (s := s) (t := t) (m := m) (K := K) (Lb := Lb)
-    ((lay n d s t Lb).ballRaw_mem z (gams d t Lb) b s m K Bd Lb)
-  rw [Lay.toPoly_ballRaw] at this
-  simpa [toReal] using this
+    (C (Bd : ℝ) - ∑ k : Fin (lay n d s t Lb).N, X k ^ 2) ∈ (realSystem z b s t m K Bd Lb).ineq := by
+  rw [ineq_realSystem]
+  rfl
 
 /-- **Booleanity of the weights** `wᵢ² = wᵢ` (only of the weights). -/
-theorem hasEq_bool (i : Fin n) :
-    HasEq (realSystem z b s t m K Bd Lb)
-      (X ((lay n d s t Lb).wv i) ^ 2 - X ((lay n d s t Lb).wv i)) := by
-  have := hasEq_of_mem ((lay n d s t Lb).boolRaw_mem z (gams d t Lb) b s m K Bd Lb i)
-    ((lay n d s t Lb).neg_boolRaw_mem z (gams d t Lb) b s m K Bd Lb i)
-  rw [Lay.toPoly_boolRaw (lay n d s t Lb) i] at this
-  simpa [toReal] using this
+theorem bool_mem (i : Fin n) :
+    X ((lay n d s t Lb).wv i) ^ 2 - X ((lay n d s t Lb).wv i) ∈
+      (realSystem z b s t m K Bd Lb).eq := by
+  have := mem_eq (Bd := Bd) ((lay n d s t Lb).boolRaw_mem z (gams d t Lb) b s m K Lb i)
+  rwa [Lay.toPoly_boolRaw (lay n d s t Lb) i] at this
 
 /-- **The size** `σ = ∑ᵢ wᵢ`. -/
-theorem hasEq_sum :
-    HasEq (realSystem z b s t m K Bd Lb)
-      (X (lay n d s t Lb).sv - ∑ i, X ((lay n d s t Lb).wv i)) := by
-  have := hasEq_of_mem ((lay n d s t Lb).sumRaw_mem z (gams d t Lb) b s m K Bd Lb)
-    ((lay n d s t Lb).neg_sumRaw_mem z (gams d t Lb) b s m K Bd Lb)
-  rw [Lay.toPoly_sumRaw] at this
-  simpa [toReal] using this
+theorem sum_mem :
+    X (lay n d s t Lb).sv - ∑ i, X ((lay n d s t Lb).wv i) ∈
+      (realSystem z b s t m K Bd Lb).eq := by
+  have := mem_eq (Bd := Bd) ((lay n d s t Lb).sumRaw_mem z (gams d t Lb) b s m K Lb)
+  rwa [Lay.toPoly_sumRaw] at this
 
 /-- **The coefficient constraints** `Coef_α = 0`, `|α| ≤ 2s`. -/
-theorem hasEq_coef {α : List ℕ} (hα : α ∈ (lay n d s t Lb).As) :
-    HasEq (realSystem z b s t m K Bd Lb)
-      (toReal (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N)) :=
-  hasEq_of_mem ((lay n d s t Lb).coefRaw_mem z (gams d t Lb) b s m K Bd Lb hα)
-    ((lay n d s t Lb).neg_coefRaw_mem z (gams d t Lb) b s m K Bd Lb hα)
+theorem coef_mem {α : List ℕ} (hα : α ∈ (lay n d s t Lb).As) :
+    ((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N ∈
+      (realSystem z b s t m K Bd Lb).eq :=
+  mem_eq ((lay n d s t Lb).coefRaw_mem z (gams d t Lb) b s m K Lb hα)
 
 /-- **The moment constraints** `Mom_γ = 0`, `|γ| ≤ 2t`. -/
-theorem hasEq_mom {γ : List ℕ} (hγ : γ ∈ gams d t Lb) :
-    HasEq (realSystem z b s t m K Bd Lb)
-      (toReal (((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly (lay n d s t Lb).N)) :=
-  hasEq_of_mem ((lay n d s t Lb).momRaw_mem z (gams d t Lb) b s m K Bd Lb hγ)
-    ((lay n d s t Lb).neg_momRaw_mem z (gams d t Lb) b s m K Bd Lb hγ)
+theorem mom_mem {γ : List ℕ} (hγ : γ ∈ gams d t Lb) :
+    ((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly (lay n d s t Lb).N ∈
+      (realSystem z b s t m K Bd Lb).eq :=
+  mem_eq ((lay n d s t Lb).momRaw_mem z (gams d t Lb) b s m K Lb hγ)
 
-/-- **Every constraint of the problem has degree at most `max (2s + 1) (max m 2)`.** -/
-theorem totalDegree_le_of_mem_system {f : MvPolynomial (Fin (lay n d s t Lb).N) ℚ}
-    (hf : f ∈ (problem z b s t m K Bd Lb).system) :
+/-- **Every equality of the problem has degree at most `max (2s + 1) (max m 2)`.** -/
+theorem totalDegree_le_of_mem_eq {f : MvPolynomial (Fin (lay n d s t Lb).N) ℝ}
+    (hf : f ∈ (realSystem z b s t m K Bd Lb).eq) :
     f.totalDegree ≤ max (2 * s + 1) (max m 2) := by
   obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hf
   exact Lay.totalDegree_le_of_mem hr
 
-/-- **Validity from a feasible point**: if `t ≥ 1` and a real point `y` satisfies the ball, the
-Boolean and size equalities and the coefficient and moment equalities, the problem is valid for
-the solver. -/
-theorem valid_of_eval (ht : 1 ≤ t) (y : Fin (lay n d s t Lb).N → ℝ)
-    (hball : ∑ k, y k ^ 2 ≤ Bd)
-    (hbool : ∀ i, y ((lay n d s t Lb).wv i) ^ 2 = y ((lay n d s t Lb).wv i))
-    (hsum : y (lay n d s t Lb).sv = ∑ i, y ((lay n d s t Lb).wv i))
-    (hcoef : ∀ α ∈ (lay n d s t Lb).As,
-      eval y (toReal (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N)) = 0)
-    (hmom : ∀ γ ∈ gams d t Lb,
-      eval y (toReal (((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly
-        (lay n d s t Lb).N)) = 0) :
-    (problem z b s t m K Bd Lb).Valid := by
+/-- **Validity**: for `t ≥ 1` and `Bd ≥ 0` the problem is valid for the solver. -/
+theorem problem_valid (ht : 1 ≤ t) (hBd : 0 ≤ Bd) : (problem z b s t m K Bd Lb).Valid := by
   refine ⟨⟨32 * t, show 64 * t = 32 * t + 32 * t by ring⟩, show 2 ≤ 64 * t by omega, ?_,
-    ⟨Bd, ball_mem_system⟩, y, ?_⟩
+    ⟨Bd, ?_⟩, List.nodup_singleton _, ?_, ?_⟩
   · intro q hq
-    simp only [problem, List.mem_cons, List.not_mem_nil, or_false] at hq
+    change q ∈ [(lay n d s t Lb).objRaw] at hq
+    rw [List.mem_singleton] at hq
     subst hq
     refine (totalDegree_toPoly_le (D := 1) fun τ hτ => ?_).trans (show 1 ≤ 64 * t by omega)
     obtain ⟨i, -, rfl⟩ := List.mem_map.1 hτ
     change udeg (lay n d s t Lb).N (unitExp (lay n d s t Lb).N ((lay n d s t Lb).wv i) 1) ≤ 1
     rw [udeg_unitExp]
-  · intro f hf
-    obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hf
-    change r ∈ (lay n d s t Lb).constraints z (gams d t Lb) b s m K Bd Lb at hr
-    change 0 ≤ eval y (toReal (r.toPoly (lay n d s t Lb).N))
-    have hneg : ∀ p : RawPoly, eval y (toReal ((neg p).toPoly (lay n d s t Lb).N)) =
-        -eval y (toReal (p.toPoly (lay n d s t Lb).N)) := fun p => by
-      rw [toPoly_neg, toReal_neg', eval_neg]
-    rcases Lay.cases_of_mem_constraints hr with rfl | ⟨i, rfl | rfl⟩ | (rfl | rfl) |
-      ⟨α, hα, rfl | rfl⟩ | ⟨γ, hγ, rfl | rfl⟩
-    · rw [Lay.toPoly_ballRaw]
-      simp [toReal]
-      linarith
-    · rw [Lay.toPoly_boolRaw]
-      simp [toReal, hbool]
-    · rw [hneg, Lay.toPoly_boolRaw]
-      simp [toReal, hbool]
-    · rw [Lay.toPoly_sumRaw]
-      simp [toReal, hsum]
-    · rw [hneg, Lay.toPoly_sumRaw]
-      simp [toReal, hsum]
-    · rw [hcoef α hα]
-    · rw [hneg, hcoef α hα, neg_zero]
-    · rw [hmom γ hγ]
-    · rw [hneg, hmom γ hγ, neg_zero]
+  · change _ ∈ [((lay n d s t Lb).ballRaw Bd).toPoly (lay n d s t Lb).N]
+    rw [Lay.toPoly_ballRaw]
+    exact List.mem_singleton_self _
+  · intro f hf _
+    change f ∈ [((lay n d s t Lb).ballRaw Bd).toPoly (lay n d s t Lb).N] at hf
+    rw [Lay.toPoly_ballRaw] at hf
+    obtain rfl := List.mem_singleton.1 hf
+    have h0 : ∀ k : Fin (lay n d s t Lb).N, (X k ^ 2 : MvPolynomial _ ℝ).coeff 0 = 0 := fun k => by
+      simp [coeff_X_pow]
+    change 0 ≤ (C (Bd : ℝ) - ∑ k : Fin (lay n d s t Lb).N, X k ^ 2 :
+      MvPolynomial (Fin (lay n d s t Lb).N) ℝ).coeff 0
+    simp only [coeff_sub, coeff_sum, h0, Finset.sum_const_zero, sub_zero, coeff_zero_C]
+    exact_mod_cast hBd
+  · change 0 < (lay n d s t Lb).n + (lay n d s t Lb).d + 1 + (lay n d s t Lb).A +
+      (lay n d s t Lb).B * (lay n d s t Lb).B
+    omega
+
+/-- **A program the solver handles and that some pseudo-expectation satisfies.** -/
+def _root_.SoS.Solver.Problem.Solvable (P : Problem) : Prop :=
+  P.Valid ∧ ∃ E : PseudoExpectation (Fin P.numVars) P.degree, E.Satisfies P.system
+
+/-- **The evaluation at a feasible point satisfies the program**: a real point `y` that satisfies
+the ball, the Boolean and size equalities and the coefficient and moment equalities. -/
+theorem satisfies_of_eval (y : Fin (lay n d s t Lb).N → ℝ)
+    (hball : ∑ k, y k ^ 2 ≤ Bd)
+    (hbool : ∀ i, y ((lay n d s t Lb).wv i) ^ 2 = y ((lay n d s t Lb).wv i))
+    (hsum : y (lay n d s t Lb).sv = ∑ i, y ((lay n d s t Lb).wv i))
+    (hcoef : ∀ α ∈ (lay n d s t Lb).As,
+      eval y (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N) = 0)
+    (hmom : ∀ γ ∈ gams d t Lb,
+      eval y (((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly
+        (lay n d s t Lb).N) = 0) (ℓ : ℕ) :
+    (PseudoExpectation.ofPoint ℓ y).Satisfies (realSystem z b s t m K Bd Lb) := by
+  refine PseudoExpectation.satisfies_ofPoint (fun f hf => ?_) fun f hf => ?_
+  · rw [ineq_realSystem, Set.mem_singleton_iff] at hf
+    subst hf
+    simp only [map_sub, eval_C, map_sum, map_pow, eval_X]
+    linarith
+  · obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hf
+    rcases Lay.cases_of_mem_equalities hr with ⟨i, rfl⟩ | rfl | ⟨α, hα, rfl⟩ | ⟨γ, hγ, rfl⟩
+    · change eval y (((lay n d s t Lb).boolRaw i).toPoly (lay n d s t Lb).N) = 0
+      rw [Lay.toPoly_boolRaw]
+      simp [hbool]
+    · change eval y ((lay n d s t Lb).sumRaw.toPoly (lay n d s t Lb).N) = 0
+      rw [Lay.toPoly_sumRaw]
+      simp [hsum]
+    · exact hcoef α hα
+    · exact hmom γ hγ
 
 /-- **The objective** `Ẽ[q₀] = -∑ᵢ Ẽ[wᵢ]`. -/
 theorem objective_eq {ℓ : ℕ} (E : PseudoExpectation (Fin (lay n d s t Lb).N) ℓ) :
     (problem z b s t m K Bd Lb).objective E = -∑ i, E (X ((lay n d s t Lb).wv i)) := by
-  change E (toReal ((lay n d s t Lb).objRaw.toPoly (lay n d s t Lb).N)) +
-    (([] : List RawPoly).map fun q => E (toReal (q.toPoly (lay n d s t Lb).N)) ^ 2).sum = _
-  rw [Lay.toPoly_objRaw, toReal_neg', toReal_sum, List.map_nil, List.sum_nil, add_zero,
-    PseudoExpectation.map_neg, PseudoExpectation.map_sum]
-  simp [toReal]
+  change E ((lay n d s t Lb).objRaw.toPoly (lay n d s t Lb).N) +
+    (([] : List RawPoly).map fun q => E (q.toPoly (lay n d s t Lb).N) ^ 2).sum = _
+  rw [Lay.toPoly_objRaw, List.map_nil, List.sum_nil, add_zero, map_neg, map_sum]
 
 end System
 
@@ -943,7 +986,7 @@ def bRaw (t Lb : ℕ) : RawPoly :=
     smul ((nY : ℚ) * t ^ t)⁻¹ (prodRaw d Lb (List.replicate (2 * t) (yLin Y j)))
 
 /-- The coefficients of `B̃`: `b_γ = (n t^t)⁻¹ ∑ⱼ multinom(γ) Yⱼ^γ`, read off `bRaw`. -/
-def bOf (t Lb : ℕ) (γ : List ℕ) : ℚ := SoS.Poly.coeff d (bRaw Y t Lb) γ
+def bOf (t Lb : ℕ) (γ : List ℕ) : ℚ := Poly.coeff d (bRaw Y t Lb) γ
 
 theorem expo_mem_bRaw {t Lb : ℕ} {Gs : List (List ℕ)}
     (memG : ∀ e, e ∈ Gs ↔ e.length = d ∧ e.sum ≤ 2 * t) :
@@ -969,18 +1012,19 @@ theorem expo_mem_bRaw {t Lb : ℕ} {Gs : List (List ℕ)}
 
 /-- **`B̃` from its coefficients**: `∑_{γ ∈ Gs} b_γ φ^γ = (n t^t)⁻¹ ∑ⱼ ⟨Yⱼ, φ⟩^{2t}`, when `Gs`
 lists the exponent vectors of degree at most `2t` once each and nothing is cut. -/
-theorem sum_bOf_mul_powE {S : Type*} [CommRing S] [Algebra ℚ S] {t Lb : ℕ}
+theorem sum_bOf_mul_powE {S : Type*} [CommRing S] [Algebra ℝ S] {t Lb : ℕ}
     (hLb : d ^ (2 * t) ≤ Lb) {Gs : List (List ℕ)}
     (memG : ∀ e, e ∈ Gs ↔ e.length = d ∧ e.sum ≤ 2 * t) (hG : Gs.Nodup) (φ : Fin d → S) :
-    (Gs.map fun γ => algebraMap ℚ S (bOf Y t Lb γ) * powE φ γ).sum =
-      algebraMap ℚ S ((nY : ℚ) * t ^ t)⁻¹ * ∑ j, (∑ a, algebraMap ℚ S (Y j a) * φ a) ^ (2 * t) := by
-  rw [show (Gs.map fun γ => algebraMap ℚ S (bOf Y t Lb γ) * powE φ γ) =
-      Gs.map fun γ => algebraMap ℚ S (SoS.Poly.coeff d (bRaw Y t Lb) γ) * powE φ γ from rfl,
+    (Gs.map fun γ => algebraMap ℝ S (bOf Y t Lb γ : ℝ) * powE φ γ).sum =
+      algebraMap ℝ S (((nY : ℚ) * t ^ t)⁻¹ : ℚ) *
+        ∑ j, (∑ a, algebraMap ℝ S (Y j a : ℝ) * φ a) ^ (2 * t) := by
+  rw [show (Gs.map fun γ => algebraMap ℝ S (bOf Y t Lb γ : ℝ) * powE φ γ) =
+      Gs.map fun γ => algebraMap ℝ S (Poly.coeff d (bRaw Y t Lb) γ : ℝ) * powE φ γ from rfl,
     sum_coeff_mul_powE φ hG (expo_mem_bRaw Y memG), bRaw, toPoly_flatMap, map_list_sum,
     List.map_map, Finset.mul_sum, Fin.sum_univ_def]
   congr 1
   refine List.map_congr_left fun j _ => ?_
-  have hlin : aeval φ ((yLin Y j).toPoly d) = ∑ a, algebraMap ℚ S (Y j a) * φ a := by
+  have hlin : aeval φ ((yLin Y j).toPoly d) = ∑ a, algebraMap ℝ S (Y j a : ℝ) * φ a := by
     rw [yLin, toPoly_map, map_list_sum, List.map_map, Fin.sum_univ_def]
     congr 1
     refine List.map_congr_left fun a _ => ?_
@@ -990,10 +1034,11 @@ theorem sum_bOf_mul_powE {S : Type*} [CommRing S] [Algebra ℚ S] {t Lb : ℕ}
     map_mul, map_pow, aeval_C, hlin]
 
 /-- `sum_bOf_mul_powE` for the problem, when nothing is cut. -/
-theorem sum_bOf_mul_powE_of_fits {S : Type*} [CommRing S] [Algebra ℚ S] {s t m Lb : ℕ}
+theorem sum_bOf_mul_powE_of_fits {S : Type*} [CommRing S] [Algebra ℝ S] {s t m Lb : ℕ}
     (h : Fits d s t m Lb) (φ : Fin d → S) :
-    ((gams d t Lb).map fun γ => algebraMap ℚ S (bOf Y t Lb γ) * powE φ γ).sum =
-      algebraMap ℚ S ((nY : ℚ) * t ^ t)⁻¹ * ∑ j, (∑ a, algebraMap ℚ S (Y j a) * φ a) ^ (2 * t) :=
+    ((gams d t Lb).map fun γ => algebraMap ℝ S (bOf Y t Lb γ : ℝ) * powE φ γ).sum =
+      algebraMap ℝ S (((nY : ℚ) * t ^ t)⁻¹ : ℚ) *
+        ∑ j, (∑ a, algebraMap ℝ S (Y j a : ℝ) * φ a) ^ (2 * t) :=
   sum_bOf_mul_powE Y ((Nat.pow_le_pow_left (by omega) _).trans h.2.2)
     ((good_lay (n := 0) h).memG) ((good_lay (n := 0) h).nodupG) φ
 

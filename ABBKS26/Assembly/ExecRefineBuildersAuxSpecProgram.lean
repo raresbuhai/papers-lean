@@ -145,7 +145,7 @@ theorem directions_polytime (F : FrameCode) (hF : FrameSpec F)
     exact binary_lt' (by fun_prop) (by fun_prop)
   have hp := pulled_polytime F hF MC hMC NC hNC RC hRC
   unfold directions
-  exact ite_prop hc hp (const [])
+  exact ite_decide hc hp (const [])
 
 theorem count {n d : ℕ} (F : FrameCode) (MC : MomentCode) (NC : NestedCode)
     (RC : RoundCode) (k : ℕ) (ps : ℕ → StepParams) (x : Fin n → Fin d → ℚ)

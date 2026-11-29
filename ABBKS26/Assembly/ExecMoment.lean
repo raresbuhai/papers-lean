@@ -36,7 +36,7 @@ theorem exists_moment_code : ∃ M : MomentCode, MomentSpec M := by
 theorem moment_polytime (M : MomentCode) (hM : MomentSpec M) :
     ComputableInPolyTime (momentL M) encMomentInput (encList SoS.Solver.encRawPoly) := by
   exact hM.recover_polytime.comp
-    (id'.prod (SoS.PolyTime.core_polytime.comp hM.prepare_polytime))
+    (id'.prod (SoS.Solver.PolyTime.core_polytime.comp hM.prepare_polytime))
 
 
 end ABBKS26.Assembly.Exec

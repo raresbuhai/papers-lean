@@ -1,11 +1,11 @@
 module
 
 public import BGHKLMM26.Run
-public import Background.SumOfSquares.Algorithm.PolyTime
+public import SumOfSquaresSolver.Algorithm.PolyTime
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
 
 /-!
 # The algorithm runs in polynomial time
@@ -25,7 +25,13 @@ namespace BGHKLMM26.Alg
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS SoS.Solver SoS.Poly SoS.PolyTime SoS.Loop
+open SoS SoS.Solver SoS.Solver.Poly SoS.Solver.Loop
+open SoS.Solver.PolyTime (encE roundP' clamp' sqrtP' dotL' Small length_encRat_le_of_small
+  small_zero small_clamp_roundP length_encPt_le toBinary' encProblemM encInputM)
+
+/-- Points, as lists of rationals in our encoding (by definition the solver's,
+`SoS.Solver.PolyTime.encPt`). -/
+abbrev encPt : List ℚ ↪ List Bool := encList encRat
 
 /-- A constraint. -/
 abbrev encC : Constraint ↪ List Bool := encPair (encPair encNat encNat) (encPair encBool encRat)
@@ -228,7 +234,7 @@ theorem decide_rat_eq {f g : α → ℚ} (hf : ComputableInPolyTime f input encR
 theorem gammaS' (Q₀ : ℕ) {f : α → Instance} (hf : ComputableInPolyTime f input encI) :
     ComputableInPolyTime (fun a ↦ gammaS Q₀ (f a)) input encRat := by
   unfold gammaS
-  refine rat_div' (ite_prop (decide_rat_eq (wTot' hf) (const 0)) (const 1)
+  refine rat_div' (ite_decide (decide_rat_eq (wTot' hf) (const 0)) (const 1)
     (rat_min' (wTot' hf) (const 1))) (rat_two_pow' (qPar' Q₀ hf))
 
 /-! ### The SDP -/
@@ -249,8 +255,8 @@ theorem pairExp_polytime : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ S
     decide_eq_unary_binary' (by fun_prop) (by fun_prop)
   exact mapWithInput (f := fun (x : ℕ × ℕ × ℕ) (l : ℕ) ↦
       (if l = x.2.1 then 1 else 0) + (if l = x.2.2 then 1 else 0)) (by fun_prop)
-    (.of_tidy (ComputableTidilyInPolyTime.binary_add' (ite_prop h1 (const 1) (const 0)).tidy
-      (ite_prop h2 (const 1) (const 0)).tidy))
+    (.of_tidy (ComputableTidilyInPolyTime.binary_add' (ite_decide h1 (const 1) (const 0)).tidy
+      (ite_decide h2 (const 1) (const 0)).tidy))
 
 @[fun_prop]
 theorem pairExp' {f g h : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
@@ -301,32 +307,30 @@ abbrev encT : ℕ × ℕ × ℕ ↪ List Bool := encPair encUnary (encPair encUn
 theorem triples_polytime : ComputableInPolyTime SDP.triples encUnary (encList encT) := by
   unfold SDP.triples
   have hk : ComputableInPolyTime (fun p : (ℕ × ℕ) × ℕ ↦
-      ((List.range p.1.1).filter fun k ↦ p.1.2 ≠ p.2 ∧ p.1.2 ≠ k ∧ p.2 ≠ k).map
-        fun k ↦ (p.1.2, p.2, k))
+      ((List.range p.1.1).filter fun k ↦ p.2 < k).map fun k ↦ (p.1.2, p.2, k))
       (encPair (encPair encUnary encUnary) encUnary) (encList encT) := by
-    have htest : ComputableInPolyTime (fun q : ((ℕ × ℕ) × ℕ) × ℕ ↦
-        decide (q.1.1.2 ≠ q.1.2 ∧ q.1.1.2 ≠ q.2 ∧ q.1.2 ≠ q.2))
-        (encPair (encPair (encPair encUnary encUnary) encUnary) encUnary) encBool := by
-      fun_prop
-    have hf := filterWithInput (list := fun p : (ℕ × ℕ) × ℕ ↦ List.range p.1.1)
-      (test := fun p k ↦ decide (p.1.2 ≠ p.2 ∧ p.1.2 ≠ k ∧ p.2 ≠ k)) (by fun_prop) htest
+    have hf : ComputableInPolyTime (fun p : (ℕ × ℕ) × ℕ ↦ (List.range p.1.1).filter fun k ↦ p.2 < k)
+        (encPair (encPair encUnary encUnary) encUnary) (encList encUnary) :=
+      filterWithInput (list := fun p : (ℕ × ℕ) × ℕ ↦ List.range p.1.1)
+        (test := fun p k ↦ decide (p.2 < k)) (by fun_prop) (by fun_prop)
     exact mapWithInput (f := fun (p : (ℕ × ℕ) × ℕ) (k : ℕ) ↦ (p.1.2, p.2, k)) hf (by fun_prop)
-  have hj : ComputableInPolyTime (fun p : ℕ × ℕ ↦ (List.range p.1).flatMap fun j ↦
-      ((List.range p.1).filter fun k ↦ p.2 ≠ j ∧ p.2 ≠ k ∧ j ≠ k).map fun k ↦ (p.2, j, k))
-      (encPair encUnary encUnary) (encList encT) :=
-    flatMapWithInput (f := fun (p : ℕ × ℕ) (j : ℕ) ↦
-      ((List.range p.1).filter fun k ↦ p.2 ≠ j ∧ p.2 ≠ k ∧ j ≠ k).map fun k ↦ (p.2, j, k))
-      (by fun_prop) hk
-  exact flatMapWithInput (f := fun (n : ℕ) (i : ℕ) ↦ (List.range n).flatMap fun j ↦
-      ((List.range n).filter fun k ↦ i ≠ j ∧ i ≠ k ∧ j ≠ k).map fun k ↦ (i, j, k))
+  have hj : ComputableInPolyTime (fun p : ℕ × ℕ ↦ ((List.range p.1).filter fun j ↦ p.2 < j).flatMap
+      fun j ↦ ((List.range p.1).filter fun k ↦ j < k).map fun k ↦ (p.2, j, k))
+      (encPair encUnary encUnary) (encList encT) := by
+    have hl : ComputableInPolyTime (fun p : ℕ × ℕ ↦ (List.range p.1).filter fun j ↦ p.2 < j)
+        (encPair encUnary encUnary) (encList encUnary) :=
+      filterWithInput (list := fun p : ℕ × ℕ ↦ List.range p.1)
+        (test := fun p j ↦ decide (p.2 < j)) (by fun_prop) (by fun_prop)
+    exact flatMapWithInput (f := fun (p : ℕ × ℕ) (j : ℕ) ↦
+      ((List.range p.1).filter fun k ↦ j < k).map fun k ↦ (p.2, j, k)) hl hk
+  exact flatMapWithInput (list := fun n : ℕ ↦ List.range n)
+    (f := fun (n : ℕ) (i : ℕ) ↦ ((List.range n).filter fun j ↦ i < j).flatMap
+      fun j ↦ ((List.range n).filter fun k ↦ j < k).map fun k ↦ (i, j, k))
     (by fun_prop) hj
 
 theorem constraints_polytime : ComputableInPolyTime SDP.constraints encUnary (encList encRaw) := by
   unfold SDP.constraints
-  have h1 : ComputableInPolyTime (fun n : ℕ ↦ (List.range n).flatMap fun i ↦
-      [SDP.sqC n i 1, SDP.sqC n i (-1)]) encUnary (encList encRaw) :=
-    flatMapWithInput (f := fun (n : ℕ) (i : ℕ) ↦ [SDP.sqC n i 1, SDP.sqC n i (-1)])
-      (by fun_prop) (by fun_prop)
+  simp only [SDP.signs, List.map_cons, List.map_nil]
   have ht : ComputableInPolyTime (fun p : ℕ × (ℕ × ℕ × ℕ) ↦
       [SDP.triC p.1 p.2.1 p.2.2.1 p.2.2.2 1 1, SDP.triC p.1 p.2.1 p.2.2.1 p.2.2.2 1 (-1),
         SDP.triC p.1 p.2.1 p.2.2.1 p.2.2.2 (-1) 1, SDP.triC p.1 p.2.1 p.2.2.1 p.2.2.2 (-1) (-1)])
@@ -341,6 +345,15 @@ theorem constraints_polytime : ComputableInPolyTime SDP.constraints encUnary (en
         SDP.triC n t.1 t.2.1 t.2.2 (-1) 1, SDP.triC n t.1 t.2.1 t.2.2 (-1) (-1)])
       triples_polytime ht
   fun_prop
+
+theorem equalities_polytime : ComputableInPolyTime SDP.equalities encUnary (encList encRaw) := by
+  unfold SDP.equalities
+  exact mapWithInput (f := fun (n : ℕ) (i : ℕ) ↦ SDP.sqC n i 1) (by fun_prop) (by fun_prop)
+
+@[fun_prop]
+theorem equalities' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
+    ComputableInPolyTime (fun a ↦ SDP.equalities (f a)) input (encList encRaw) :=
+  equalities_polytime.comp hf
 
 @[fun_prop]
 theorem constraints' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
@@ -391,8 +404,19 @@ theorem solverInput' (Q₀ : ℕ) {f : α → Instance} (hf : ComputableInPolyTi
 @[fun_prop]
 theorem core' {f : α → SoS.Solver.Input} {g : α → ℕ} (hf : ComputableInPolyTime f input encInputM)
     (hg : ComputableInPolyTime g input encUnary) :
-    ComputableInPolyTime (fun a ↦ SoS.Core.core (f a, g a)) input encRaw :=
-  core_polytime'.comp (g := fun a ↦ (f a, g a)) (hf.prod hg)
+    ComputableInPolyTime (fun a ↦ SoS.Solver.Core.core (f a, g a)) input (encOption encRaw) :=
+  SoS.Solver.PolyTime.core_polytimeM.comp (g := fun a ↦ (f a, g a)) (hf.prod hg)
+
+@[fun_prop]
+theorem outOf' (Q₀ : ℕ) {f : α → Instance} {g : α → ℕ} (hf : ComputableInPolyTime f input encI)
+    (hg : ComputableInPolyTime g input encUnary) :
+    ComputableInPolyTime (fun a ↦ outOf Q₀ (f a) (g a)) input encRaw := by
+  unfold outOf
+  have hn : ComputableInPolyTime (fun a ↦ (f a).1) input encUnary := by fun_prop
+  have hc := core' (solverInput' Q₀ hf) hg
+  exact ite_decide (decide_eq' (unary_to_binary.comp hn) (const 0)) (const _)
+    (.of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput hc.tidy
+      (ComputableTidilyInPolyTime.const [])))
 
 @[fun_prop]
 theorem momentsOf' {f : α → ℕ} {o : α → RawPoly} {g h : α → ℕ}
@@ -449,7 +473,7 @@ theorem aQ' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {g h : α �
     ComputableInPolyTime (fun a ↦ O.aQ Q₀ (f a) (o a) (g a) (h a)) input encRat := by
   unfold O.aQ Factor.rescaled
   have hn : ComputableInPolyTime (fun a ↦ (f a).1) input encUnary := by fun_prop
-  exact ite_prop (decide_eq_binary hg hh) (const 1)
+  exact ite_decide (decide_eq_binary hg hh) (const 1)
     (rat_div' (momentsOf' hn ho hg hh) (rat_add' (smax' hn ho) (tauS' Q₀ hf)))
 
 @[fun_prop]
@@ -511,7 +535,7 @@ theorem branch0' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly}
 theorem rowsQ' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly}
     (hf : ComputableInPolyTime f input encI) (ho : ComputableInPolyTime o input encRaw) :
     ComputableInPolyTime (fun a ↦ O.rowsQ Q₀ (f a) (o a)) input
-      (SoS.PDTestRat.encRatRows) := by
+      (SoS.Solver.PDTestRat.encRatRows) := by
   unfold O.rowsQ
   have hn : ComputableInPolyTime (fun a ↦ (f a).1) input encUnary := by fun_prop
   refine mapWithInput (f := fun a (i : ℕ) ↦ (List.range (f a).1).map fun j ↦
@@ -525,9 +549,9 @@ theorem rowsQ' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly}
 @[fun_prop]
 theorem zRows' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly}
     (hf : ComputableInPolyTime f input encI) (ho : ComputableInPolyTime o input encRaw) :
-    ComputableInPolyTime (fun a ↦ O.zRows Q₀ (f a) (o a)) input SoS.PDTestRows.encRows := by
+    ComputableInPolyTime (fun a ↦ O.zRows Q₀ (f a) (o a)) input SoS.Solver.PDTestRows.encRows := by
   unfold O.zRows
-  exact SoS.PDTestRat.scale_polytime.comp (rowsQ' Q₀ hf ho)
+  exact SoS.Solver.PDTestRat.scale_polytime.comp (rowsQ' Q₀ hf ho)
 
 @[fun_prop]
 theorem detB' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {k : α → ℕ}
@@ -535,7 +559,7 @@ theorem detB' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {k : α �
     (hk : ComputableInPolyTime k input encUnary) :
     ComputableInPolyTime (fun a ↦ O.detB Q₀ (f a) (o a) (k a)) input encIntBin := by
   unfold O.detB
-  exact SoS.PDTestRows.detRows' (SoS.PDTestRows.block_polytime.comp
+  exact SoS.Solver.PDTestRows.detRows' (SoS.Solver.PDTestRows.block_polytime.comp
     (g := fun a ↦ (O.zRows Q₀ (f a) (o a), k a)) ((zRows' Q₀ hf ho).prod hk))
 
 @[fun_prop]
@@ -544,8 +568,8 @@ theorem coefL' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {k : α �
     (hk : ComputableInPolyTime k input encUnary) :
     ComputableInPolyTime (fun a ↦ O.coefL Q₀ (f a) (o a) (k a)) input (encList encRat) := by
   unfold O.coefL
-  have hc : ComputableInPolyTime (fun a ↦ SoS.PDTestRows.cof (O.zRows Q₀ (f a) (o a)) (k a))
-      input (encList encIntBin) := SoS.PDTestRows.cof_polytime.comp
+  have hc : ComputableInPolyTime (fun a ↦ SoS.Solver.PDTestRows.cof (O.zRows Q₀ (f a) (o a)) (k a))
+      input (encList encIntBin) := SoS.Solver.PDTestRows.cof_polytime.comp
     (g := fun a ↦ (O.zRows Q₀ (f a) (o a), k a)) ((zRows' Q₀ hf ho).prod hk)
   have hd := detB' Q₀ hf ho hk
   exact mapWithInput (f := fun a (u : ℤ) ↦ (u : ℚ) / O.detB Q₀ (f a) (o a) (k a)) hc
@@ -557,12 +581,13 @@ theorem diagL' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {k : α �
     (hk : ComputableInPolyTime k input encUnary) :
     ComputableInPolyTime (fun a ↦ O.diagL Q₀ (f a) (o a) (k a)) input encRat := by
   unfold O.diagL
-  have hs : ComputableInPolyTime (fun a ↦ SoS.PDTestRows.schur (O.zRows Q₀ (f a) (o a)) (k a))
-      input encIntBin := SoS.PDTestRows.schur_polytime.comp
+  have hs : ComputableInPolyTime
+      (fun a ↦ SoS.Solver.PDTestRows.schur (O.zRows Q₀ (f a) (o a)) (k a)) input encIntBin :=
+    SoS.Solver.PDTestRows.schur_polytime.comp
     (g := fun a ↦ (O.zRows Q₀ (f a) (o a), k a)) ((zRows' Q₀ hf ho).prod hk)
   have hd := detB' Q₀ hf ho hk
-  have hc : ComputableInPolyTime (fun a ↦ SoS.PDTestRat.commonDen (O.rowsQ Q₀ (f a) (o a)))
-      input encIntBin := SoS.PDTestRat.commonDen_polytime.comp (rowsQ' Q₀ hf ho)
+  have hc : ComputableInPolyTime (fun a ↦ SoS.Solver.PDTestRat.commonDen (O.rowsQ Q₀ (f a) (o a)))
+      input encIntBin := SoS.Solver.PDTestRat.commonDen_polytime.comp (rowsQ' Q₀ hf ho)
   exact rat_div' (rat_intCast' hs) (rat_mul' (rat_intCast' hd) (rat_intCast' hc))
 
 /-! ### Numerics -/
@@ -740,8 +765,9 @@ theorem cellInv' {n N K B R j : α → ℕ} (hn : ComputableInPolyTime n input e
     (fun a i hi ↦ by
       obtain ⟨h1, h2⟩ := small_bisect (Num.phiQ (n a) (N a))
         ((2 * (j a : ℚ) + 1) / 2 ^ (B a + 1)) (R a) (K a) i hi
-      have l1 := length_encRat_le_of_small h1
-      have l2 := length_encRat_le_of_small h2
+      -- The solver's encoding of rationals is ours (`Encoding.encRat`), by definition.
+      have l1 : (encRat _).length ≤ _ := length_encRat_le_of_small h1
+      have l2 : (encRat _).length ≤ _ := length_encRat_le_of_small h2
       have : ((Num.bisectStep (Num.phiQ (n a) (N a)) ((2 * (j a : ℚ) + 1) / 2 ^ (B a + 1)))^[i]
           (-((R a : ℚ) + 1), (R a : ℚ) + 1)) = Num.bisect (Num.phiQ (n a) (N a))
           ((2 * (j a : ℚ) + 1) / 2 ^ (B a + 1)) ((R a : ℚ) + 1) i := rfl
@@ -764,7 +790,7 @@ theorem cellOfCoins' {B k : α → ℕ} {r : α → List Bool}
       if (r a).getD (k a * B a + i) false then 2 ^ i else 0) input (encList encNat) :=
     mapWithInput (f := fun a (i : ℕ) ↦ if (r a).getD (k a * B a + i) false then 2 ^ i else 0)
       (by fun_prop) (ite' hbit hpow (const 0))
-  exact .of_tidy (ComputableTidilyInPolyTime.binary_sum.comp hl.tidy)
+  exact ComputableInPolyTime.binary_sum.comp hl
 
 @[fun_prop]
 theorem gHat' (Q₀ : ℕ) {f : α → Instance} {r : α → List Bool} {k : α → ℕ}
@@ -886,7 +912,7 @@ theorem outEdges' {T : α → List Constraint} {i : α → ℕ}
     hT (decide_or h1 h2)
   exact mapWithInput (f := fun a (c : Constraint) ↦
       if c.1.1 = i a then (c.1.2, c.2.1, c.2.2) else (c.1.1, c.2.1, c.2.2)) hf
-    (ite_prop h1 (by fun_prop) (by fun_prop))
+    (ite_decide h1 (by fun_prop) (by fun_prop))
 
 @[fun_prop]
 theorem hHat' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {xi : α → List ℚ} {i : α → ℕ}
@@ -902,7 +928,7 @@ theorem hHat' (Q₀ : ℕ) {f : α → Instance} {o : α → RawPoly} {xi : α �
       O.aQ Q₀ (f a) (o a) (i a) (e a).1) input encRat :=
     rat_mul' hb (aQ' Q₀ hf ho (toBinary' hi) (by fun_prop))
   have hj : ComputableInPolyTime (fun a ↦ (xi a).getD (e a).1 0) input encRat :=
-    .of_tidy (ComputableTidilyInPolyTime.listGetD_binary 0 hxi.tidy (by fun_prop : 
+    .of_tidy (ComputableTidilyInPolyTime.listGetD_binary 0 hxi.tidy (by fun_prop :
       ComputableInPolyTime (fun a ↦ (e a).1) input encNat).tidy)
   have hii : ComputableInPolyTime (fun a ↦ (xi a).getD (i a) 0) input encRat :=
     listGetDWithInput hxi hi 0
@@ -976,7 +1002,7 @@ theorem run_polytime (Q₀ : ℕ) : ComputableInPolyTime (run Q₀) encRunIn enc
     by fun_prop
   have hL : ComputableInPolyTime (fun x : (Instance × List Bool) × ℕ ↦ x.2) encRunIn encUnary :=
     by fun_prop
-  have ho := core' (solverInput' Q₀ hI) hL
+  have ho := outOf' Q₀ hI hL
   have h := algC' Q₀ hI ho hr
   exact .of_tidy (ComputableTidilyInPolyTime.listToBits.comp h.tidy)
 

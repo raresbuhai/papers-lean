@@ -199,12 +199,12 @@ abbrev encZ : List ℤ ↪ List Bool := encList encIntBin
 theorem intLe' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ decide (f a ≤ g a)) input encBool :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_le' hf.tidy hg.tidy)
+  ComputableInPolyTime.intBin_le' hf hg
 
 theorem intLt' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ decide (f a < g a)) input encBool :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_lt' hf.tidy hg.tidy)
+  ComputableInPolyTime.intBin_lt' hf hg
 
 theorem intAdd' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
@@ -275,7 +275,7 @@ theorem max_polytime : ComputableInPolyTime (fun p : ℕ × ℕ ↦ max p.1 p.2)
     (encPair encUnary encUnary) encUnary := by
   have h : ComputableInPolyTime (fun p : ℕ × ℕ ↦ if p.1 ≤ p.2 then p.2 else p.1)
       (encPair encUnary encUnary) encUnary :=
-    ite_prop (unary_le' (fst _ _) (snd _ _)) (snd _ _) (fst _ _)
+    ite_decide (unary_le' (fst _ _) (snd _ _)) (snd _ _) (fst _ _)
   refine h.of_enc_eq fun p ↦ ?_
   rw [max_def]
 
@@ -335,7 +335,7 @@ theorem min?_polytime : ComputableInPolyTime (fun l : List ℤ ↦ l.min?) encZ
       (encPair (encPair encZ encIntBin) encIntBin) encIntBin := by
     have h : ComputableInPolyTime (fun p : (List ℤ × ℤ) × ℤ ↦ if p.1.2 ≤ p.2 then p.1.2 else p.2)
         (encPair (encPair encZ encIntBin) encIntBin) encIntBin :=
-      ite_prop (intLe' ((snd _ _).comp (fst _ _)) (snd _ _)) ((snd _ _).comp (fst _ _)) (snd _ _)
+      ite_decide (intLe' ((snd _ _).comp (fst _ _)) (snd _ _)) ((snd _ _).comp (fst _ _)) (snd _ _)
     exact h.of_enc_eq fun p ↦ by rw [min_def]
   have hfold : ComputableInPolyTime (fun l : List ℤ ↦ l.tail.foldl min (l.headD 0)) encZ
       encIntBin := by

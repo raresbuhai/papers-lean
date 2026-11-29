@@ -102,7 +102,7 @@ theorem abs_quantize_sub_le (q : ℕ) (t : ℝ) : |(quantize q t : ℝ) / 2 ^ q 
 
 /-- `sQ q` is within `2^(-q)` of `√(2/3)`. -/
 theorem abs_sQ_sub_le (q : ℕ) : |(sQ q : ℝ) - √(2 / 3)| ≤ 1 / 2 ^ q := by
-  have h := SoS.Loop.abs_sqrtP_sub_le q (r := 2 / 3) (by norm_num)
+  have h := SoS.Solver.Loop.abs_sqrtP_sub_le q (r := 2 / 3) (by norm_num)
   have h23 : (((2 / 3 : ℚ)) : ℝ) = 2 / 3 := by push_cast; ring
   rw [h23] at h
   exact h

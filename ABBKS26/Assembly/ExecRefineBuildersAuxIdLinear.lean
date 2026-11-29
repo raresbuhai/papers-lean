@@ -50,7 +50,8 @@ theorem encoding_envelope (d p b z : ℕ) (q : StatisticL)
     (hz : 2 ≤ z) (hd : d ≤ z) (hpb : b + p + 1 ≤ z ^ 4) :
     (encStatistic (run d p b q)).length ≤ 200 * z ^ 6 := by
   have hzero : (encRat 0).length ≤ 6 := by
-    simpa using SoS.PolyTime.length_encRat_le_of_small (SoS.PolyTime.small_zero 0 0)
+    simpa [solver_encRat] using
+      SoS.Solver.PolyTime.length_encRat_le_of_small (SoS.Solver.PolyTime.small_zero 0 0)
   have hrow : (encVector (List.replicate d 0)).length ≤ 13 * d := by
     apply (vector_bits _ 6 ?_).trans_eq (by simp; omega)
     intro a ha

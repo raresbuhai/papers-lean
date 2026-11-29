@@ -56,7 +56,7 @@ theorem bernoulli_mgf_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (t : ℝ) :
   have e1 : X true = 1 - p := rfl
   have e2 : X false = -p := rfl
   have e3 : (1 : ℝ) - p - -p = 1 := by ring
-  rw [e1, e2, e3, nnnorm_one] at h
+  rw [e1, e2, e3, nnNorm_one] at h
   refine h.trans_eq ?_
   congr 1
   push_cast

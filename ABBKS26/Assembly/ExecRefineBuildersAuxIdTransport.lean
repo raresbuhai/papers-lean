@@ -39,7 +39,7 @@ theorem prepared_cover (MC : MomentCode) (hMC : MomentSpec MC)
           sqnorm ((fun i ↦ (vectorOf d u i : ℝ)) - v) ≤
             (2 * ((ps h).subspaceAccuracy : ℝ)) ^ 2 := by
   let a : Args := (args k ps x h P, fuel)
-  let moments := fun q ↦ ((IdInput.run MC a).getD q []).toPoly d
+  let moments := fun q ↦ ratPoly d ((IdInput.run MC a).getD q [])
   let J := IdCov.SubspaceAux.input k d (ps h).w (ps h).subspaceAccuracy moments
   obtain ⟨S, hframe, hS, hγ, hcert⟩ := IdInput.prepared_hypotheses MC hMC ps x fuel h P
     M ε w η Δ D ω r I hI hx hp hf hh hl hP

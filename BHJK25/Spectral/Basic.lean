@@ -75,7 +75,7 @@ instance isProbabilityMeasure_gaussVec : IsProbabilityMeasure (gaussVec n) := by
 theorem isProbabilityMeasure_eigLaw {γ : ℝ} (h0 : 0 ≤ γ) (h1 : γ ≤ 1) :
     IsProbabilityMeasure (eigLaw γ) := by
   constructor
-  rw [eigLaw, Measure.add_apply, Measure.smul_apply, Measure.smul_apply, measure_univ,
+  rw [eigLaw, add_apply, smul_apply, smul_apply, measure_univ,
     Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Icc, smul_eq_mul,
     smul_eq_mul, mul_one, sub_neg_eq_add, zero_add, ENNReal.ofReal_one, mul_one,
     ← ENNReal.ofReal_add (by linarith) h0, sub_add_cancel, ENNReal.ofReal_one]

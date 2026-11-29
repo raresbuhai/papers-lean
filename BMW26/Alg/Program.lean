@@ -1,22 +1,20 @@
 module
 
 public import BMW26.Model
-public import Background.SumOfSquares.Solver
-public import Background.SumOfSquares.Algorithm.RawPoly
-public import Background.SumOfSquares.Approximate
+public import SumOfSquaresSolver.Algorithm.RawPoly
 
 /-!
 # The program, as an input of the solver
 
 The degree-`4` sum-of-squares program of [BMW26, Section 6] for a graph on the vertices
-`0, …, n - 1` with edge list `E`, as a `SoS.Solver.Problem` (`BMW26.Alg.problemOf`): variables
-`f_0, …, f_{n-1}`, degree `4`, and the constraints
+`0, …, n - 1` with edge list `E`, as a `SoS.Solver.Problem` of sos-lean (`BMW26.Alg.problemOf`):
+variables `f_0, …, f_{n-1}`, degree `4`, the inequalities
 
 * the explicit bound `n - ∑ᵥ f_v² ≥ 0` (which the Boolean constraints imply; the solver needs it),
-* `f_v² = 1` for every `v` (as `f_v² - 1 ≥ 0` and `1 - f_v² ≥ 0`),
-* `∑ᵥ f_v = 0` (as two inequalities),
 * the cut constraint `(2 + δ) · 2|E| - d ∑_{(u,v) ∈ E} (f_u - f_v)² ≥ 0`, which says
-  `E_G(f)/p̂ ≤ (2 + δ) n` for the edge density `p̂ = 2|E| / (d n)`.
+  `E_G(f)/p̂ ≤ (2 + δ) n` for the edge density `p̂ = 2|E| / (d n)`,
+
+and the equalities `f_v² = 1` for every `v` and `∑ᵥ f_v = 0`.
 
 The objective is `∑_{u,v} Ẽ[f_u f_v]²` (`q₀ = 0`, `qⱼ = f_u f_v`), to minimize: it spreads the
 pseudo-distribution over the coordinate cuts.
@@ -43,13 +41,11 @@ def expo2 (n u v : ℕ) : List ℕ :=
 /-- The explicit bound `n - ∑ᵥ f_v²`. -/
 def boundC (n : ℕ) : RawPoly := ([], (n : ℚ)) :: (List.range n).map fun u ↦ (expo2 n u u, -1)
 
-/-- The two Boolean constraints `f_u² - 1` and `1 - f_u²`. -/
-def boolC (n u : ℕ) : List RawPoly :=
-  [[(expo2 n u u, 1), ([], -1)], [(expo2 n u u, -1), ([], 1)]]
+/-- The Boolean constraint `f_u² - 1`. -/
+def boolC (n u : ℕ) : RawPoly := [(expo2 n u u, 1), ([], -1)]
 
-/-- The two balance constraints `∑ᵥ f_v` and `-∑ᵥ f_v`. -/
-def balC (n : ℕ) : List RawPoly :=
-  [(List.range n).map fun u ↦ (expo1 n u, 1), (List.range n).map fun u ↦ (expo1 n u, -1)]
+/-- The balance constraint `∑ᵥ f_v`. -/
+def balC (n : ℕ) : RawPoly := (List.range n).map fun u ↦ (expo1 n u, 1)
 
 /-- The cut constraint `(2 + δ) · 2|E| - d ∑_{(u,v) ∈ E} (f_u - f_v)²`. -/
 def cutC (n d : ℕ) (δ : ℚ) (E : List (ℕ × ℕ)) : RawPoly :=
@@ -63,7 +59,7 @@ def objective (n : ℕ) : RawPoly × List RawPoly :=
 
 /-- **The program** for `n` vertices, dimension `d`, slack `δ` and edge list `E`. -/
 def problemOf (n d : ℕ) (δ : ℚ) (E : List (ℕ × ℕ)) : Problem :=
-  (n, 4, boundC n :: ((List.range n).flatMap (boolC n) ++ balC n ++ [cutC n d δ E]), objective n)
+  (n, 4, ([boundC n, cutC n d δ E], (List.range n).map (boolC n) ++ [balC n]), objective n)
 
 /-- The edges `(u, v)`, `u < v < n`, of the graph with adjacency table `adj` (row by row). -/
 def edgeList (n : ℕ) (adj : List Bool) : List (ℕ × ℕ) :=
@@ -83,10 +79,10 @@ def momentTable (n : ℕ) (P : RawPoly) : List (List ℚ) :=
 
 /-- The cut constraint for a graph on `Fin n`, as a polynomial. -/
 noncomputable def cutPolyFin {n : ℕ} (G : SimpleGraph (Fin n)) (d : ℕ) (δ : ℚ) :
-    MvPolynomial (Fin n) ℚ := by
+    MvPolynomial (Fin n) ℝ := by
   classical
-  exact C ((2 + δ) * 2 * G.edgeFinset.card) -
-    C (d : ℚ) * ∑ u, ∑ v, if u < v ∧ G.Adj u v then (X u - X v) ^ 2 else 0
+  exact C ((2 + (δ : ℝ)) * 2 * G.edgeFinset.card) -
+    C (d : ℝ) * ∑ u, ∑ v, if u < v ∧ G.Adj u v then (X u - X v) ^ 2 else 0
 
 /-! ### Helpers: list sums and polynomials of lists of terms -/
 
@@ -115,7 +111,8 @@ theorem toPoly_nil (n : ℕ) : RawPoly.toPoly n [] = 0 := by
   simp [RawPoly.toPoly]
 
 theorem toPoly_cons (n : ℕ) (t : List ℕ × ℚ) (p : RawPoly) :
-    RawPoly.toPoly n (t :: p) = C t.2 * ∏ i : Fin n, X i ^ t.1.getD i 0 + RawPoly.toPoly n p := by
+    RawPoly.toPoly n (t :: p) = C (t.2 : ℝ) * ∏ i : Fin n, X i ^ t.1.getD i 0 +
+      RawPoly.toPoly n p := by
   simp [RawPoly.toPoly]
 
 theorem toPoly_append (n : ℕ) (p q : RawPoly) :
@@ -130,16 +127,16 @@ theorem toPoly_flatMap {α : Type*} (n : ℕ) (l : List α) (g : α → RawPoly)
 
 theorem toPoly_map {α : Type*} (n : ℕ) (l : List α) (g : α → List ℕ × ℚ) :
     RawPoly.toPoly n (l.map g) =
-      (l.map fun a ↦ C (g a).2 * ∏ i : Fin n, X i ^ (g a).1.getD i 0).sum := by
+      (l.map fun a ↦ C ((g a).2 : ℝ) * ∏ i : Fin n, X i ^ (g a).1.getD i 0).sum := by
   simp only [RawPoly.toPoly, List.map_map]
   rfl
 
 theorem prod_pow_nil (n : ℕ) :
-    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℚ) ^ ([] : List ℕ).getD i 0 = 1 := by
+    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ ([] : List ℕ).getD i 0 = 1 := by
   simp
 
 theorem prod_pow_ite {n u : ℕ} (hu : u < n) :
-    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℚ) ^ (if (i : ℕ) = u then 1 else 0) =
+    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ (if (i : ℕ) = u then 1 else 0) =
       X ⟨u, hu⟩ := by
   rw [Finset.prod_eq_single ⟨u, hu⟩
     (fun b _ hb ↦ by
@@ -158,12 +155,12 @@ theorem length_expo2 (n u v : ℕ) : (expo2 n u v).length = n := by
   simp [expo2]
 
 theorem prod_expo1 {n u : ℕ} (hu : u < n) :
-    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℚ) ^ (expo1 n u).getD i 0 = X ⟨u, hu⟩ := by
+    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ (expo1 n u).getD i 0 = X ⟨u, hu⟩ := by
   rw [← prod_pow_ite hu]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [getD_expo1 i.2]
 
 theorem prod_expo2 {n u v : ℕ} (hu : u < n) (hv : v < n) :
-    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℚ) ^ (expo2 n u v).getD i 0 =
+    ∏ i : Fin n, (X i : MvPolynomial (Fin n) ℝ) ^ (expo2 n u v).getD i 0 =
       X ⟨u, hu⟩ * X ⟨v, hv⟩ := by
   rw [← prod_pow_ite hu, ← prod_pow_ite hv, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [getD_expo2 i.2, pow_add]
@@ -258,7 +255,7 @@ theorem length_edgeList {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] 
       · exact ⟨((b : ℕ), (a : ℕ)), List.mem_toFinset.2 ((hmem _ _).2 ⟨b.2, a.2, h, he.symm⟩),
           Sym2.eq_swap⟩
 
-theorem toPoly_boundC (n : ℕ) : (boundC n).toPoly n = C (n : ℚ) - ∑ v, X v ^ 2 := by
+theorem toPoly_boundC (n : ℕ) : (boundC n).toPoly n = C (n : ℝ) - ∑ v, X v ^ 2 := by
   rw [boundC, toPoly_cons, toPoly_map, sum_range_map, prod_pow_nil, mul_one, sub_eq_add_neg,
     ← Finset.sum_neg_distrib]
   congr 1
@@ -266,38 +263,25 @@ theorem toPoly_boundC (n : ℕ) : (boundC n).toPoly n = C (n : ℚ) - ∑ v, X v
   rw [prod_expo2 u.2 u.2]
   simp [sq]
 
-theorem toPoly_bool1 {n u : ℕ} (hu : u < n) :
-    RawPoly.toPoly n [(expo2 n u u, 1), ([], -1)] = X ⟨u, hu⟩ ^ 2 - 1 := by
-  rw [toPoly_cons, toPoly_cons, toPoly_nil, prod_expo2 hu hu, prod_pow_nil]
-  simp only [map_one, map_neg, mul_one, add_zero]
+theorem toPoly_boolC {n u : ℕ} (hu : u < n) :
+    RawPoly.toPoly n (boolC n u) = X ⟨u, hu⟩ ^ 2 - 1 := by
+  rw [boolC, toPoly_cons, toPoly_cons, toPoly_nil, prod_expo2 hu hu, prod_pow_nil]
+  simp only [Rat.cast_one, Rat.cast_neg, map_one, map_neg, mul_one, add_zero]
   ring
 
-theorem toPoly_bool2 {n u : ℕ} (hu : u < n) :
-    RawPoly.toPoly n [(expo2 n u u, -1), ([], 1)] = 1 - X ⟨u, hu⟩ ^ 2 := by
-  rw [toPoly_cons, toPoly_cons, toPoly_nil, prod_expo2 hu hu, prod_pow_nil]
-  simp only [map_one, map_neg, mul_one, add_zero]
-  ring
-
-theorem toPoly_bal1 (n : ℕ) :
-    RawPoly.toPoly n ((List.range n).map fun u ↦ (expo1 n u, (1 : ℚ))) = ∑ v, X v := by
-  rw [toPoly_map, sum_range_map]
-  refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [prod_expo1 u.2]
-  simp
-
-theorem toPoly_bal2 (n : ℕ) :
-    RawPoly.toPoly n ((List.range n).map fun u ↦ (expo1 n u, (-1 : ℚ))) = -∑ v, X v := by
-  rw [toPoly_map, sum_range_map, ← Finset.sum_neg_distrib]
+theorem toPoly_balC (n : ℕ) : RawPoly.toPoly n (balC n) = ∑ v, X v := by
+  rw [balC, toPoly_map, sum_range_map]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [prod_expo1 u.2]
   simp
 
 theorem toPoly_cutTerm {n d u v : ℕ} (hu : u < n) (hv : v < n) :
     RawPoly.toPoly n [(expo2 n u u, -(d : ℚ)), (expo2 n v v, -(d : ℚ)), (expo2 n u v, 2 * d)] =
-      -(C (d : ℚ) * (X ⟨u, hu⟩ - X ⟨v, hv⟩) ^ 2) := by
+      -(C (d : ℝ) * (X ⟨u, hu⟩ - X ⟨v, hv⟩) ^ 2) := by
   rw [toPoly_cons, toPoly_cons, toPoly_cons, toPoly_nil, prod_expo2 hu hu, prod_expo2 hv hv,
     prod_expo2 hu hv]
-  simp only [map_neg, map_mul, map_ofNat, add_zero]
+  simp only [Rat.cast_neg, Rat.cast_mul, Rat.cast_natCast, Rat.cast_ofNat, map_neg, map_mul,
+    map_ofNat, add_zero]
   ring
 
 theorem toPoly_cutC {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n)) :
@@ -307,6 +291,8 @@ theorem toPoly_cutC {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n)) :
     sub_eq_add_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
   congr 1
   · rw [length_edgeList]
+    push_cast
+    rfl
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -320,61 +306,66 @@ theorem toPoly_cutC {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n)) :
       mt hc.1 h
     simp only [h', h, ↓reduceIte, Bool.false_eq_true, mul_zero, neg_zero]
 
-theorem mem_constraints {n d : ℕ} {δ : ℚ} {E : List (ℕ × ℕ)} {p : RawPoly} :
-    p ∈ (problemOf n d δ E).2.2.1 ↔ p = boundC n ∨
-      (∃ u < n, p = [(expo2 n u u, 1), ([], -1)] ∨ p = [(expo2 n u u, -1), ([], 1)]) ∨
-      p = (List.range n).map (fun u ↦ (expo1 n u, (1 : ℚ))) ∨
-      p = (List.range n).map (fun u ↦ (expo1 n u, (-1 : ℚ))) ∨ p = cutC n d δ E := by
-  simp only [problemOf, boolC, balC, List.mem_cons, List.mem_append, List.mem_flatMap,
-    List.mem_range, List.not_mem_nil, or_false, or_assoc]
+theorem mem_ineqs {n d : ℕ} {δ : ℚ} {E : List (ℕ × ℕ)} {p : RawPoly} :
+    p ∈ (problemOf n d δ E).ineqs ↔ p = boundC n ∨ p = cutC n d δ E := by
+  simp [problemOf, Problem.ineqs]
+
+theorem mem_eqs {n d : ℕ} {δ : ℚ} {E : List (ℕ × ℕ)} {p : RawPoly} :
+    p ∈ (problemOf n d δ E).eqs ↔ (∃ u < n, p = boolC n u) ∨ p = balC n := by
+  simp only [problemOf, Problem.eqs, List.mem_append, List.mem_map, List.mem_range,
+    List.mem_singleton]
+  constructor
+  · rintro (⟨u, hu, rfl⟩ | rfl)
+    exacts [Or.inl ⟨u, hu, rfl⟩, Or.inr rfl]
+  · rintro (⟨u, hu, rfl⟩ | rfl)
+    exacts [Or.inl ⟨u, hu, rfl⟩, Or.inr rfl]
 
 end Prog
 
-/-- **The constraints of the program**, read as polynomials: each is the explicit bound, a
-Boolean constraint, a balance constraint, or the cut constraint, and all of these occur. -/
-theorem mem_system_iff {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n)) (f : MvPolynomial (Fin n) ℚ) :
-    f ∈ (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).system ↔
-      f = C (n : ℚ) - ∑ v, X v ^ 2 ∨ (∃ v, f = X v ^ 2 - 1) ∨ (∃ v, f = 1 - X v ^ 2) ∨
-        f = ∑ v, X v ∨ f = -∑ v, X v ∨ f = cutPolyFin G d δ := by
-  change f ∈ List.map (RawPoly.toPoly n) (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).2.2.1 ↔ _
+/-- **The inequalities of the program**, read as polynomials: the explicit bound and the cut
+constraint. -/
+theorem mem_ineq_iff {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n)) (f : MvPolynomial (Fin n) ℝ) :
+    f ∈ (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).system.ineq ↔
+      f = C (n : ℝ) - ∑ v, X v ^ 2 ∨ f = cutPolyFin G d δ := by
+  change f ∈ List.map (RawPoly.toPoly n) (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).ineqs ↔ _
   rw [List.mem_map]
   constructor
   · rintro ⟨p, hp, rfl⟩
-    rcases mem_constraints.1 hp with rfl | ⟨u, hu, rfl | rfl⟩ | rfl | rfl | rfl
+    rcases mem_ineqs.1 hp with rfl | rfl
     · exact Or.inl (toPoly_boundC n)
-    · exact Or.inr (Or.inl ⟨⟨u, hu⟩, toPoly_bool1 hu⟩)
-    · exact Or.inr (Or.inr (Or.inl ⟨⟨u, hu⟩, toPoly_bool2 hu⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl (toPoly_bal1 n))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (toPoly_bal2 n)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (toPoly_cutC δ G)))))
-  · rintro (rfl | ⟨v, rfl⟩ | ⟨v, rfl⟩ | rfl | rfl | rfl)
-    · exact ⟨_, mem_constraints.2 (Or.inl rfl), toPoly_boundC n⟩
-    · exact ⟨_, mem_constraints.2 (Or.inr (Or.inl ⟨v, v.2, Or.inl rfl⟩)), toPoly_bool1 v.2⟩
-    · exact ⟨_, mem_constraints.2 (Or.inr (Or.inl ⟨v, v.2, Or.inr rfl⟩)), toPoly_bool2 v.2⟩
-    · exact ⟨_, mem_constraints.2 (Or.inr (Or.inr (Or.inl rfl))), toPoly_bal1 n⟩
-    · exact ⟨_, mem_constraints.2 (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), toPoly_bal2 n⟩
-    · exact ⟨_, mem_constraints.2 (Or.inr (Or.inr (Or.inr (Or.inr rfl)))), toPoly_cutC δ G⟩
+    · exact Or.inr (toPoly_cutC δ G)
+  · rintro (rfl | rfl)
+    · exact ⟨_, mem_ineqs.2 (Or.inl rfl), toPoly_boundC n⟩
+    · exact ⟨_, mem_ineqs.2 (Or.inr rfl), toPoly_cutC δ G⟩
 
-/-- The number of constraints. -/
-theorem length_system {n d : ℕ} (δ : ℚ) (E : List (ℕ × ℕ)) :
-    (problemOf n d δ E).system.length = 2 * n + 4 := by
-  simp [Problem.system, problemOf, boolC, balC, List.length_flatMap]
-  ring
+/-- **The equalities of the program**, read as polynomials: the Boolean constraints and the
+balance constraint. -/
+theorem mem_eq_iff {n d : ℕ} (δ : ℚ) (E : List (ℕ × ℕ)) (f : MvPolynomial (Fin n) ℝ) :
+    f ∈ (problemOf n d δ E).system.eq ↔ (∃ v, f = X v ^ 2 - 1) ∨ f = ∑ v, X v := by
+  change f ∈ List.map (RawPoly.toPoly n) (problemOf n d δ E).eqs ↔ _
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    rcases mem_eqs.1 hp with ⟨u, hu, rfl⟩ | rfl
+    · exact Or.inl ⟨⟨u, hu⟩, toPoly_boolC hu⟩
+    · exact Or.inr (toPoly_balC n)
+  · rintro (⟨v, rfl⟩ | rfl)
+    · exact ⟨_, mem_eqs.2 (Or.inl ⟨v, v.2, rfl⟩), toPoly_boolC v.2⟩
+    · exact ⟨_, mem_eqs.2 (Or.inr rfl), toPoly_balC n⟩
 
 namespace Prog
 
 theorem objective_aux (n : ℕ) {ℓ : ℕ} (E : PseudoExpectation (Fin n) ℓ) :
-    E (toReal ((objective n).1.toPoly n)) +
-      ((objective n).2.map fun q ↦ E (toReal (q.toPoly n)) ^ 2).sum =
+    E ((objective n).1.toPoly n) + ((objective n).2.map fun q ↦ E (q.toPoly n) ^ 2).sum =
       ∑ u : Fin n, ∑ v : Fin n, E (X u * X v) ^ 2 := by
   simp only [objective]
   rw [toPoly_nil, sum_flatMap, sum_range_map]
-  simp only [toReal, map_zero, zero_add]
+  simp only [map_zero, zero_add]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [List.map_map, sum_range_map]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  simp only [Function.comp_apply, toPoly_cons, toPoly_nil, prod_expo2 u.2 v.2, map_one, one_mul,
-    add_zero, map_mul, map_X]
+  simp only [Function.comp_apply, toPoly_cons, toPoly_nil, prod_expo2 u.2 v.2, Rat.cast_one,
+    map_one, one_mul, add_zero]
 
 end Prog
 
@@ -384,22 +375,47 @@ theorem objective_eq {n d : ℕ} (δ : ℚ) (L : List (ℕ × ℕ)) {ℓ : ℕ}
     (problemOf n d δ L).objective E = ∑ u : Fin n, ∑ v : Fin n, E (X u * X v) ^ 2 := by
   exact objective_aux n E
 
-/-- **Validity**: the program is valid as soon as some real point satisfies its constraints. -/
-theorem valid_of_feasible {n d : ℕ} (δ : ℚ) (G : SimpleGraph (Fin n))
-    (y : Fin n → ℝ) (hy : ∀ f ∈ (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).system,
-      0 ≤ eval y (toReal f)) :
-    (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).Valid := by
-  refine ⟨⟨2, rfl⟩, show 2 ≤ 4 by norm_num, ?_,
-    ⟨(n : ℚ), (mem_system_iff δ G _).2 (Or.inl rfl)⟩, y, hy⟩
-  intro q hq
-  change q ∈ (objective n).1 :: (objective n).2 at hq
-  change (q.toPoly n).totalDegree ≤ 4
-  rcases List.mem_cons.1 hq with rfl | hq
-  · simp [objective, toPoly_nil]
-  · simp only [objective, List.mem_flatMap, List.mem_map, List.mem_range] at hq
-    obtain ⟨u, hu, v, hv, rfl⟩ := hq
-    rw [toPoly_cons, toPoly_nil, prod_expo2 hu hv, map_one, one_mul, add_zero]
-    exact (totalDegree_mul _ _).trans (by simp [totalDegree_X])
+/-- A constant polynomial that is nonnegative at a point has a nonnegative constant. -/
+theorem Prog.coeff_zero_nonneg {σ : Type*} {f : MvPolynomial σ ℝ} (y : σ → ℝ)
+    (h : 0 ≤ eval y f) (hf0 : f.totalDegree = 0) : 0 ≤ f.coeff 0 := by
+  rwa [totalDegree_eq_zero_iff_eq_C.1 hf0, eval_C] at h
+
+/-- **Validity**: the program is valid as soon as there is a variable and some real point
+satisfies its inequalities. -/
+theorem valid_of_feasible {n d : ℕ} (hn : 0 < n) (δ : ℚ) (G : SimpleGraph (Fin n))
+    (y : Fin n → ℝ) (hy : ∀ f ∈ (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).system.ineq,
+      0 ≤ eval y f) :
+    (problemOf n d δ (edgeList n (adjTable ⟨n, G⟩))).Valid where
+  even_degree := ⟨2, rfl⟩
+  two_le_degree := show 2 ≤ 4 by norm_num
+  totalDegree_objective_le q hq := by
+    change q ∈ (objective n).1 :: (objective n).2 at hq
+    change (q.toPoly n).totalDegree ≤ 4
+    rcases List.mem_cons.1 hq with rfl | hq
+    · simp [objective, toPoly_nil]
+    · simp only [objective, List.mem_flatMap, List.mem_map, List.mem_range] at hq
+      obtain ⟨u, hu, v, hv, rfl⟩ := hq
+      rw [toPoly_cons, toPoly_nil, prod_expo2 hu hv, Rat.cast_one, map_one, one_mul, add_zero]
+      exact (totalDegree_mul _ _).trans (by simp [totalDegree_X])
+  ball := ⟨n, (mem_ineq_iff δ G _).2 (Or.inl rfl)⟩
+  nodup := by
+    -- The bound is `n` at `0` and `0` at the all-ones point; the cut constraint takes the same
+    -- value, its constant, at both.
+    change [(boundC n).toPoly n, (cutC n d δ (edgeList n (adjTable ⟨n, G⟩))).toPoly n].Nodup
+    rw [toPoly_boundC, toPoly_cutC]
+    simp only [List.nodup_cons, List.mem_singleton, List.not_mem_nil, not_false_eq_true,
+      List.nodup_nil, and_true]
+    intro h
+    have h0 := congrArg (eval (fun _ ↦ (0 : ℝ))) h
+    have h1 := congrArg (eval (fun _ ↦ (1 : ℝ))) h
+    simp only [cutPolyFin, map_sub, map_mul, map_sum, map_pow, eval_C, eval_X, sub_self,
+      apply_ite (eval _), map_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      Finset.sum_const_zero, mul_zero, sub_zero, ite_self, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul, one_pow, mul_one] at h0 h1
+    have : (n : ℝ) = 0 := by linarith
+    exact absurd (Nat.cast_eq_zero.1 this) hn.ne'
+  const_nonneg f hf hf0 := Prog.coeff_zero_nonneg y (hy f hf) hf0
+  numVars_pos := hn
 
 namespace Prog
 
@@ -419,7 +435,7 @@ end Prog
 
 /-- The entries of the moment table are the coefficients of the monomials `f_u f_v`. -/
 theorem entry_momentTable {n : ℕ} (P : RawPoly) (u v : Fin n) :
-    ((momentTable n P).getD u []).getD v 0 =
+    (((momentTable n P).getD u []).getD v 0 : ℝ) =
       (P.toPoly n).coeff (Finsupp.single u 1 + Finsupp.single v 1) := by
   have hm : ((momentTable n P).getD u []).getD v 0 = coeffAt n P (expo2 n u v) := by
     simp [momentTable, List.getD_eq_getElem?_getD]
@@ -428,94 +444,9 @@ theorem entry_momentTable {n : ℕ} (P : RawPoly) (u v : Fin n) :
     rw [Finsupp.add_apply, Mono.toFinsupp_apply, getD_expo2 i.2]
     simp [Finsupp.single_apply, Fin.ext_iff, eq_comm]
   rw [hm, hs, Poly.coeff_toPoly P (length_expo2 n u v), Poly.coeff, coeffAt]
-  congr 2
+  congr 3
   refine List.filter_congr fun t _ ↦ ?_
   rw [Bool.eq_iff_iff, List.all_eq_true, decide_eq_true_iff, expo_eq_iff (length_expo2 n u v)]
   simp [List.mem_range]
-
-namespace Prog
-
-theorem coeffNorm_toReal_toPoly_le (n : ℕ) (p : RawPoly) :
-    coeffNorm (toReal (p.toPoly n)) ≤ (p.map fun t ↦ |(t.2 : ℝ)|).sum := by
-  induction p with
-  | nil => simp [toPoly_nil, toReal]
-  | cons t p ih =>
-    rw [toPoly_cons, List.map_cons, List.sum_cons]
-    simp only [toReal, map_add] at ih ⊢
-    refine (coeffNorm_add_le _ _).trans (add_le_add ?_ ih)
-    rw [Poly.term_eq_monomial, map_monomial, coeffNorm_monomial]
-    simp
-
-theorem sum_abs_le {p : RawPoly} {M : ℝ} (h : ∀ t ∈ p, |(t.2 : ℝ)| ≤ M) :
-    (p.map fun t ↦ |(t.2 : ℝ)|).sum ≤ p.length * M := by
-  have := List.sum_le_length_nsmul (p.map fun t ↦ |(t.2 : ℝ)|) M fun x hx ↦ by
-    obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hx
-    exact h t ht
-  simpa [nsmul_eq_mul] using this
-
-theorem sum_abs_cutC_le {n d : ℕ} (hd : d ≤ n) {δ : ℚ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
-    (adj : List Bool) :
-    ((cutC n d δ (edgeList n adj)).map fun t ↦ |(t.2 : ℝ)|).sum ≤
-      6 * ((n : ℝ) * n) + 6 * ((n : ℝ) * n) * n := by
-  set E := edgeList n adj
-  have hE : (E.length : ℝ) ≤ (n : ℝ) * n := by exact_mod_cast length_edgeList_le n adj
-  have hδ' : (δ : ℝ) ≤ 1 := by exact_mod_cast hδ1
-  have hδ0 : (0 : ℝ) ≤ δ := by exact_mod_cast hδ
-  have hdn : (d : ℝ) ≤ n := by exact_mod_cast hd
-  rw [cutC, List.map_cons, List.sum_cons]
-  have h1 : |((((2 + δ) * 2 * E.length : ℚ)) : ℝ)| ≤ 6 * ((n : ℝ) * n) := by
-    push_cast
-    rw [abs_of_nonneg (by positivity)]
-    nlinarith [(Nat.cast_nonneg E.length : (0 : ℝ) ≤ E.length)]
-  have hlen : (E.flatMap fun e ↦ [(expo2 n e.1 e.1, -(d : ℚ)), (expo2 n e.2 e.2, -(d : ℚ)),
-      (expo2 n e.1 e.2, 2 * (d : ℚ))]).length = 3 * E.length := by
-    simp [List.length_flatMap, mul_comm]
-  have h2 := sum_abs_le (M := 2 * (n : ℝ)) (p := E.flatMap fun e ↦
-    [(expo2 n e.1 e.1, -(d : ℚ)), (expo2 n e.2 e.2, -(d : ℚ)), (expo2 n e.1 e.2, 2 * (d : ℚ))])
-    fun t ht ↦ by
-      simp only [List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at ht
-      obtain ⟨e, -, rfl | rfl | rfl⟩ := ht <;> simp <;> linarith
-  rw [hlen] at h2
-  push_cast at h2
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  nlinarith
-
-theorem one_add_sum_abs_le {n d : ℕ} (hd : d ≤ n) {δ : ℚ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
-    {adj : List Bool} {p : RawPoly} (hp : p ∈ (problemOf n d δ (edgeList n adj)).2.2.1) :
-    1 + (p.map fun t ↦ |(t.2 : ℝ)|).sum ≤ ((n : ℝ) + 2) ^ 4 := by
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  have h4 : ((n : ℝ) + 2) ^ 4 = n ^ 4 + 8 * n ^ 3 + 24 * n ^ 2 + 32 * n + 16 := by ring
-  have hn3 : (0 : ℝ) ≤ n ^ 3 := pow_nonneg hn 3
-  have hn4 : (0 : ℝ) ≤ n ^ 4 := pow_nonneg hn 4
-  rw [h4]
-  rcases mem_constraints.1 hp with rfl | ⟨u, -, rfl | rfl⟩ | rfl | rfl | rfl
-  · rw [boundC, List.map_cons, List.sum_cons]
-    have := sum_abs_le (M := 1) (p := (List.range n).map fun u ↦ (expo2 n u u, (-1 : ℚ)))
-      fun t ht ↦ by
-        obtain ⟨u, -, rfl⟩ := List.mem_map.1 ht
-        simp
-    simp only [List.length_map, List.length_range, mul_one] at this
-    simp only [Rat.cast_natCast, abs_of_nonneg hn]
-    nlinarith
-  · simp
-    nlinarith
-  · simp
-    nlinarith
-  · have := sum_abs_le (M := 1) (p := (List.range n).map fun u ↦ (expo1 n u, (1 : ℚ)))
-      fun t ht ↦ by
-        obtain ⟨u, -, rfl⟩ := List.mem_map.1 ht
-        simp
-    simp only [List.length_map, List.length_range, mul_one] at this
-    nlinarith
-  · have := sum_abs_le (M := 1) (p := (List.range n).map fun u ↦ (expo1 n u, (-1 : ℚ)))
-      fun t ht ↦ by
-        obtain ⟨u, -, rfl⟩ := List.mem_map.1 ht
-        simp
-    simp only [List.length_map, List.length_range, mul_one] at this
-    nlinarith
-  · have := sum_abs_cutC_le hd hδ hδ1 adj
-    nlinarith
-
-end Prog
 
 end BMW26.Alg

@@ -23,14 +23,14 @@ open MeasureTheory ProbabilityTheory Polynomial
 namespace LegendreAux
 
 theorem integrable_eigLaw (γ : ℝ) {f : ℝ → ℝ} (hf : Continuous f) : Integrable f (eigLaw γ) :=
-  ((integrable_dirac enorm_lt_top).smul_measure ENNReal.ofReal_ne_top).add_measure
+  ((integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top).add_measure
     (hf.integrableOn_Icc.smul_measure ENNReal.ofReal_ne_top)
 
 /-- The integral of a continuous function against `μ_γ`. -/
 theorem integral_eigLaw {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) {f : ℝ → ℝ} (hf : Continuous f) :
     ∫ x, f x ∂(eigLaw γ) = (1 - γ) * f 0 + γ * ∫ x in (-1 : ℝ)..0, f x := by
   rw [eigLaw, integral_add_measure
-      ((integrable_dirac enorm_lt_top).smul_measure ENNReal.ofReal_ne_top)
+      ((integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top)
       (hf.integrableOn_Icc.smul_measure ENNReal.ofReal_ne_top),
     integral_smul_measure, integral_smul_measure, integral_dirac,
     ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal hγ0, integral_Icc_eq_integral_Ioc,

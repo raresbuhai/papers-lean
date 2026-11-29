@@ -14,7 +14,7 @@ open Turing.MultiTapeTM ComputableInPolyTime
 
 /-- Cap each binary exponent before constructing its list of replacement factors. -/
 def substitute (d n e L : ℕ) (p : RawPoly) (images : List RawPoly) : RawPoly :=
-  p.flatMap fun t ↦ NestedProgram.scale t.2 (SoS.Poly.prodRaw n L
+  p.flatMap fun t ↦ NestedProgram.scale t.2 (SoS.Solver.Poly.prodRaw n L
     ((List.range d).flatMap fun i ↦
       List.replicate (min e (t.1.getD i 0)) (images.getD i [])))
 
@@ -32,7 +32,7 @@ theorem substitute_polytime_of {α : Type} {enc : α ↪ List Bool}
   apply flatMapWithInput hp
   apply NestedProgram.scale_polytime
   · fun_prop
-  · apply SoS.Poly.prodRaw' (hn.comp (fst _ _)) (hL.comp (fst _ _))
+  · apply SoS.Solver.Poly.prodRaw' (hn.comp (fst _ _)) (hL.comp (fst _ _))
     apply flatMapWithInput ((range.comp hd).comp (fst _ _))
     apply replicate
     · apply binary_min_unary' ((he.comp (fst _ _)).comp (fst _ _))
@@ -66,7 +66,7 @@ private theorem prod_range {M : Type} [CommMonoid M] (d : ℕ) (f : ℕ → M) :
 The premises concern raw terms, so repeated or cancelling terms cause no difficulty. -/
 theorem substitute_agrees (d n e L q : ℕ) (p : RawPoly) (images : List RawPoly)
     (hq : 1 ≤ q) (hL : q ^ e ≤ L)
-    (hp : ∀ t ∈ p, (SoS.Poly.expo d t.1).sum ≤ e)
+    (hp : ∀ t ∈ p, (SoS.Solver.Poly.expo d t.1).sum ≤ e)
     (hi : ∀ i, i < d → images.getD i [] ≠ [] ∧ (images.getD i []).length ≤ q) :
     (substitute d n e L p images).toPoly n =
       aeval (fun i : Fin d ↦ (images.getD i.val []).toPoly n) (p.toPoly d) := by
@@ -74,7 +74,7 @@ theorem substitute_agrees (d n e L q : ℕ) (p : RawPoly) (images : List RawPoly
       RawPoly.toPoly n (l.flatMap f) = (l.map fun a ↦ (f a).toPoly n).sum := by
     induction l with
     | nil => simp [SoS.Solver.RawPoly.toPoly]
-    | cons a l ih => simp only [List.flatMap_cons, SoS.Poly.toPoly_append,
+    | cons a l ih => simp only [List.flatMap_cons, SoS.Solver.Poly.toPoly_append,
         ih, List.map_cons, List.sum_cons]
   unfold substitute
   rw [hflat, SoS.Solver.RawPoly.toPoly, map_list_sum, List.map_map]
@@ -83,7 +83,7 @@ theorem substitute_agrees (d n e L q : ℕ) (p : RawPoly) (images : List RawPoly
   intro t ht
   have hcap (i : ℕ) (hid : i < d) : min e (t.1.getD i 0) = t.1.getD i 0 := by
     apply min_eq_right
-    rw [← SoS.Poly.getD_expo t.1 hid]
+    rw [← SoS.Solver.Poly.getD_expo t.1 hid]
     exact (getD_le_sum _ i).trans (hp t ht)
   have hfs : (List.range d).flatMap (fun i ↦
       List.replicate (min e (t.1.getD i 0)) (images.getD i [])) =
@@ -96,8 +96,8 @@ theorem substitute_agrees (d n e L q : ℕ) (p : RawPoly) (images : List RawPoly
   rw [hfs]
   let fs := (List.range d).flatMap fun i ↦
     List.replicate (t.1.getD i 0) (images.getD i [])
-  have hlen : fs.length = (SoS.Poly.expo d t.1).sum := by
-    simp only [fs, List.length_flatMap, List.length_replicate, SoS.Poly.expo]
+  have hlen : fs.length = (SoS.Solver.Poly.expo d t.1).sum := by
+    simp only [fs, List.length_flatMap, List.length_replicate, SoS.Solver.Poly.expo]
   have hne : ∀ f ∈ fs, f ≠ [] := by
     intro f hf
     obtain ⟨i, hid, hf⟩ := List.mem_flatMap.mp hf
@@ -115,7 +115,7 @@ theorem substitute_agrees (d n e L q : ℕ) (p : RawPoly) (images : List RawPoly
         simp only [List.length_map, hlen]
         exact Nat.pow_le_pow_right hq (hp t ht)
       _ ≤ L := hL
-  rw [NestedProgram.scale_toPoly, SoS.Poly.toPoly_prodRaw hne hbound]
+  rw [NestedProgram.scale_toPoly, SoS.Solver.Poly.toPoly_prodRaw hne hbound]
   simp only [fs, List.map_flatMap, List.map_replicate, prod_flatMap,
     List.prod_replicate, Function.comp_apply, map_mul, map_prod, map_pow, aeval_C,
     aeval_X]
@@ -131,7 +131,7 @@ theorem power_polytime_of {α : Type} {enc : α ↪ List Bool}
   induction r with
   | zero => exact const _
   | succ r ih =>
-    exact (SoS.PolyTime.mulRaw' hd ih hp).of_enc_eq fun a ↦ by
+    exact (SoS.Solver.PolyTime.mulRaw' hd ih hp).of_enc_eq fun a ↦ by
       rw [MomentProgram.power, Function.iterate_succ_apply']
       rfl
 

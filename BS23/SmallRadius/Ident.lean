@@ -25,7 +25,7 @@ In the program variables (`BS23.SmallRadius.IdCtx`): `wᵢ` the weights, `μ` th
 ## Main statements
 
 * `BS23.SmallRadius.IdCtx.H1` (**(H1)**): for every cluster `j`, modulo the equality constraints
-  (`SoS.SosPlusIdeal`), in degree `9t` with norm `n^(48t)`,
+  (a proof `SoS.Derives` with no inequality in any term), in degree `9t` with size `n^(68t)`,
   `p_j^(2t) D_j^(2t) ≤ n^m (2^16 s)^t p_j^(2t-m) D_j^t`. It is the abstract inequality
   `BS23.SmallRadius.Core.H1Data.Good.H1` for the data `IdCtx.h1Data` (`IdCtx.h1Data_good`): the
   moment axiom at `φ = v_j` (`BS23.SmallRadius.moment_axiom_bOf`, with the coefficients of `B̃`
@@ -33,14 +33,14 @@ In the program variables (`BS23.SmallRadius.IdCtx`): `wᵢ` the weights, `μ` th
   cluster bound (E2) at `b_j` for the remaining points of `j` (`IdCtx.E2`).
 * `BS23.SmallRadius.IdCtx.cross_le_dist`, `BS23.SmallRadius.IdCtx.cross_le`: for a
   pseudo-expectation `Ẽ` of degree `ℓ ≥ 22t` (the program has `ℓ = 64t`) that satisfies the
-  system up to `η` with soundness error `sosErr (sys K Bd) η (n^(50t)) ≤ 1/4`, and `j ≠ l`,
+  system up to `η` with `η n^(70t) ≤ 1/4` (the soundness error at size `n^(70t)`), and `j ≠ l`,
   `Ẽ[p_j p_l] ≤ 2 n² (2^18 s / ‖m_j - m_l‖²)^s + 1 ≤ 2 n² ρ^s + 1`, `ρ = 2^18 s / (Csep ln (1/w))`
   (`BS23.SmallRadius.Core.cross_abstract`, with the triangle identity
   `D_j + D_l - ‖m_j - m_l‖²/2 = 2 ‖β - (m_j + m_l)/2‖²`, `IdCtx.DP_add_DP_sub`).
 * `BS23.SmallRadius.IdCtx.cross_sum_le`: `∑_{j ≠ l} Ẽ[p_j p_l] ≤ k² (2 n² ρ^s + 1)`, and
   `BS23.SmallRadius.IdCtx.cross_pairs_le`, the same bound for the sum of `Ẽ[wᵢ wᵢ']` over the pairs
   of remaining points in different clusters (`IdCtx.sum_cross_eq`).
-* `BS23.SmallRadius.SRParams.pow_fifty_le`: the norm budget `n^(50t)` is at most `2^n`.
+* `BS23.SmallRadius.SRParams.pow_seventy_le`: the size budget `n^(70t)` is at most `2^n`.
 
 The hypotheses besides the good frame: `idx` is injective, nothing is cut by the budget
 (`BS23.SmallRadius.Fits d s t m Lb`), `0 ≤ K ≤ (256 s)^t`, and `Csep > 0` for `cross_le`.
@@ -89,18 +89,17 @@ theorem abs_bOf_le {nY d : ℕ} (Y : Fin nY → Fin d → ℚ) {s t m Lb : ℕ} 
   have hL := good_lay (n := 0) hfit
   have h := sum_bOf_mul_powE_of_fits (S := MvPolynomial (Fin d) ℝ) Y hfit
     (X : Fin d → MvPolynomial (Fin d) ℝ)
-  simp only [MvPolynomial.algebraMap_apply] at h
+  simp only [MvPolynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h
   rw [← List.sum_toFinset _ hL.nodupG] at h
-  have hc := congrArg (fun p : MvPolynomial (Fin d) ℝ ↦ p.coeff (Mono.toFinsupp d γ)) h
+  have hc := congrArg (fun p : MvPolynomial (Fin d) ℝ ↦ p.coeff (SoS.Solver.Mono.toFinsupp d γ)) h
   rw [coeff_sum] at hc
   have hlen : ∀ e ∈ gams d t Lb, e.length = d := fun e he ↦ ((hL.memG e).1 he).1
   rw [Finset.sum_eq_single γ (fun e he hne ↦ by
-      have hne' : Mono.toFinsupp d e ≠ Mono.toFinsupp d γ := fun h' ↦ hne
-        (Mono.toFinsupp_inj (hlen e (List.mem_toFinset.1 he)) (hlen γ hγ) h')
+      have hne' : SoS.Solver.Mono.toFinsupp d e ≠ SoS.Solver.Mono.toFinsupp d γ := fun h' ↦ hne
+        (SoS.Solver.Mono.toFinsupp_inj (hlen e (List.mem_toFinset.1 he)) (hlen γ hγ) h')
       simp [RawAlg.powE_X_eq_monomial, coeff_C_mul, coeff_monomial, hne'])
     (fun h' ↦ absurd (List.mem_toFinset.2 hγ) h')] at hc
   simp only [RawAlg.powE_X_eq_monomial, coeff_C_mul, coeff_monomial, ite_true, mul_one] at hc
-  simp only [eq_ratCast] at hc
   rw [hc, abs_mul]
   refine (mul_le_mul_of_nonneg_left (abs_coeff_le_coeffNorm1 _ _) (abs_nonneg _)).trans ?_
   have hlin : ∀ j, coeffNorm1 (∑ a, C (Y j a : ℝ) * (X a : MvPolynomial (Fin d) ℝ)) ≤ d * B :=
@@ -138,39 +137,39 @@ theorem abs_bOf_le {nY d : ℕ} (Y : Fin nY → Fin d → ℚ) {s t m Lb : ℕ} 
 
 /-! ### The norm budget -/
 
-/-- `14 L² ≤ 2^L` for `L ≥ 20`. -/
-theorem fourteen_sq_le_two_pow {L : ℕ} (hL : 20 ≤ L) : 14 * L ^ 2 ≤ 2 ^ L := by
+/-- `19 L² ≤ 2^L` for `L ≥ 20`. -/
+theorem nineteen_sq_le_two_pow {L : ℕ} (hL : 20 ≤ L) : 19 * L ^ 2 ≤ 2 ^ L := by
   induction L, hL using Nat.le_induction with
   | base => norm_num
   | succ L hL ih =>
-    have h : 14 * (L + 1) ^ 2 ≤ 2 * (14 * L ^ 2) := by nlinarith
-    calc 14 * (L + 1) ^ 2 ≤ 2 * (14 * L ^ 2) := h
+    have h : 19 * (L + 1) ^ 2 ≤ 2 * (19 * L ^ 2) := by nlinarith
+    calc 19 * (L + 1) ^ 2 ≤ 2 * (19 * L ^ 2) := h
       _ ≤ 2 * 2 ^ L := Nat.mul_le_mul_left 2 ih
       _ = 2 ^ (L + 1) := by rw [pow_succ]; ring
 
-/-- **The norm budget is at most `2^n`**: `n^(50t) ≤ 2^n` when `n ≥ 2^20` and `2^(4t) ≤ n`. -/
-theorem pow_fifty_le_two_pow {n t : ℕ} (hn : 2 ^ 20 ≤ n) (ht : 2 ^ (4 * t) ≤ n) :
-    n ^ (50 * t) ≤ 2 ^ n := by
+/-- **The size budget is at most `2^n`**: `n^(70t) ≤ 2^n` when `n ≥ 2^20` and `2^(4t) ≤ n`. -/
+theorem pow_seventy_le_two_pow {n t : ℕ} (hn : 2 ^ 20 ≤ n) (ht : 2 ^ (4 * t) ≤ n) :
+    n ^ (70 * t) ≤ 2 ^ n := by
   have hn0 : n ≠ 0 := by positivity
   set L := Nat.log 2 n with hLdef
   have hL : 2 ^ L ≤ n := Nat.pow_log_le_self 2 hn0
   have hL' : n < 2 ^ (L + 1) := Nat.lt_pow_succ_log_self (by norm_num) n
   have h4t : 4 * t < L + 1 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (ht.trans_lt hL')
   have h20 : 20 < L + 1 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (hn.trans_lt hL')
-  have h1 : n ^ (50 * t) ≤ 2 ^ ((L + 1) * (50 * t)) := by
+  have h1 : n ^ (70 * t) ≤ 2 ^ ((L + 1) * (70 * t)) := by
     rw [pow_mul 2]; exact Nat.pow_le_pow_left hL'.le _
-  have h2 : (L + 1) * (50 * t) ≤ 14 * L ^ 2 := by
-    have : 50 * t ≤ 13 * L := by omega
-    calc (L + 1) * (50 * t) ≤ (L + 1) * (13 * L) := Nat.mul_le_mul_left _ this
-      _ ≤ 14 * L ^ 2 := by nlinarith
-  calc n ^ (50 * t) ≤ 2 ^ ((L + 1) * (50 * t)) := h1
+  have h2 : (L + 1) * (70 * t) ≤ 19 * L ^ 2 := by
+    have : 70 * t ≤ 18 * L := by omega
+    calc (L + 1) * (70 * t) ≤ (L + 1) * (18 * L) := Nat.mul_le_mul_left _ this
+      _ ≤ 19 * L ^ 2 := by nlinarith
+  calc n ^ (70 * t) ≤ 2 ^ ((L + 1) * (70 * t)) := h1
     _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num)
-        (h2.trans ((fourteen_sq_le_two_pow (by omega)).trans hL))
+        (h2.trans ((nineteen_sq_le_two_pow (by omega)).trans hL))
 
-/-- `n^(50t) ≤ 2^n` under the parameter facts. -/
-theorem SRParams.pow_fifty_le {k d n : ℕ} {w R : ℝ} {s t : ℕ} (h : SRParams k d n w R s t) :
-    (n : ℝ) ^ (50 * t) ≤ 2 ^ n := by
-  exact_mod_cast pow_fifty_le_two_pow h.n_ge h.tpow_le
+/-- `n^(70t) ≤ 2^n` under the parameter facts. -/
+theorem SRParams.pow_seventy_le {k d n : ℕ} {w R : ℝ} {s t : ℕ} (h : SRParams k d n w R s t) :
+    (n : ℝ) ^ (70 * t) ≤ 2 ^ n := by
+  exact_mod_cast pow_seventy_le_two_pow h.n_ge h.tpow_le
 
 /-! ### The polynomials of a round -/
 
@@ -201,7 +200,7 @@ abbrev L : Lay := lay c.n' d c.s c.t c.Lb
 abbrev V : Type := Fin c.L.N
 
 /-- The system of the program, over `ℝ`: on the points `z_{idx i}`, with `B̃` from all points. -/
-noncomputable abbrev sys (K Bd : ℚ) : System c.V ℝ :=
+noncomputable abbrev sys (K Bd : ℚ) : System c.V :=
   realSystem (fun i ↦ c.F.z (c.idx i)) (bOf c.F.z c.t c.Lb) c.s c.t (c.t / c.s) K Bd c.Lb
 
 /-- `μₐ`. -/
@@ -294,10 +293,10 @@ end Identities
 /-- `aeval b_j (lin u) = ∑ₐ uₐ (b_j)ₐ`. -/
 theorem aeval_lin (j : Fin k) (u : Fin d → ℝ) :
     aeval (c.bP j) (lin u) = ∑ a, C (u a) * c.bP j a := by
-  simp [lin, map_sum, map_mul, aeval_X, MvPolynomial.algebraMap_eq]
+  simp [lin, map_sum, map_mul, MvPolynomial.algebraMap_eq]
 
 theorem aeval_nsq (j : Fin k) : aeval (c.bP j) (nsq d) = c.DP j := by
-  simp [nsq, DP, map_sum, map_pow, aeval_X]
+  simp [nsq, DP, map_sum, map_pow]
 
 theorem yP_eq_aeval (j : Fin k) (i : Fin c.n') :
     c.yP j i = aeval (c.bP j) (lin (c.F.ζ (c.idx i) - c.F.m j)) := by
@@ -477,7 +476,7 @@ theorem BP_d (j : Fin k) : (c.BP j).totalDegree ≤ 2 * c.t :=
 
 omit hF in
 theorem isSumSq_DP (j : Fin k) : IsSumSq (c.DP j) :=
-  IsSumSq.sum fun _ _ ↦ isSumSq_sq _
+  IsSumSq.sum fun _ _ ↦ IsSumSq.sq _
 
 end Norms
 
@@ -546,10 +545,10 @@ theorem Bsos (j : Fin k) : IsSumSq (C ((32 : ℝ) ^ c.t) * c.DP j ^ c.t - c.BP j
   rwa [map_sub, map_mul, aeval_C, MvPolynomial.algebraMap_eq, map_pow (aeval (c.bP j)) (nsq d),
     aeval_nsq, ← BP_eq_aeval c hF] at h
 
-/-- The moment axiom at `φ = v_j`, with its norm bounded by `n^(38t)`. -/
+/-- The moment axiom at `φ = v_j`, with its size bounded by `n^(56t)`. -/
 theorem ax (hfit : Fits d c.s c.t (c.t / c.s) c.Lb) {K : ℚ} (hK0 : 0 ≤ (K : ℝ))
     (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) (Bd : ℚ) (hidx : Function.Injective c.idx) (j : Fin k) :
-    SosPlusIdeal (c.sys K Bd) (5 * c.t) ((n : ℝ) ^ (38 * c.t))
+    Derives (c.sys K Bd) (5 * c.t) 0 ((n : ℝ) ^ (56 * c.t))
       (C (K : ℝ) * (∑ i, X (c.L.wv i)) ^ (c.t / c.s) * c.BP j -
         (∑ i, X (c.L.wv i) * c.xP j i ^ (2 * c.s)) ^ (c.t / c.s)) := by
   have hn := two_le_n c hF
@@ -585,14 +584,14 @@ theorem ax (hfit : Fits d c.s c.t (c.t / c.s) c.Lb) {K : ℚ} (hK0 : 0 ≤ (K : 
     have := two_pow_sixteen_s_le c hF
     have : (0 : ℝ) ≤ c.s := by positivity
     nlinarith
-  have hm2 : ((c.t / c.s : ℕ) : ℝ) + 2 ≤ n := by
-    have h1 : c.t + 2 ≤ 2 ^ (4 * c.t) := by
+  have hm2 : ((c.t / c.s : ℕ) : ℝ) + 3 ≤ n := by
+    have h1 : c.t + 3 ≤ 2 ^ (4 * c.t) := by
       have := Nat.lt_two_pow_self (n := 4 * c.t)
       omega
     have h2 := h1.trans hF.params.tpow_le
-    have : c.t / c.s + 2 ≤ n := by omega
+    have : c.t / c.s + 3 ≤ n := by omega
     exact_mod_cast this
-  have e1 : ((c.t / c.s : ℕ) : ℝ) + 2 ≤ (n : ℝ) ^ 1 := by rwa [pow_one]
+  have e1 : ((c.t / c.s : ℕ) : ℝ) + 3 ≤ (n : ℝ) ^ 1 := by rwa [pow_one]
   have e2 : 1 + |(K : ℝ)| * (n : ℝ) ^ (6 * c.t) ≤ (n : ℝ) ^ (8 * c.t + 1) := by
     have h1 : |(K : ℝ)| * (n : ℝ) ^ (6 * c.t) ≤ (n : ℝ) ^ (8 * c.t) := by
       calc |(K : ℝ)| * (n : ℝ) ^ (6 * c.t) ≤ (n : ℝ) ^ (2 * c.t) * (n : ℝ) ^ (6 * c.t) :=
@@ -606,30 +605,30 @@ theorem ax (hfit : Fits d c.s c.t (c.t / c.s) c.Lb) {K : ℚ} (hK0 : 0 ≤ (K : 
           pow_le_pow_left₀ (by positivity) (by nlinarith) _
       _ ≤ ((n : ℝ) ^ 2) ^ c.t := pow_le_pow_right₀ (by nlinarith) hmt
       _ = (n : ℝ) ^ (2 * c.t) := by rw [← pow_mul]
-  have e4 : (((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5) ^ (3 * c.t) ≤
-      (n : ℝ) ^ (27 * c.t) := by
-    calc (((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5) ^ (3 * c.t)
-        ≤ ((n : ℝ) ^ 9) ^ (3 * c.t) := by
+  have e4 : (((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5) ^ (5 * c.t) ≤
+      (n : ℝ) ^ (45 * c.t) := by
+    calc (((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5) ^ (5 * c.t)
+        ≤ ((n : ℝ) ^ 9) ^ (5 * c.t) := by
           refine pow_le_pow_left₀ (by positivity) ?_ _
           have h1 : (n : ℝ) ^ 2 + 1 ≤ (n : ℝ) ^ 3 := by nlinarith
           calc ((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5 ≤ n * (n : ℝ) ^ 3 * (n : ℝ) ^ 5 := by
                 gcongr
             _ = (n : ℝ) ^ 9 := by ring
-      _ = (n : ℝ) ^ (27 * c.t) := by rw [← pow_mul]; ring_nf
-  calc (((c.t / c.s : ℕ) : ℝ) + 2) * (1 + |(K : ℝ)| * (n : ℝ) ^ (6 * c.t)) *
+      _ = (n : ℝ) ^ (45 * c.t) := by rw [← pow_mul]; ring_nf
+  calc (((c.t / c.s : ℕ) : ℝ) + 3) * (1 + |(K : ℝ)| * (n : ℝ) ^ (6 * c.t)) *
         ((c.n' : ℝ) + 1) ^ (c.t / c.s) *
-        (((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5) ^ (3 * c.t)
-      ≤ (n : ℝ) ^ 1 * (n : ℝ) ^ (8 * c.t + 1) * (n : ℝ) ^ (2 * c.t) * (n : ℝ) ^ (27 * c.t) := by
+        (((d : ℝ) + 1) * ((n : ℝ) ^ 2 + 1) * (n : ℝ) ^ 5) ^ (5 * c.t)
+      ≤ (n : ℝ) ^ 1 * (n : ℝ) ^ (8 * c.t + 1) * (n : ℝ) ^ (2 * c.t) * (n : ℝ) ^ (45 * c.t) := by
         gcongr
-    _ = (n : ℝ) ^ (37 * c.t + 2) := by
+    _ = (n : ℝ) ^ (55 * c.t + 2) := by
         rw [← pow_add, ← pow_add, ← pow_add]; ring_nf
-    _ ≤ (n : ℝ) ^ (38 * c.t) := pow_le_pow_right₀ hn1 (by omega)
+    _ ≤ (n : ℝ) ^ (56 * c.t) := pow_le_pow_right₀ hn1 (by omega)
 
 /-- **The hypotheses of the abstract identifiability inequality** hold for every cluster. -/
 theorem h1Data_good (hidx : Function.Injective c.idx) (hfit : Fits d c.s c.t (c.t / c.s) c.Lb)
     {K : ℚ} (hK0 : 0 ≤ (K : ℝ)) (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) (Bd : ℚ) (j : Fin k) :
     (c.h1Data K Bd j).Good (n : ℝ) c.s (c.t / c.s) c.t where
-  hbool := fun i ↦ hasEq_bool i
+  hbool := fun i ↦ bool_mem i
   hW := two_le_n c hF
   hn' := n'_le c hidx
   s_pow := hF.params.s_pow
@@ -689,33 +688,33 @@ theorem DP_add_DP_sub (j l : Fin k) :
 theorem isSumSq_triangle (j l : Fin k) :
     IsSumSq (c.DP j + c.DP l - C (((c.F.m j - c.F.m l) ⬝ᵥ (c.F.m j - c.F.m l)) / 2)) := by
   rw [DP_add_DP_sub]
-  exact IsSumSq.sum fun a _ ↦ isSumSq_C_mul (by norm_num) (isSumSq_sq _)
+  exact IsSumSq.sum fun a _ ↦ isSumSq_C_mul (by norm_num) (IsSumSq.sq _)
 
 variable {w R Csep : ℝ} (hF : c.F.Good w R Csep c.s c.t)
 include hF
 
 /-- **(H1) Identifiability in sum-of-squares form.** For every cluster `j`, modulo the equality
-constraints of the program, in degree `9t` and with norm `n^(48t)`:
+constraints of the program, in degree `9t` and with size `n^(68t)`:
 
   `p_j^(2t) D_j^(2t) ≤ n^m (2^16 s)^t p_j^(2t-m) D_j^t`,
 
 where `m = t / s`, `p_j = ∑_{i ∈ T_j} wᵢ` and `D_j = ‖G⁻¹ μ - m_j‖²`. -/
 theorem H1 (hidx : Function.Injective c.idx) (hfit : Fits d c.s c.t (c.t / c.s) c.Lb)
     {K : ℚ} (hK0 : 0 ≤ (K : ℝ)) (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) (Bd : ℚ) (j : Fin k) :
-    SosPlusIdeal (c.sys K Bd) (9 * c.t) ((n : ℝ) ^ (48 * c.t))
+    Derives (c.sys K Bd) (9 * c.t) 0 ((n : ℝ) ^ (68 * c.t))
       (C ((n : ℝ) ^ (c.t / c.s) * (2 ^ 16 * c.s) ^ c.t) *
           c.pP j ^ ((2 * c.s - 1) * (c.t / c.s)) * c.DP j ^ c.t -
         c.pP j ^ (2 * c.t) * c.DP j ^ (2 * c.t)) :=
   (c.h1Data_good hF hidx hfit hK0 hK Bd j).H1
 
 /-- **The cross moment of two clusters**, with their distance `Δ² = ‖m_j - m_l‖² > 0`: for a
-pseudo-expectation `Ẽ` of degree `ℓ ≥ 22t` satisfying the program up to `η`, with soundness
-error at most `1/4` at norm `n^(50t)`,
+pseudo-expectation `Ẽ` of degree `ℓ ≥ 22t` satisfying the program up to `η`, with
+`η n^(70t) ≤ 1/4`,
 
   `Ẽ[p_j p_l] ≤ 2 n² (2^18 s / Δ²)^s + 1`. -/
 theorem cross_le_dist {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) {η : ℝ} (hη : 0 ≤ η) {K Bd : ℚ}
-    (hE : E.ApproxSatisfies (c.sys K Bd) η 0) (hℓ : 22 * c.t ≤ ℓ)
-    (hacc : sosErr (c.sys K Bd) η ((n : ℝ) ^ (50 * c.t)) ≤ 1 / 4)
+    (hE : E.ApproxSatisfies (c.sys K Bd) η) (hℓ : 22 * c.t ≤ ℓ)
+    (hacc : η * (n : ℝ) ^ (70 * c.t) ≤ 1 / 4)
     (hidx : Function.Injective c.idx) (hfit : Fits d c.s c.t (c.t / c.s) c.Lb)
     (hK0 : 0 ≤ (K : ℝ)) (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) {j l : Fin k}
     (hΔ : 0 < (c.F.m j - c.F.m l) ⬝ᵥ (c.F.m j - c.F.m l)) :
@@ -733,10 +732,10 @@ theorem cross_le_dist {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) {η : ℝ} (h�
   exact cross_abstract hη hE hW hsm hF.params.s_pos hGj.m_pos hF.params.t_pow hℓ hacc
     (H1Data.Good.Pd (H := c.h1Data K Bd j)) (H1Data.Good.Pd (H := c.h1Data K Bd l))
     (DP_d c j) (DP_d c l) hGj.Pn hGl.Pn
-    (sum_wW (fun i ↦ hasEq_bool i) (c.Tset j) hTj)
-    (card_sub_sum_wW (fun i ↦ hasEq_bool i) hW (c.Tset j) hTj) (Nat.cast_nonneg _) hTj'
-    (sum_wW (fun i ↦ hasEq_bool i) (c.Tset l) hTl)
-    (card_sub_sum_wW (fun i ↦ hasEq_bool i) hW (c.Tset l) hTl) (Nat.cast_nonneg _) hTl'
+    (sum_wW (fun i ↦ bool_mem i) hW (c.Tset j) hTj)
+    (card_sub_sum_wW (fun i ↦ bool_mem i) hW (c.Tset j) hTj) (Nat.cast_nonneg _) hTj'
+    (sum_wW (fun i ↦ bool_mem i) hW (c.Tset l) hTl)
+    (card_sub_sum_wW (fun i ↦ bool_mem i) hW (c.Tset l) hTl) (Nat.cast_nonneg _) hTl'
     (c.H1 hF hidx hfit hK0 hK Bd j) (c.H1 hF hidx hfit hK0 hK Bd l) hΔ (isSumSq_triangle c j l)
 
 /-- `Csep ln (1/w) > 0` for `Csep > 0`. -/
@@ -747,8 +746,8 @@ theorem sep_pos (hCsep : 0 < Csep) : 0 < Csep * Real.log (1 / w) := by
 /-- **The cross moment of two distinct clusters**: with `ρ = 2^18 s / (Csep ln (1/w))`,
 `Ẽ[p_j p_l] ≤ 2 n² ρ^s + 1` for `j ≠ l`. -/
 theorem cross_le {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) {η : ℝ} (hη : 0 ≤ η) {K Bd : ℚ}
-    (hE : E.ApproxSatisfies (c.sys K Bd) η 0) (hℓ : 22 * c.t ≤ ℓ)
-    (hacc : sosErr (c.sys K Bd) η ((n : ℝ) ^ (50 * c.t)) ≤ 1 / 4)
+    (hE : E.ApproxSatisfies (c.sys K Bd) η) (hℓ : 22 * c.t ≤ ℓ)
+    (hacc : η * (n : ℝ) ^ (70 * c.t) ≤ 1 / 4)
     (hidx : Function.Injective c.idx) (hfit : Fits d c.s c.t (c.t / c.s) c.Lb)
     (hK0 : 0 ≤ (K : ℝ)) (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) (hCsep : 0 < Csep) {j l : Fin k}
     (hjl : j ≠ l) :
@@ -768,8 +767,8 @@ theorem cross_le {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) {η : ℝ} (hη : 0
 /-- **The cross moments**: with `ρ = 2^18 s / (Csep ln (1/w))`,
 `∑_{j ≠ l} Ẽ[p_j p_l] ≤ k² (2 n² ρ^s + 1)`. -/
 theorem cross_sum_le {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) {η : ℝ} (hη : 0 ≤ η) {K Bd : ℚ}
-    (hE : E.ApproxSatisfies (c.sys K Bd) η 0) (hℓ : 22 * c.t ≤ ℓ)
-    (hacc : sosErr (c.sys K Bd) η ((n : ℝ) ^ (50 * c.t)) ≤ 1 / 4)
+    (hE : E.ApproxSatisfies (c.sys K Bd) η) (hℓ : 22 * c.t ≤ ℓ)
+    (hacc : η * (n : ℝ) ^ (70 * c.t) ≤ 1 / 4)
     (hidx : Function.Injective c.idx) (hfit : Fits d c.s c.t (c.t / c.s) c.Lb)
     (hK0 : 0 ≤ (K : ℝ)) (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) (hCsep : 0 < Csep) :
     ∑ j, ∑ l ∈ univ.filter (· ≠ j), E (c.pP j * c.pP l) ≤
@@ -802,8 +801,8 @@ theorem sum_cross_eq {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) :
   set cl : Fin c.n' → Fin k := fun i ↦ c.F.ℓ (c.idx i) with hcl
   have hpp : ∀ j l, E (c.pP j * c.pP l) = ∑ i ∈ c.Tset j, ∑ i' ∈ c.Tset l, f i i' :=
     fun j l ↦ by
-      rw [pP, pP, Finset.sum_mul_sum, E.map_sum]
-      exact sum_congr rfl fun i _ ↦ E.map_sum _ _
+      rw [pP, pP, Finset.sum_mul_sum, map_sum]
+      exact sum_congr rfl fun i _ ↦ map_sum E _ _
   simp only [hpp]
   rw [← Finset.sum_fiberwise univ cl
     (fun i ↦ ∑ i' ∈ univ.filter (fun i' ↦ cl i ≠ cl i'), f i i')]
@@ -829,8 +828,8 @@ theorem sum_cross_eq {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) :
 /-- **The cross moments, pairwise**: the sum of `Ẽ[wᵢ wᵢ']` over the pairs of remaining points in
 different clusters is at most `k² (2 n² ρ^s + 1)`, `ρ = 2^18 s / (Csep ln (1/w))`. -/
 theorem cross_pairs_le {ℓ : ℕ} (E : PseudoExpectation c.V ℓ) {η : ℝ} (hη : 0 ≤ η) {K Bd : ℚ}
-    (hE : E.ApproxSatisfies (c.sys K Bd) η 0) (hℓ : 22 * c.t ≤ ℓ)
-    (hacc : sosErr (c.sys K Bd) η ((n : ℝ) ^ (50 * c.t)) ≤ 1 / 4)
+    (hE : E.ApproxSatisfies (c.sys K Bd) η) (hℓ : 22 * c.t ≤ ℓ)
+    (hacc : η * (n : ℝ) ^ (70 * c.t) ≤ 1 / 4)
     (hidx : Function.Injective c.idx) (hfit : Fits d c.s c.t (c.t / c.s) c.Lb)
     (hK0 : 0 ≤ (K : ℝ)) (hK : (K : ℝ) ≤ (256 * c.s) ^ c.t) (hCsep : 0 < Csep) :
     ∑ i, ∑ i' ∈ univ.filter (fun i' ↦ c.F.ℓ (c.idx i) ≠ c.F.ℓ (c.idx i')),

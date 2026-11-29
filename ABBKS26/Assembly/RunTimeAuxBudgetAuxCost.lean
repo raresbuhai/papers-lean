@@ -1,12 +1,12 @@
 module
 
 public import ABBKS26.Assembly.RunTimeAuxPadding
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
-public import Complexity.Computability.Machines.Turing.MultiTape.Internal.OCountedIteration
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OCountedIteration
 public import Mathlib.Computability.Partrec
 
 /-! # Computations with a separately accounted size -/
@@ -66,7 +66,7 @@ theorem prod {δ : Type} {enc₂ : δ ↪ List Bool} {f : α → β} {g : α →
 theorem unaryOfBinary {f : α → ℕ} (hf : Feasible size f encIn encNat)
     (hv : PolyBounded size f) : Feasible size f encIn encUnary := by
   have hu : Feasible (id : ℕ → ℕ) id encNat encUnary :=
-    ⟨_, _, (PolyBounded.self.add (.const 1)).pow 2, .self, ComputableInO.natToUnary⟩
+    ⟨_, _, .self, .self, ComputableInO.natToUnary⟩
   exact hu.comp hf hv
 
 theorem add {f g : α → ℕ} (hf : Feasible size f encIn encUnary)

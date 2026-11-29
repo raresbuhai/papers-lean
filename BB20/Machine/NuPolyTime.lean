@@ -26,13 +26,6 @@ theorem rat_ofUnary' {k : α → ℕ} (hk : ComputableInPolyTime k input encUnar
     ComputableInPolyTime (fun a => (k a : ℚ)) input encRat :=
   rat_natCast' (unary_to_binary.comp hk)
 
-/-- A case distinction on a decidable proposition. -/
-theorem ite_prop' {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]
-    {f g : α → β} (hp : ComputableInPolyTime (fun a => decide (p a)) input encBool)
-    (hf : ComputableInPolyTime f input encB) (hg : ComputableInPolyTime g input encB) :
-    ComputableInPolyTime (fun a => if p a then f a else g a) input encB :=
-  ite_decide hp hf hg
-
 theorem agreeAt' {u : α → ℕ} {L : α → List ℕ} {x : α → List Bool} {b : α → Bool}
     {y : α → List Bool} (hu : ComputableInPolyTime u input encUnary)
     (hL : ComputableInPolyTime L input (encList encUnary))
@@ -43,7 +36,7 @@ theorem agreeAt' {u : α → ℕ} {L : α → List ℕ} {x : α → List Bool} {
   have htest : ComputableInPolyTime (fun p : α × ℕ => (y p.1).getD p.2 false ==
       if p.2 = u p.1 then b p.1 else (x p.1).getD p.2 false) (encPair input encUnary) encBool :=
     beq (bitsGetDWithInput (hy.comp (fst _ _)) (snd _ _) false)
-      (ite_prop' (decide_eq' (snd _ _) (hu.comp (fst _ _))) (hb.comp (fst _ _))
+      (ite_decide (decide_eq' (snd _ _) (hu.comp (fst _ _))) (hb.comp (fst _ _))
         (bitsGetDWithInput (hx.comp (fst _ _)) (snd _ _) false))
   exact allWithInput (test := fun a i => (y a).getD i false ==
       if i = u a then b a else (x a).getD i false) hL htest

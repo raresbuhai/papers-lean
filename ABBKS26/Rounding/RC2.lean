@@ -64,7 +64,7 @@ structure RCEncoding (I : ComplementInput d) where
   degree_eq : raw.degree = I.degree
   tolerance_eq : raw.epsilon = I.tolerance
   represents : RawRep raw problem
-  objective_degree : ∀ f ∈ problem.2.2.2.1 :: problem.2.2.2.2,
+  objective_degree : ∀ f ∈ problem.linearTerm :: problem.squaredTerms,
     (f.toPoly problem.numVars).totalDegree ≤ problem.degree
   ball_le : ballBound I.system I.degree I.tolerance I.M₁ I.X ≤ (raw.ball : ℝ)
   norm_one_le : 1 ≤ normBound
@@ -123,7 +123,9 @@ theorem roundComplement_spec
   have htarget := RawTransport.target_of_satisfies raw problem hrep
     I.radius I.rankBound B v hv.1 y hy hs'
   have hconcentrated := RawTransport.concentrated_of_complement raw problem hrep
-    (by simpa only [hsys, hdeg] using hA) hvalid I.radius I.rankBound B I.M₂ R hR hr
+    (by simpa only [hsys, hdeg] using hA) hvalid
+    ⟨_, RawTransport.satisfiesProblem_of_satisfies raw problem hrep y hs'⟩
+    I.radius I.rankBound B I.M₂ R hR hr
     (by simpa only [hεeq] using hε) (by rw [hεeq]; exact_mod_cast hε1)
     (by simpa only [hsys] using hcomp) hγ hγ1 hr1 hB
     (by simpa only [hεeq] using hsmall')

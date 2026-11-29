@@ -14,8 +14,8 @@ COLT 2026, [arXiv:2411.12438](https://arxiv.org/abs/2411.12438).
   (in their full versions, Theorems 5.2 and 6.2), stated without proof. This file and what it
   imports are all a reader needs to check.
 * `ABBKS26/Model.lean`: the definitions they are stated in.
-* `ABBKS26/Common/`, `ABBKS26/SoS/`: shared definitions, Gram factors, and normed sum-of-squares
-  inequalities.
+* `ABBKS26/Common/`, `ABBKS26/SoS/`: shared definitions, Gram factors, linear sum-of-squares
+  proofs, and the sum-of-squares inequalities of Section 3.1.
 * `ABBKS26/Rounding/`: the paper's Section 4, deterministic subspace rounding (Algorithm 1,
   Theorem 4.1) and the orthogonal-complement system (Lemma 4.3, Theorem 4.2).
 * `ABBKS26/Centered/`: Section 5.1, the centered constraint system and the subspace theorem for

@@ -1,11 +1,11 @@
 module
 
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunPropLists
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
-public import Complexity.Computability.Machines.Turing.MultiTape.Universal.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunPropLists
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Universal.PolyTime
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 

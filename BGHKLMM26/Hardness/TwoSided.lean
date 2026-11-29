@@ -1,20 +1,21 @@
 module
 
-public import Complexity.Computability.Complexity.Classes.Promise.Randomized
-public import Complexity.Computability.Complexity.Classes.BPP.Amplification
-import Complexity.Computability.Complexity.Classes.SharpP.Probability
-import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import Complexity.Computability.Probabilistic.CoinTape
-import Complexity.Computability.Probabilistic.PPT.Capture
-import Complexity.Computability.Probabilistic.Sampling
-import Complexity.Probability.PMF.Event
-import Complexity.Probability.PMF.Uniform
+public import CslibFrontier.Computability.Complexity.Classes.Promise.Randomized
+public import CslibFrontier.Computability.Complexity.Classes.BPP.Amplification
+import CslibFrontier.Computability.Complexity.Classes.SharpP.Probability
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+import CslibFrontier.Computability.Probabilistic.CoinTape
+import CslibFrontier.Computability.Probabilistic.PPT.Capture
+import CslibFrontier.Computability.Probabilistic.Sampling
+import CslibFrontier.Probability.PMF.Event
+import CslibFrontier.Probability.PMF.EventBind
+import CslibFrontier.Probability.PMF.Uniform
 
 /-!
 # Randomized reductions with two-sided error
 
-complexitylib's randomized reductions (`Cslib.Complexity.PromiseProblem.RPReducible`) err only on
+cslib-frontier's randomized reductions (`Cslib.Complexity.PromiseProblem.RPReducible`) err only on
 no-instances. The reduction of [BGHKLMM26, Section 6] samples a sparse graph, and may fail on both
 sides. `BGHKLMM26.Hard.RandReducible` allows error `1/10` on both, and `PromiseBPP` is closed under
 it (`BGHKLMM26.Hard.RandReducible.mem_PromiseBPP`): run the reduction, then a solver for the target

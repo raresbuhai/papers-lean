@@ -631,20 +631,20 @@ theorem modelHyp_of_goodNoise {k d n : ℕ} (M : Mixture k d) (hS : M.S.PosDef)
 /-! ### The algorithm side of the analysis -/
 
 /-- **The success probability over the coins.** For an input `x` with `n > 0` points and labels
-`ℓ` satisfying `ModelHyp` (with `wmin = x.wmin`, `t = tDeg r x`), if the program is valid and the
-error `e` is small, the pivot read from the coins gives a separating bipartition with probability
-at least `1 - 100 δ - n / 2^b` over `m ≥ b` coins, `b = coinBits n Kc`, where `δ ≥ δ₁` is the
-fraction of bad pairs. -/
+`ℓ` satisfying `ModelHyp` (with `wmin = x.wmin`, `t = tDeg r x`), if the program is valid and
+satisfied and the error `e` is small, the pivot read from the coins gives a separating bipartition
+with probability at least `1 - 100 δ - n / 2^b` over `m ≥ b` coins, `b = coinBits n Kc`, where
+`δ ≥ δ₁` is the fraction of bad pairs. -/
 theorem le_coinProb_sep {r Kc k : ℕ} (hr : 1 ≤ r) (x : BipartitionInput)
     (hn : 0 < x.points.length) (hw : 0 < x.wmin) (ℓ : Fin x.points.length → Fin k) {e G : ℝ}
     (hM : ModelHyp ℓ (xR x) (tDeg r x) (x.wmin : ℝ) e G)
-    (hP : (progOf r x (Lg r x)).Valid)
+    (hP : Solvable (progOf r x (Lg r x)))
     (he : (258 : ℝ) ^ tDeg r x * (3 * 4 ^ tDeg r x * G * e) ≤ 1 / 2)
     {δ : ℝ} (hδ : PA.delta1 r (sDeg x) (258 ^ tDeg r x) e ≤ δ) (hδ1 : δ ≤ 1 / 10000)
     {m : ℕ} (hm : coinBits x.points.length Kc ≤ m) :
     1 - 100 * δ - x.points.length / 2 ^ coinBits x.points.length Kc ≤
       coinProb m (fun c ↦ IsSeparatingBipartition ℓ (sepAlg r Kc (x, c))) := by
-  obtain ⟨E, hE, -⟩ := alg_spec (Kc := Kc) hr [] (pow_le_Lg r x) (correct_outOf hP)
+  obtain ⟨E, hE, -⟩ := alg_spec (Kc := Kc) hr [] (pow_le_Lg r x) hP (budgetOK_progOf r x)
   obtain ⟨mm, ζ, N, hx, hN, hNdeg, hmc, hgl, hcard⟩ := hM
   have hPA : PAHyp ℓ (xR x) mm ζ lin r (sDeg x) (tDeg r x) E N (x.wmin : ℝ)
       (258 ^ tDeg r x) e G :=
@@ -754,7 +754,8 @@ theorem le_coinProb_of_goodNoise {k d n : ℕ} (M : Mixture k d) (hS : M.S.PosDe
       sqNormIn M.S (M.μ a₀ - M.μ b₀) := by
     change 16 * ((t : ℕ) : ℝ) ≤ _
     linarith
-  have hP : (progOf r ⟨q, wmin, roundedSample rr ω⟩ (Lg r ⟨q, wmin, roundedSample rr ω⟩)).Valid :=
+  have hP : Solvable (progOf r ⟨q, wmin, roundedSample rr ω⟩
+      (Lg r ⟨q, wmin, roundedSample rr ω⟩)) :=
     progOf_valid_of_sample M hS rr ω hn hC hwmin rfl hr le_rfl hsize (hmc _ hst) (hmc _ le_rfl)
       hsep_s hsep_t (pow_le_Lg r _)
   have hMod := modelHyp_of_goodNoise M hS hrr hn hw0 hw1 hw hG hη1 hηw hd hcv'

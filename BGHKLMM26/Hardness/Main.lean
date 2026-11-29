@@ -6,7 +6,7 @@ public import BGHKLMM26.Hardness.KKMORobust
 public import BGHKLMM26.Hardness.Machine
 public import BGHKLMM26.Hardness.Enlarge
 public import BGHKLMM26.GW
-public import Complexity.Computability.Probabilistic.Sampling
+public import CslibFrontier.Computability.Probabilistic.Sampling
 
 /-!
 # Theorem 1.2, assuming the robust Majority is Stablest theorem

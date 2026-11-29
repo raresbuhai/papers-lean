@@ -16,7 +16,7 @@ open Turing.MultiTapeTM ComputableInPolyTime
 /-- Degree eight makes the interpolation constants fixed. Only their exponents depend
 on the dimension, so the ball has polynomially many bits. -/
 def ball (d : ℕ) (ε M X : ℚ) : ℚ :=
-  2 + X ^ 2 + 4 * (d + 1 : ℚ) ^ 4 * (SoS.interpBound 4 : ℚ) ^ (2 * d) *
+  2 + X ^ 2 + 4 * (d + 1 : ℚ) ^ 4 * (SoS.Solver.interpBound 4 : ℚ) ^ (2 * d) *
     5 ^ d * 5 ^ d * (2 * M + 2 * ε + 6 * (d + 1 : ℚ) ^ 2) * 4 ^ 8
 
 theorem ball_polytime_of {α : Type} {enc : α ↪ List Bool}
@@ -31,7 +31,7 @@ theorem ball_polytime_of {α : Type} {enc : α ↪ List Bool}
   exact rat_add' (rat_add' (const 2) (FrameAux.Linear.rat_pow' hX (const 2)))
     (rat_mul' (rat_mul' (rat_mul' (rat_mul' (rat_mul'
       (rat_mul' (const 4) (FrameAux.Linear.rat_pow' hdQ (const 4)))
-      (FrameAux.Linear.rat_pow' (const (SoS.interpBound 4 : ℚ))
+      (FrameAux.Linear.rat_pow' (const (SoS.Solver.interpBound 4 : ℚ))
         (unary_mul' (const 2) hd))) hfive) hfive)
       (rat_add' (rat_add' (rat_mul' (const 2) hM) (rat_mul' (const 2) hε))
         (rat_mul' (const 6) (FrameAux.Linear.rat_pow' hdQ (const 2)))))

@@ -21,7 +21,7 @@ quantities are close to the ideal ones for the vectors `v = BGHKLMM26.Alg.vAlg`:
 
 namespace BGHKLMM26.Alg
 
-open Real Factor Num SoS.Loop Gaussian Finset GW
+open Real Factor Num SoS.Solver.Loop Gaussian Finset GW
 open scoped RealInnerProductSpace
 
 /-! ### Sizes -/
@@ -289,7 +289,7 @@ theorem sum_zipWith_mul (a b : List ℚ) (h : a.length = b.length) :
       simp
 
 theorem length_coefL (k : ℕ) : (coefL Q₀ I k).length = k := by
-  simp [coefL, SoS.PDTestRows.cof]
+  simp [coefL, SoS.Solver.PDTestRows.cof]
 
 /-- The sum in the `k`-th projection. -/
 theorem zipWith_coefL (k : ℕ) :

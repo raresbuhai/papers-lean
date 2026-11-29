@@ -1,7 +1,7 @@
 module
 
 public import ABBKS26.Assembly.ExecData
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
 
 /-! Rational inverse square roots for the final frame normalization (LA5). -/
 
@@ -14,12 +14,12 @@ open Encoding (encRat)
 open Turing.MultiTapeTM ComputableInPolyTime
 open scoped BigOperators
 
-theorem sqrtP_nonneg (p : ℕ) (q : ℚ) : 0 ≤ SoS.Loop.sqrtP p q := by
-  unfold SoS.Loop.sqrtP
+theorem sqrtP_nonneg (p : ℕ) (q : ℚ) : 0 ≤ SoS.Solver.Loop.sqrtP p q := by
+  unfold SoS.Solver.Loop.sqrtP
   positivity
 
 theorem sqrtP_le (p : ℕ) {q : ℚ} (hq : 0 ≤ q) :
-    (SoS.Loop.sqrtP p q : ℝ) ≤ Real.sqrt q := by
+    (SoS.Solver.Loop.sqrtP p q : ℝ) ≤ Real.sqrt q := by
   have hf : 0 ≤ ⌊q * 4 ^ p⌋ := Int.floor_nonneg.mpr (by positivity)
   have hcast : (⌊q * 4 ^ p⌋.natAbs : ℚ) = (⌊q * 4 ^ p⌋ : ℚ) := by
     rw [Nat.cast_natAbs, Int.cast_abs, abs_of_nonneg (by exact_mod_cast hf)]
@@ -30,23 +30,23 @@ theorem sqrtP_le (p : ℕ) {q : ℚ} (hq : 0 ≤ q) :
   have hfour : (4 : ℚ) ^ p = ((2 : ℚ) ^ p) ^ 2 := by
     rw [← pow_mul, Nat.mul_comm p 2, pow_mul]
     norm_num
-  have hsq : SoS.Loop.sqrtP p q ^ 2 ≤ q := by
-    unfold SoS.Loop.sqrtP
+  have hsq : SoS.Solver.Loop.sqrtP p q ^ 2 ≤ q := by
+    unfold SoS.Solver.Loop.sqrtP
     rw [div_pow, div_le_iff₀ (by positivity)]
     simpa only [hfour] using hs
-  have hsq' : (SoS.Loop.sqrtP p q : ℝ) ^ 2 ≤ (Real.sqrt q) ^ 2 := by
+  have hsq' : (SoS.Solver.Loop.sqrtP p q : ℝ) ^ 2 ≤ (Real.sqrt q) ^ 2 := by
     rw [Real.sq_sqrt (by exact_mod_cast hq)]
     exact_mod_cast hsq
   exact (sq_le_sq₀ (by exact_mod_cast sqrtP_nonneg p q) (Real.sqrt_nonneg _)).mp hsq'
 
 /-- Two guard bits ensure strict positivity throughout the interval `[1,4)`. -/
-def invSqrt (p : ℕ) (q : ℚ) : ℚ := SoS.Loop.sqrtP (p + 2) (1 / q)
+def invSqrt (p : ℕ) (q : ℚ) : ℚ := SoS.Solver.Loop.sqrtP (p + 2) (1 / q)
 
 theorem invSqrt_polytime {α : Type} {enc : α ↪ List Bool} {p : α → ℕ} {q : α → ℚ}
     (hp : ComputableInPolyTime p enc encUnary)
     (hq : ComputableInPolyTime q enc encRat) :
     ComputableInPolyTime (fun x ↦ invSqrt (p x) (q x)) enc encRat :=
-  SoS.PolyTime.sqrtP' (unary_add' hp (const 2)) (rat_div' (const 1) hq)
+  SoS.Solver.PolyTime.sqrtP' (unary_add' hp (const 2)) (rat_div' (const 1) hq)
 
 theorem invSqrt_spec (p : ℕ) {q : ℚ} (hq : 1 ≤ q ∧ q < 4) :
     0 < invSqrt p q ∧ |((invSqrt p q ^ 2 * q : ℚ) : ℝ) - 1| ≤ 1 / (2 : ℝ) ^ p := by
@@ -73,7 +73,7 @@ theorem invSqrt_spec (p : ℕ) {q : ℚ} (hq : 1 ≤ q ∧ q < 4) :
       sqrtP_le (p + 2) (q := 1 / q) (by positivity)
   have herr : |r - t| ≤ δ := by
     simpa only [r, invSqrt, Rat.cast_div, Rat.cast_one, t, δ] using
-      SoS.Loop.abs_sqrtP_sub_le (p + 2) (r := 1 / q) (by positivity)
+      SoS.Solver.Loop.abs_sqrtP_sub_le (p + 2) (r := 1 / q) (by positivity)
   have hδ : δ ≤ 1 / 4 := by
     dsimp only [δ]
     rw [pow_add]
@@ -140,10 +140,10 @@ theorem normalizePrecision_polytime {α : Type} {enc : α ↪ List Bool}
     (hζ : ComputableInPolyTime ζ enc encRat) :
     ComputableInPolyTime (fun x ↦ normalizePrecision (d x) (ζ x)) enc encUnary := by
   have hq := rat_div' (rat_add' (rat_natCast' (unary_to_binary.comp hd)) (const 1)) hζ
-  have hceil := ComputableTidilyInPolyTime.intBin_toNat.comp
-    (ComputableTidilyInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hq)).tidy)
+  have hceil := ComputableInPolyTime.intBin_toNat.comp
+    (ComputableInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hq)))
   have hc : ComputableInPolyTime (fun x ↦ ⌈(d x + 1 : ℚ) / ζ x⌉₊) enc encNat := by
-    refine (ComputableInPolyTime.of_tidy hceil).of_enc_eq fun x ↦ ?_
+    refine hceil.of_enc_eq fun x ↦ ?_
     congr 1
   exact binary_clog_two.comp hc
 

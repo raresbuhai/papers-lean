@@ -139,7 +139,8 @@ theorem toBP_stripL {BY L : ℕ} (Q : List (List (List ℕ))) (hQ : S.toBP BY L 
       (S.toBP BY L (stripL fl BY L Q)).map constantCoeff ≠ 0 := by
   obtain ⟨j₀, i₀, h₀⟩ : ∃ j i, ((S.toBP BY L Q).coeff j).coeff i ≠ 0 := by
     by_contra hcon
-    refine hQ (Polynomial.ext fun j ↦ Polynomial.ext fun i ↦ ?_)
+    refine hQ ?_
+    ext j i
     rw [coeff_zero, coeff_zero]
     by_contra hne
     exact hcon ⟨j, i, hne⟩

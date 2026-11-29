@@ -63,7 +63,7 @@ outputs are read through the pseudo-expectations behind them.
 
 namespace BS23.ColinearSoS
 
-open MvPolynomial SoS SoS.Solver SoS.Poly Matrix Colinear
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly Matrix Colinear
 open Separating (whiten W kappa acc acc_pos solve qvOf)
 
 variable {n d : ℕ}
@@ -104,16 +104,16 @@ def progUY (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : Problem :=
 def progLY (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : Problem :=
   probL Lb (tCol wmin) (whiten Y) (kappa (empCov Y))
 
-/-- The solver output of program U. -/
-def outU (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : SoS.Solver.Output :=
-  solve Lb (progUY wmin Lb Y)
+/-- The solver output of program U (its moments, empty if it reports no solution). -/
+def outU (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : RawPoly :=
+  (solve Lb (progUY wmin Lb Y)).getD []
 
-/-- The solver output of program L. -/
-def outL (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : SoS.Solver.Output :=
-  solve Lb (progLY wmin Lb Y)
+/-- The solver output of program L (its moments, empty if it reports no solution). -/
+def outL (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : RawPoly :=
+  (solve Lb (progLY wmin Lb Y)).getD []
 
 /-- `(1/n) ∑ⱼ Ẽ ⟨Xⱼ, v⟩^r`, read off the pseudo-moments `out` (`BS23.Separating.qvOf`). -/
-def momVal (Lb r : ℕ) (X : Fin n → Fin d → ℚ) (out : SoS.Solver.Output) : ℚ :=
+def momVal (Lb r : ℕ) (X : Fin n → Fin d → ℚ) (out : RawPoly) : ℚ :=
   (n : ℚ)⁻¹ * ∑ j, qvOf d Lb r out (X j)
 
 /-- `OPT_U = (1/n) ∑ⱼ Ẽ_U ⟨Xⱼ, v⟩^(2s)`, read off the output of program U. -/
@@ -122,7 +122,7 @@ def optU (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : ℚ :=
 
 /-- **The chosen output**: that of program U if `OPT_U ≥ (5s)^s`, else that of program L (which
 is only solved in that case). -/
-def outC (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : SoS.Solver.Output :=
+def outC (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ) : RawPoly :=
   let oU := outU wmin Lb Y
   if testU wmin ≤ momVal Lb (2 * sCol wmin) (whiten Y) oU then oU else outL wmin Lb Y
 
@@ -131,15 +131,15 @@ def pairExp (d a b : ℕ) : List ℕ :=
   (List.range d).map fun i => (if i = a then 1 else 0) + (if i = b then 1 else 0)
 
 /-- `M_ab = Ẽ[v_a v_b]`: the coefficient of `v_a v_b` in the pseudo-moments `out`. -/
-def momOut (d : ℕ) (out : SoS.Solver.Output) (a b : ℕ) : ℚ :=
-  SoS.Poly.coeff d out (pairExp d a b)
+def momOut (d : ℕ) (out : RawPoly) (a b : ℕ) : ℚ :=
+  SoS.Solver.Poly.coeff d out (pairExp d a b)
 
 /-- The first index `j* < d` with the largest `M_jj` (`0` if `d = 0`). -/
-def jstarOut (d : ℕ) (out : SoS.Solver.Output) : ℕ :=
+def jstarOut (d : ℕ) (out : RawPoly) : ℕ :=
   argmaxFrom (fun j => momOut d out j j) (List.range d) 0
 
 /-- The column `â = M e_{j*}` of the pseudo-moment matrix. -/
-def ahatOut (d : ℕ) (out : SoS.Solver.Output) : Fin d → ℚ :=
+def ahatOut (d : ℕ) (out : RawPoly) : Fin d → ℚ :=
   fun i => momOut d out i (jstarOut d out)
 
 section Field
@@ -269,16 +269,16 @@ end AlgC
 
 /-- **Reading `Ẽ[v_a v_b]`**: if `out` lists the pseudo-moments of `Ẽ` (of degree `ℓ ≥ 2`), then
 `M_ab = Ẽ[v_a v_b]`. -/
-theorem momOut_eq {ℓ : ℕ} (hℓ : 2 ≤ ℓ) {out : SoS.Solver.Output}
+theorem momOut_eq {ℓ : ℕ} (hℓ : 2 ≤ ℓ) {out : RawPoly}
     {E : PseudoExpectation (Fin d) ℓ} (hE : HasMoments E (out.toPoly d)) (a b : Fin d) :
     (momOut d out a b : ℝ) = E (X a * X b) := by
   have hdeg : (Finsupp.single a 1 + Finsupp.single b 1 : Fin d →₀ ℕ).degree ≤ ℓ := by
     rw [map_add, Finsupp.degree_single, Finsupp.degree_single]
     exact hℓ
   rw [momOut, ← coeff_toPoly out (AlgC.length_pairExp d a b), AlgC.toFinsupp_pairExp,
-    ← hE _ hdeg, X, X, monomial_mul_monomial, one_mul]
+    ← hE.1 _ hdeg, X, X, monomial_mul_monomial, one_mul]
 
-theorem jstarOut_lt (hd : 0 < d) (out : SoS.Solver.Output) : jstarOut d out < d := by
+theorem jstarOut_lt (hd : 0 < d) (out : RawPoly) : jstarOut d out < d := by
   have h := (argmaxFrom_spec (fun j => momOut d out j j) (List.range d) 0).1
   rcases List.mem_cons.1 h with h | h
   · rw [jstarOut, h]
@@ -286,18 +286,18 @@ theorem jstarOut_lt (hd : 0 < d) (out : SoS.Solver.Output) : jstarOut d out < d 
   · exact List.mem_range.1 h
 
 /-- `j*` maximizes `M_jj`. -/
-theorem momOut_le_jstarOut (out : SoS.Solver.Output) {i : ℕ} (hi : i < d) :
+theorem momOut_le_jstarOut (out : RawPoly) {i : ℕ} (hi : i < d) :
     momOut d out i i ≤ momOut d out (jstarOut d out) (jstarOut d out) :=
   (argmaxFrom_spec (fun j => momOut d out j j) (List.range d) 0).2 i
     (List.mem_cons_of_mem _ (List.mem_range.2 hi))
 
 /-- **Reading `(1/n) ∑ⱼ Ẽ ⟨Xⱼ, v⟩^r`**: if `out` lists the pseudo-moments of `Ẽ` up to degree
 `ℓ ≥ r` and nothing is cut, it is `Ẽ Φ̂_r`. -/
-theorem momVal_eq {ℓ Lb r : ℕ} {out : SoS.Solver.Output} {E : PseudoExpectation (Fin d) ℓ}
+theorem momVal_eq {ℓ Lb r : ℕ} {out : RawPoly} {E : PseudoExpectation (Fin d) ℓ}
     (hE : HasMoments E (out.toPoly d)) (hr : r ≤ ℓ) (hLb : (d + 1) ^ r ≤ Lb)
     (X : Fin n → Fin d → ℚ) :
     (momVal Lb r X out : ℝ) = E (empPoly (fun j k => (X j k : ℝ)) r) := by
-  rw [momVal, empPoly, E.map_smul, E.map_sum, Rat.cast_mul, Rat.cast_sum, Rat.cast_inv,
+  rw [momVal, empPoly, map_smul, smul_eq_mul, map_sum, Rat.cast_mul, Rat.cast_sum, Rat.cast_inv,
     Rat.cast_natCast]
   congr 1
   exact Finset.sum_congr rfl fun j _ => Separating.qvOf_eq hE hr hLb (X j)
@@ -328,7 +328,7 @@ theorem colLabels_eq_of_hasMoments {k : ℕ} (hk : 2 ≤ k) (hd : 0 < d) {wmin :
 `out`, for the points `Y` (real points `y = ptsR Y`, `D = diag(kappa (empCov y))`) and slack
 `η`: the moments, bounded values, the equality `vᵀDv = 1` against sums of squares, and
 `M_ab = Ẽ[v_a v_b]`. -/
-structure SolPE (m : ℕ) (Y : Fin n → Fin d → ℚ) (η : ℝ) (out : SoS.Solver.Output)
+structure SolPE (m : ℕ) (Y : Fin n → Fin d → ℚ) (η : ℝ) (out : RawPoly)
     (E : PseudoExpectation (Fin d) (2 * m)) : Prop where
   /-- The output lists the pseudo-moments of `Ẽ`. -/
   moments : HasMoments E (out.toPoly d)
@@ -350,7 +350,7 @@ structure SpecU (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ)
     (E : PseudoExpectation (Fin d) (2 * sCol wmin)) : Prop extends
     SolPE (sCol wmin) Y (2 * acc (progUY wmin Lb Y)) (outU wmin Lb Y) E where
   /-- `Ẽ` satisfies the constraints with slack `2 acc`. -/
-  approx : E.ApproxSatisfies (progUY wmin Lb Y).system (2 * (acc (progUY wmin Lb Y) : ℝ)) 0
+  approx : E.ApproxSatisfies (progUY wmin Lb Y).system (2 * (acc (progUY wmin Lb Y) : ℝ))
   /-- Near-optimality against every feasible real point. -/
   opt : ∀ v : Fin d → ℝ, ∑ i, v i ^ 2 ≤ 256 →
     eval v (quadPoly (diagonal (kappa (empCov (ptsR Y))))) = 1 →
@@ -367,7 +367,7 @@ structure SpecL (wmin : ℚ) (Lb : ℕ) (Y : Fin n → Fin d → ℚ)
     (E : PseudoExpectation (Fin d) (2 * tCol wmin)) : Prop extends
     SolPE (tCol wmin) Y (2 * acc (progLY wmin Lb Y)) (outL wmin Lb Y) E where
   /-- `Ẽ` satisfies the constraints with slack `2 acc`. -/
-  approx : E.ApproxSatisfies (progLY wmin Lb Y).system (2 * (acc (progLY wmin Lb Y) : ℝ)) 0
+  approx : E.ApproxSatisfies (progLY wmin Lb Y).system (2 * (acc (progLY wmin Lb Y) : ℝ))
   /-- Near-optimality against every feasible real point. -/
   opt : ∀ v : Fin d → ℝ, ∑ i, v i ^ 2 ≤ 256 →
     eval v (quadPoly (diagonal (kappa (empCov (ptsR Y))))) = 1 →
@@ -415,20 +415,6 @@ theorem valid_progLY {wmin : ℚ} {Lb : ℕ} (hLb : (d + 1) ^ (2 * tCol wmin) �
     (progLY wmin Lb Y).Valid :=
   valid_probL (one_le_tCol wmin) hLb _ hball (AlgC.sph_cast hsph)
 
-/-- **The output of U is correct** for a valid program U with a budget `Lb ≥ (d + 5)^(2t+1)`. -/
-theorem correct_outU {wmin : ℚ} {Lb : ℕ} {Y : Fin n → Fin d → ℚ}
-    (hP : (progUY wmin Lb Y).Valid) (hLb : (d + 5) ^ (2 * tCol wmin + 1) ≤ Lb) :
-    Correct (progUY wmin Lb Y) (acc (progUY wmin Lb Y)) (acc (progUY wmin Lb Y))
-      (outU wmin Lb Y) :=
-  correct_solve_progC hP (AlgC.pow5_le_of_le hLb (sCol_le_tCol wmin))
-
-/-- **The output of L is correct** for a valid program L with a budget `Lb ≥ (d + 5)^(2t+1)`. -/
-theorem correct_outL {wmin : ℚ} {Lb : ℕ} {Y : Fin n → Fin d → ℚ}
-    (hP : (progLY wmin Lb Y).Valid) (hLb : (d + 5) ^ (2 * tCol wmin + 1) ≤ Lb) :
-    Correct (progLY wmin Lb Y) (acc (progLY wmin Lb Y)) (acc (progLY wmin Lb Y))
-      (outL wmin Lb Y) :=
-  correct_solve_progC hP (AlgC.pow5_le_of_le hLb le_rfl)
-
 /-- The accuracy of program U is at most `2^-n`. -/
 theorem acc_progUY_le {wmin : ℚ} {Lb : ℕ} (hLb : 1 ≤ Lb) (Y : Fin n → Fin d → ℚ) :
     (acc (progUY wmin Lb Y) : ℝ) ≤ 1 / 2 ^ n :=
@@ -447,20 +433,21 @@ theorem exists_specU {wmin : ℚ} {Lb : ℕ} (hLb : (d + 5) ^ (2 * tCol wmin + 1
     (hsph : eval v (quadPoly (diagonal (kappa (empCov (ptsR Y))))) = 1) :
     ∃ E : PseudoExpectation (Fin d) (2 * sCol wmin), SpecU wmin Lb Y E := by
   have hs := AlgC.pow_s_le (AlgC.pow_le_of_le hLb)
-  obtain ⟨E, hE⟩ := exists_progSpec
-    (correct_outU (valid_progUY (AlgC.pow_le_of_le hLb) Y hball hsph) hLb)
-  have hobj : toReal ((momRaw (-(n : ℚ)⁻¹) Lb (2 * sCol wmin) (whiten Y)).toPoly d) =
+  obtain ⟨E, hE⟩ := exists_progSpec (one_le_sCol wmin) (totalDegree_momRaw_le hs _ _) hball
+    (AlgC.sph_cast hsph) (AlgC.pow5_le_of_le hLb (sCol_le_tCol wmin))
+  have hobj : (momRaw (-(n : ℚ)⁻¹) Lb (2 * sCol wmin) (whiten Y)).toPoly d =
       -empPoly (whiten (ptsR Y)) (2 * sCol wmin) := by
-    rw [toReal_momRaw_neg_inv hs, whiten_ptsR]
+    rw [toPoly_momRaw_neg_inv hs, whiten_ptsR]
   refine ⟨E, ⟨⟨hE.moments, hE.bound, fun h hh hdeg => ?_, momOut_eq (by
     have := one_le_sCol wmin; omega) hE.moments⟩, hE.approx, fun w hw hwsph => ?_, ?_⟩⟩
   · have h1 := hE.sph h hh hdeg
     rwa [AlgC.diag_cast] at h1
   · have h1 := hE.opt w hw (AlgC.sph_cast hwsph)
-    rw [hobj, eval_neg, E.map_neg] at h1
+    rw [hobj, eval_neg, map_neg] at h1
     change _ ≤ _ + ((acc (progUY wmin Lb Y) : ℚ) : ℝ) at h1
     linarith
-  · rw [optU, momVal_eq hE.moments le_rfl hs, whiten_ptsR]
+  · have h := momVal_eq (out := outU wmin Lb Y) hE.moments le_rfl hs (whiten Y)
+    rw [optU, h, whiten_ptsR]
 
 /-- **The L pseudo-expectation**: if some real point has `‖v‖² ≤ 256` and `vᵀDv = 1`, and
 `Lb ≥ (d + 5)^(2t+1)`, there is a pseudo-expectation with the properties of
@@ -470,11 +457,11 @@ theorem exists_specL {wmin : ℚ} {Lb : ℕ} (hLb : (d + 5) ^ (2 * tCol wmin + 1
     (hsph : eval v (quadPoly (diagonal (kappa (empCov (ptsR Y))))) = 1) :
     ∃ E : PseudoExpectation (Fin d) (2 * tCol wmin), SpecL wmin Lb Y E := by
   have ht := AlgC.pow_le_of_le hLb
-  obtain ⟨E, hE⟩ := exists_progSpec
-    (correct_outL (valid_progLY (AlgC.pow_le_of_le hLb) Y hball hsph) hLb)
-  have hobj : toReal ((momRaw ((n : ℚ)⁻¹) Lb (2 * tCol wmin) (whiten Y)).toPoly d) =
+  obtain ⟨E, hE⟩ := exists_progSpec (one_le_tCol wmin) (totalDegree_momRaw_le ht _ _) hball
+    (AlgC.sph_cast hsph) (AlgC.pow5_le_of_le hLb le_rfl)
+  have hobj : (momRaw ((n : ℚ)⁻¹) Lb (2 * tCol wmin) (whiten Y)).toPoly d =
       empPoly (whiten (ptsR Y)) (2 * tCol wmin) := by
-    rw [toReal_momRaw_inv ht, whiten_ptsR]
+    rw [toPoly_momRaw_inv ht, whiten_ptsR]
   refine ⟨E, ⟨⟨hE.moments, hE.bound, fun h hh hdeg => ?_, momOut_eq (by
     have := one_le_tCol wmin; omega) hE.moments⟩, hE.approx, fun w hw hwsph => ?_⟩⟩
   · have h1 := hE.sph h hh hdeg

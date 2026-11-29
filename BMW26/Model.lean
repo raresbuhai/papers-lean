@@ -1,9 +1,10 @@
 module
 
 public import Background.Encoding
-public import Background.SumOfSquares.Proof
+public import SumOfSquares.Proof
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.InformationTheory.Hamming
@@ -16,8 +17,8 @@ public import Mathlib.Topology.Order.Basic
 
 The definitions that the results of [BMW26] are stated in (`BMW26/Challenge.lean`). Together
 with what they import (Mathlib, CSLib's multitape Turing machines, and the sum-of-squares proofs of
-`Background/SumOfSquares/Proof.lean`), they are what a reader has to check to know what the
-results say.
+[sos-lean](https://github.com/raresbuhai/sos-lean), `SumOfSquares/Proof.lean`), they are what a
+reader has to check to know what the results say.
 
 * **The hypercube** `Q_d` (`BMW26.cube`): its vertices are the `2^d` vectors of `d` bits
   (`BMW26.Cube`), which stand for `{±1}^d`, and two vectors are adjacent when they differ in exactly
@@ -187,13 +188,11 @@ noncomputable def fourierCoeff {d : ℕ} (i : Fin d) : MvPolynomial (FKNVar d) �
   C (1 / 2 ^ d) * ∑ x : Cube d, C (sgn (x i)) * X (some x)
 
 open MvPolynomial in
-/-- The constraints of [BMW26, Theorem 4.1], with `δ` replaced by a polynomial `q`:
-`∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - q`, `q ≥ 0`, and `f(x)² = 1` for every `x` (as `f(x)² - 1 ≥ 0` and
-`1 - f(x)² ≥ 0`). With `q = X none` this is the paper's system in the variables `f` and `δ`. -/
-noncomputable def fknSystem {d : ℕ} (q : MvPolynomial (FKNVar d) ℝ) :
-    SoS.System (FKNVar d) ℝ :=
-  (∑ i, fourierCoeff i ^ 2 - (1 - q)) :: q ::
-    (Finset.univ.toList.flatMap fun x : Cube d ↦ [X (some x) ^ 2 - 1, 1 - X (some x) ^ 2])
+/-- The constraints of [BMW26, Theorem 4.1], with `δ` replaced by a polynomial `q`: the
+inequalities `∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - q` and `q ≥ 0`, and the equalities `f(x)² = 1` for every `x`.
+With `q = X none` this is the paper's system in the variables `f` and `δ`. -/
+noncomputable def fknSystem {d : ℕ} (q : MvPolynomial (FKNVar d) ℝ) : SoS.System (FKNVar d) :=
+  ⟨{∑ i, fourierCoeff i ^ 2 - (1 - q), q}, Set.range fun x : Cube d ↦ X (some x) ^ 2 - 1⟩
 
 /-! ### Laplacians and spectral concentration -/
 

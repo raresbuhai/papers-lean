@@ -10,7 +10,7 @@ namespace ABBKS26.Assembly.Exec.MomentExpansion
 
 open Encoding (encRat)
 open Turing.MultiTapeTM ComputableInPolyTime
-open SoS.Solver SoS.Poly
+open SoS.Solver SoS.Solver.Poly
 
 /-- The empty product retains the short constant representation. -/
 def tupleTerm (d : ℕ) (ts : RawPoly) : List ℕ × ℚ :=
@@ -37,10 +37,10 @@ def powerB (L d : ℕ) (p : RawPoly) (r : ℕ) : RawPoly :=
 
 theorem powerB_eq (L d : ℕ) (p : RawPoly) (r : ℕ)
     (hL : (max 1 p.length) ^ r ≤ L + 1) :
-    powerB L d p r = (fun q ↦ SoS.Coords.mulRaw d q p)^[r] [([], 1)] := by
+    powerB L d p r = (fun q ↦ SoS.Solver.Coords.mulRaw d q p)^[r] [([], 1)] := by
   have h (s : ℕ) (hs : s ≤ r) :
       (sectB (L + 1) (List.replicate s p)).length = p.length ^ s ∧
-      powerB L d p s = (fun q ↦ SoS.Coords.mulRaw d q p)^[s] [([], 1)] := by
+      powerB L d p s = (fun q ↦ SoS.Solver.Coords.mulRaw d q p)^[s] [([], 1)] := by
     induction s with
     | zero => simp [powerB, sectB, tupleTerm]
     | succ s ih =>
@@ -65,7 +65,7 @@ theorem powerB_eq (L d : ℕ) (p : RawPoly) (r : ℕ)
       · rw [hstep]
         simp [hlen, List.length_flatMap, Nat.pow_succ]
       · rw [powerB, hstep, List.map_flatMap]
-        rw [Function.iterate_succ_apply', ← heq, powerB, SoS.Coords.mulRaw,
+        rw [Function.iterate_succ_apply', ← heq, powerB, SoS.Solver.Coords.mulRaw,
           List.flatMap_map]
         congr 1
         funext ts
@@ -109,7 +109,7 @@ theorem maximum_polytime : ComputableInPolyTime
   omega
 
 theorem allB_polytime : ComputableInPolyTime
-    (fun q : ℕ × ℕ × ℕ ↦ SoS.Mono.allB q.1 q.2.1 q.2.2)
+    (fun q : ℕ × ℕ × ℕ ↦ SoS.Solver.Mono.allB q.1 q.2.1 q.2.2)
     (encPair encUnary (encPair encUnary encUnary)) (encList (encList encNat)) := by
   have h : ComputableInPolyTime (fun l : List (List ℕ) ↦ l)
       (encList (encList encUnary)) (encList (encList encNat)) := by
@@ -119,15 +119,14 @@ theorem allB_polytime : ComputableInPolyTime
         (ComputableTidilyInPolyTime.map unary_to_binary.tidy)).of_enc_eq fun l ↦ by simp
     exact (ComputableInPolyTime.of_tidy
       (ComputableTidilyInPolyTime.map hrow.tidy)).of_enc_eq fun l ↦ by simp
-  exact h.comp SoS.Mono.allB_polytime
+  exact h.comp SoS.Solver.Mono.allB_polytime
 
 theorem rat_pow' {α : Type} {input : α ↪ List Bool} {f : α → ℚ} {e : α → ℕ}
     (hf : ComputableInPolyTime f input encRat)
     (he : ComputableInPolyTime e input encUnary) :
     ComputableInPolyTime (fun a ↦ f a ^ e a) input encRat :=
   rat_of_numDen (g := fun a ↦ ((f a).num ^ e a, (f a).den ^ e a))
-    ((ComputableInPolyTime.of_tidy
-      (ComputableTidilyInPolyTime.intBin_pow' (rat_num' hf).tidy he.tidy)).prod
+    ((ComputableInPolyTime.intBin_pow' (rat_num' hf) he).prod
         (binary_pow' (rat_den' hf) he))
     fun a ↦ by rw [Rat.num_pow, Rat.den_pow]
 

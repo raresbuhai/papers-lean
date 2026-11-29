@@ -42,7 +42,7 @@ theorem prepared_input (F : FrameCode) (hF : FrameSpec F)
     (hnf : ¬ centeredFar F M ω r (ps h) fuel P I hI) :
     let a := (args k ps x h P, fuel)
     CenteredInputSpec (SpecInput.weight a) (SpecFuel.deviation a) (SpecInput.accuracy a)
-      ((SpecMoments.run F MC a).toPoly d) (input F MC a) := by
+      (ratPoly d (SpecMoments.run F MC a)) (input F MC a) := by
   let a := (args k ps x h P, fuel)
   let S : ℝ := SpecProgram.scale a
   obtain ⟨hw', hμ', hr'⟩ := SpecPrepared.fields k ps x fuel h P (by omega)
@@ -89,15 +89,15 @@ theorem prepared_input (F : FrameCode) (hF : FrameSpec F)
   have hround := SpecPayload.prepared_agrees F hF MC hMC ps x fuel h P
     M ε w η Δ D ω r I hI hx hp hf hh hl hP hnf
   have hshape : CenteredEmpiricalShape (SpecInput.weight a) (SpecFuel.deviation a)
-      (SpecInput.accuracy a) ((SpecMoments.run F MC a).toPoly d) (input F MC a) := by
+      (SpecInput.accuracy a) (ratPoly d (SpecMoments.run F MC a)) (input F MC a) := by
     refine ⟨?_, rfl, rfl, rfl, SpecFuel.rank_agrees a hcap⟩
     change (SpecFamily.family d _ _ _).real = _
     rw [SpecFamily.family_real d _ _ _ (SpecInput.payload_raw F MC a)]
-    have hΨ : SoS.toReal ((SpecInput.payload F MC a).toPoly d) =
+    have hΨ : ((SpecInput.payload F MC a).toPoly d) =
         empiricalPsi (SpecInput.weight a) (SpecInput.accuracy a)
-          ((SpecMoments.run F MC a).toPoly d) := by
-      change SoS.toReal ((SpecInput.psi d (SpecPayload.run F MC a)).toPoly d) = _
-      rw [SpecInput.psi_real, hround]
+          (ratPoly d (SpecMoments.run F MC a)) := by
+      change ((SpecInput.psi d (SpecPayload.run F MC a)).toPoly d) = _
+      rw [SpecInput.psi_real, ← toReal_ratPoly, hround]
       simp only [empiricalPsi, hw', hμ']
       rfl
     rw [hΨ]

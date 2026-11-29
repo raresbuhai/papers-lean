@@ -121,7 +121,7 @@ theorem M3_exact (c H m : ℕ) (hD : ∀ i, 2 * (3 : ℝ) + 1 ≤ (4 * c : ℕ) 
   have hw : ∀ i j, X.w i j = if (i = 0 ∧ j ≠ 0) ∨ (i ≠ 0 ∧ j = 0) then c else 0 := by
     intro i j
     simp only [X, ModelRed.Data.w]
-    fin_cases i <;> fin_cases j <;> norm_num [M3, π3] <;> (try ring_nf) <;> simp
+    fin_cases i <;> fin_cases j <;> norm_num [M3, π3] <;> ring_nf <;> simp
   have hs : ∀ i, (X.s i : ℝ) = if i = 0 then 2 * c else c := by
     intro i
     simp only [ModelRed.Data.s]

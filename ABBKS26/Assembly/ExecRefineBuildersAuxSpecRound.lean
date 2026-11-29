@@ -14,10 +14,10 @@ open Turing.MultiTapeTM ComputableInPolyTime
 open SoS.Solver (RawPoly encRawPoly)
 
 /-- The enumeration has polynomial size even on malformed polynomial inputs. -/
-def monomials (d : ℕ) : List (List ℕ) := SoS.Mono.allB ((d + 1) ^ 4 + 4) d 4
+def monomials (d : ℕ) : List (List ℕ) := SoS.Solver.Mono.allB ((d + 1) ^ 4 + 4) d 4
 
-theorem monomials_eq (d : ℕ) : monomials d = SoS.Mono.all d 4 := by
-  exact SoS.Mono.allB_eq (by omega) (by omega)
+theorem monomials_eq (d : ℕ) : monomials d = SoS.Solver.Mono.all d 4 := by
+  exact SoS.Solver.Mono.allB_eq (by omega) (by omega)
 
 theorem monomials_polytime :
     ComputableInPolyTime monomials encUnary (encList (encList encNat)) := by
@@ -46,11 +46,12 @@ theorem coefficient_bits (p b : ℕ) (q : ℚ) :
   unfold coefficient
   split_ifs with h
   · exact (NestedProgram.rounded_coefficient p b q h).2
-  · have hz := SoS.PolyTime.length_encRat_le_of_small (SoS.PolyTime.small_zero p (b + 1))
+  · have hz := SoS.Solver.PolyTime.length_encRat_le_of_small
+      (SoS.Solver.PolyTime.small_zero p (b + 1))
     exact hz
 
 def run (d p b : ℕ) (q : RawPoly) : RawPoly :=
-  (monomials d).map fun μ ↦ (μ, coefficient p b (SoS.Poly.coeff d q μ))
+  (monomials d).map fun μ ↦ (μ, coefficient p b (SoS.Solver.Poly.coeff d q μ))
 
 theorem run_polytime_of {α : Type} {enc : α ↪ List Bool}
     {d p b : α → ℕ} {q : α → RawPoly}
@@ -62,14 +63,14 @@ theorem run_polytime_of {α : Type} {enc : α ↪ List Bool}
   apply mapWithInput (monomials_polytime.comp hd)
   apply ComputableInPolyTime.prod (snd _ _)
   exact coefficient_polytime_of (hp.comp (fst _ _)) (hb.comp (fst _ _))
-    (SoS.Poly.coeff' (hd.comp (fst _ _)) (hq.comp (fst _ _)) (snd _ _))
+    (SoS.Solver.Poly.coeff' (hd.comp (fst _ _)) (hq.comp (fst _ _)) (snd _ _))
 
 
 private theorem expo_self {d : ℕ} {μ : List ℕ} (hμ : μ.length = d) :
-    SoS.Poly.expo d μ = μ := by
+    SoS.Solver.Poly.expo d μ = μ := by
   apply List.ext_getElem (by simp [hμ])
   intro i hi hi'
-  simp [SoS.Poly.expo, List.getD_eq_getElem?_getD, hi']
+  simp [SoS.Solver.Poly.expo, List.getD_eq_getElem?_getD, hi']
 
 private theorem roundPoly_coeff {d : ℕ} (p : ℕ) (q : QPoly d) (α : Fin d →₀ ℕ) :
     (roundPoly p q).coeff α = roundRat p (q.coeff α) := by
@@ -82,46 +83,46 @@ private theorem roundPoly_coeff {d : ℕ} (p : ℕ) (q : QPoly d) (α : Fin d �
 /-- Canonicalization sums duplicate terms before rounding, so cancellation and term order
 do not affect the high-degree payload. -/
 theorem run_agrees {d : ℕ} (p b : ℕ) (q : RawPoly)
-    (hq : (q.toPoly d).IsHomogeneous 4)
-    (hb : ∀ α, |(q.toPoly d).coeff α| ≤ 2 ^ b) :
-    (run d p b q).toPoly d = roundPoly p (q.toPoly d) := by
+    (hq : (ratPoly d q).IsHomogeneous 4)
+    (hb : ∀ α, |(ratPoly d q).coeff α| ≤ 2 ^ b) :
+    ratPoly d (run d p b q) = roundPoly p (ratPoly d q) := by
   classical
   ext α
-  rw [SoS.Poly.toPoly_eq_sum, run, List.map_map]
-  rw [← List.sum_toFinset _ (by rw [monomials_eq]; exact SoS.Mono.nodup_all d 4)]
+  rw [ratPoly_eq_sum, run, List.map_map]
+  rw [← List.sum_toFinset _ (by rw [monomials_eq]; exact SoS.Solver.Mono.nodup_all d 4)]
   simp only [Function.comp_apply, coeff_sum, coeff_monomial]
   have he (μ : List ℕ) (hμ : μ ∈ (monomials d).toFinset) :
-      SoS.Mono.toFinsupp d (SoS.Poly.expo d μ) = α ↔ μ = List.ofFn α := by
-    have hlen := (SoS.Mono.mem_all.mp (monomials_eq d ▸ List.mem_toFinset.mp hμ)).1
+      SoS.Solver.Mono.toFinsupp d (SoS.Solver.Poly.expo d μ) = α ↔ μ = List.ofFn α := by
+    have hlen := (SoS.Solver.Mono.mem_all.mp (monomials_eq d ▸ List.mem_toFinset.mp hμ)).1
     rw [expo_self hlen]
     constructor
     · intro h
-      apply SoS.Mono.toFinsupp_inj hlen (by simp)
-      simpa only [SoS.Poly.toFinsupp_ofFn] using h
+      apply SoS.Solver.Mono.toFinsupp_inj hlen (by simp)
+      simpa only [SoS.Solver.Poly.toFinsupp_ofFn] using h
     · rintro rfl
-      exact SoS.Poly.toFinsupp_ofFn α
+      exact SoS.Solver.Poly.toFinsupp_ofFn α
   have hsum : (∑ μ ∈ (monomials d).toFinset,
-      if SoS.Mono.toFinsupp d (SoS.Poly.expo d μ) = α then
-        coefficient p b (SoS.Poly.coeff d q μ) else 0) =
+      if SoS.Solver.Mono.toFinsupp d (SoS.Solver.Poly.expo d μ) = α then
+        coefficient p b (SoS.Solver.Poly.coeff d q μ) else 0) =
       ∑ μ ∈ (monomials d).toFinset,
-        if μ = List.ofFn α then coefficient p b (SoS.Poly.coeff d q μ) else 0 := by
+        if μ = List.ofFn α then coefficient p b (SoS.Solver.Poly.coeff d q μ) else 0 := by
     apply Finset.sum_congr rfl
     intro μ hμ
     simp only [he μ hμ]
   rw [hsum, roundPoly_coeff]
   by_cases hm : List.ofFn α ∈ (monomials d).toFinset
   · simp only [Finset.sum_ite_eq', hm, ite_true]
-    rw [← SoS.Poly.coeff_toPoly q (by simp), SoS.Poly.toFinsupp_ofFn]
+    rw [← coeff_ratPoly q (by simp), SoS.Solver.Poly.toFinsupp_ofFn]
     exact ite_eq_left (hb α)
-  · have hz : (q.toPoly d).coeff α = 0 := by
+  · have hz : (ratPoly d q).coeff α = 0 := by
       by_contra hne
       have hd : (List.ofFn α).sum = 4 := by
-        rw [← SoS.Mono.degree_toFinsupp (n := d) (e := List.ofFn α) (by simp),
-          SoS.Poly.toFinsupp_ofFn,
+        rw [← SoS.Solver.Mono.degree_toFinsupp (n := d) (e := List.ofFn α) (by simp),
+          SoS.Solver.Poly.toFinsupp_ofFn,
           Finsupp.degree_eq_weight_one]
         exact hq hne
       apply hm
-      rw [List.mem_toFinset, monomials_eq, SoS.Mono.mem_all]
+      rw [List.mem_toFinset, monomials_eq, SoS.Solver.Mono.mem_all]
       exact ⟨by simp, by omega⟩
     simp [hm, hz, roundRat]
 

@@ -2,7 +2,7 @@ module
 
 public import BHSV25.Hard.Formula
 public import BHSV25.Hard.Machine
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
 
 /-!
 # Templates of growing precision, in polynomial time

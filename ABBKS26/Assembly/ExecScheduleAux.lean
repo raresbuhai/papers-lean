@@ -1,8 +1,8 @@
 module
 
 public import ABBKS26.Assembly.ExecData
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
 
 /-! # Arithmetic and bounded leakage iteration for the executable schedule -/
 
@@ -29,9 +29,9 @@ private theorem rat_pow_const {α : Type} {enc : α ↪ List Bool} {f : α → �
 private theorem rat_ceil {α : Type} {enc : α ↪ List Bool} {f : α → ℚ}
     (hf : ComputableInPolyTime f enc encRat) :
     ComputableInPolyTime (fun x ↦ ⌈f x⌉₊) enc encNat := by
-  have h := ComputableTidilyInPolyTime.intBin_toNat.comp
-    (ComputableTidilyInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)).tidy)
-  refine (ComputableInPolyTime.of_tidy h).of_enc_eq fun x ↦ ?_
+  have h := ComputableInPolyTime.intBin_toNat.comp
+    (ComputableInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)))
+  refine h.of_enc_eq fun x ↦ ?_
   congr 1
 
 @[local fun_prop]

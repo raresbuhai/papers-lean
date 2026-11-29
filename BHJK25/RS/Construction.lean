@@ -31,8 +31,8 @@ theorem isProbabilityMeasure_planted (k T n : ℕ) : IsProbabilityMeasure (plant
   by_cases h : 2 * (k - 1) * ell k T n < n
   · constructor
     unfold planted
-    rw [dite_eq_left h, Measure.smul_apply, Measure.finsetSum_apply, smul_eq_mul]
-    simp only [Measure.finsetSum_apply, measure_univ, Finset.sum_const, Finset.card_univ,
+    rw [dite_eq_left h, smul_apply, sum_apply, smul_eq_mul]
+    simp only [sum_apply, measure_univ, Finset.sum_const, Finset.card_univ,
       Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul, mul_one]
     exact ENNReal.inv_mul_cancel ConsAux.card_sample_mul_ne_zero
       ConsAux.card_sample_mul_ne_top

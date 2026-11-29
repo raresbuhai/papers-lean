@@ -3,8 +3,8 @@ module
 public import BCFGJPSSV26.Stable.Alg.LocalSearch
 public import BCFGJPSSV26.Stable.Time.PolyTimeRaw
 public import Background.TuplesPolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
 
 /-!
 # The local search runs in polynomial time
@@ -72,7 +72,7 @@ theorem listSet' {l : α → List ℕ} {i v : α → ℕ} (hl : ComputableInPoly
   simp only [set_eq_map_zipIdx]
   have hz : ComputableInPolyTime (fun a ↦ (l a).zipIdx) input
       (encList (encPair encNat encUnary)) :=
-    .of_tidy ((ComputableTidilyInPolyTime.zipIdx encNat).comp hl.tidy)
+     (ComputableInPolyTime.zipIdx encNat).comp hl
   exact mapWithInput (f := fun a (p : ℕ × ℕ) ↦ if p.2 = i a then v a else p.1) hz
     (ite_decide (decide_eq' (unary_to_binary.comp ((snd _ _).comp (snd _ _))) (hi.comp (fst _ _)))
       (hv.comp (fst _ _)) ((fst _ _).comp (snd _ _)))

@@ -163,7 +163,7 @@ private theorem norm_polarize (p : RPoly d) (hp : p.totalDegree ≤ 4) :
   linarith
 
 private theorem rounded_homogeneous (p : QPoly d) (prec : ℕ)
-    (hp : p.IsHomogeneous 4) : (SoS.toReal (roundPoly prec p)).IsHomogeneous 4 := by
+    (hp : p.IsHomogeneous 4) : (toReal (roundPoly prec p)).IsHomogeneous 4 := by
   apply IsHomogeneous.map
   apply IsHomogeneous.sum
   intro α hα
@@ -226,16 +226,16 @@ theorem norm_ledger
     (F : FrameModel k d) (w rF μ : ℚ) (γ : ℝ) (p : QPoly d)
     (hw : 0 < w ∧ w ≤ 1 / 2) (hμ : 0 < μ ∧ μ ≤ 1 / 64)
     (hF : DataValid F w γ rF) (hp : p.IsHomogeneous 4)
-    (he : IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (SoS.toReal p - phi4 F) ^ 2)) :
+    (he : IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (toReal p - phi4 F) ^ 2)) :
     let W := sizeParameter d w μ
-    let Ψ := SoS.toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
+    let Ψ := toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
     SoS.coeffNorm1 Ψ ≤ W ^ 2 ∧
     SoS.coeffNorm1 (qConstraint Ψ (8 * (delta w μ : ℝ) ^ 2)) ≤ W ^ 5 ∧
     SoS.coeffNorm1 (hConstraint Ψ (256 * (delta w μ : ℝ) ^ 2 / (w : ℝ) ^ 2)) ≤ W ^ 7 := by
   let A : ℝ := ⌈1 / (w * μ)⌉₊
   let B : ℝ := (d + 1 : ℝ) ^ 2 * A
   let W := sizeParameter d w μ
-  let Ψ := SoS.toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
+  let Ψ := toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
   change SoS.coeffNorm1 Ψ ≤ W ^ 2 ∧
     SoS.coeffNorm1 (qConstraint Ψ (8 * (delta w μ : ℝ) ^ 2)) ≤ W ^ 5 ∧
     SoS.coeffNorm1 (hConstraint Ψ (256 * (delta w μ : ℝ) ^ 2 / (w : ℝ) ^ 2)) ≤ W ^ 7
@@ -281,17 +281,17 @@ theorem norm_ledger
       constructor
       · positivity
       · linarith)
-  have hpR : (SoS.toReal p).IsHomogeneous 4 := hp.map (algebraMap ℚ ℝ)
-  have hc := coefficient_bound F w γ rF (etaStar w μ) (SoS.toReal p) hF
+  have hpR : (toReal p).IsHomogeneous 4 := hp.map (algebraMap ℚ ℝ)
+  have hc := coefficient_bound F w γ rF (etaStar w μ) (toReal p) hF
     hwle hη hpR he
-  have hcard : ((SoS.toReal p).support.card : ℝ) ≤ (d + 1 : ℝ) ^ 4 := by
-    have ht := SoS.card_support_le (SoS.toReal p)
+  have hcard : ((toReal p).support.card : ℝ) ≤ (d + 1 : ℝ) ^ 4 := by
+    have ht := MvPolynomial.card_support_le (toReal p)
     rw [Fintype.card_fin] at ht
     exact_mod_cast ht.trans (Nat.pow_le_pow_right (Nat.succ_pos d) hpR.totalDegree_le)
-  have hpB : SoS.coeffNorm1 (SoS.toReal p) ≤ 20 * B ^ 2 := by
+  have hpB : SoS.coeffNorm1 (toReal p) ≤ 20 * B ^ 2 := by
     calc
-      _ ≤ ((SoS.toReal p).support.card : ℝ) * (20 / (w : ℝ) ^ 2) :=
-        SoS.coeffNorm1_le hc
+      _ ≤ ((toReal p).support.card : ℝ) * (20 / (w : ℝ) ^ 2) :=
+        SoSKit.coeffNorm1_le_card_mul hc
       _ ≤ (d + 1 : ℝ) ^ 4 * (20 * A ^ 2) := by
         apply mul_le_mul hcard
           (by simpa only [mul_one_div] using
@@ -299,7 +299,7 @@ theorem norm_ledger
           (by positivity) (by positivity)
       _ = 20 * B ^ 2 := by dsimp only [B]; ring
   have hrnd : SoS.coeffNorm1
-      (SoS.toReal (roundPoly (momentPrecision d w μ) p - p)) ≤ B ^ 2 := by
+      (toReal (roundPoly (momentPrecision d w μ) p - p)) ≤ B ^ 2 := by
     have ht : (2 : ℝ) ^ (-(momentPrecision d w μ : ℤ)) ≤ 1 := by
       rw [_root_.zpow_neg, zpow_natCast]
       exact inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num))
@@ -312,13 +312,13 @@ theorem norm_ledger
     exact mul_le_mul_of_nonneg_left ((norm_nsq_pow 2).trans
       (hd2.trans (le_self_pow₀ hB (by norm_num)))) (by norm_num)
   have hΨ : SoS.coeffNorm1 Ψ ≤ W ^ 2 := by
-    have ht : SoS.toReal (roundPoly (momentPrecision d w μ) p) =
-        SoS.toReal (roundPoly (momentPrecision d w μ) p - p) + SoS.toReal p := by
-      simp [SoS.toReal, map_sub]
+    have ht : toReal (roundPoly (momentPrecision d w μ) p) =
+        toReal (roundPoly (momentPrecision d w μ) p - p) + toReal p := by
+      simp [toReal, map_sub]
     have ha := SoS.coeffNorm1_add_le
-      (SoS.toReal (roundPoly (momentPrecision d w μ) p - p)) (SoS.toReal p)
+      (toReal (roundPoly (momentPrecision d w μ) p - p)) (toReal p)
     have hs := SoS.coeffNorm1_sub_le
-      (SoS.toReal (roundPoly (momentPrecision d w μ) p)) (3 * nsq ^ 2)
+      (toReal (roundPoly (momentPrecision d w μ) p)) (3 * nsq ^ 2)
     rw [← ht] at ha
     change SoS.coeffNorm1 Ψ ≤ _ at hs
     linarith only [hs, ha, hrnd, hpB, href, hscale, sq_nonneg B]

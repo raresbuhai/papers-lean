@@ -105,7 +105,7 @@ private theorem finishL_polytime {α : Type} {enc : α ↪ List Bool}
   have hany := anyWithInput (test := fun _ E ↦ E.isNone) he hnone
   have hlen := (length_list (encOption encEstimate)).comp he
   unfold finishL
-  apply FrameAux.Linear.ite_prop
+  apply ite_decide
   · apply decide_or
     · exact .of_tidy (ComputableTidilyInPolyTime.decide_ne
         (unary_to_binary.comp hlen).tidy hk.tidy)

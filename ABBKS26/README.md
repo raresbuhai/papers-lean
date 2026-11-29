@@ -98,9 +98,11 @@ theorems and their splits plugged in.
   `ABBKS26.Rounding.detRound_spec`): if the solutions of a system concentrate near a subspace of
   rank `r`, a subspace of bounded dimension approximately contains all of them. Each round solves a
   sum-of-squares program with the verified solver of
-  [Background/SumOfSquares](../Background/SumOfSquares) and reads the pseudo-moment matrix
-  `Ẽ[uuᵀ]`. It stops when the objective certifies that the current span covers every solution.
-  Otherwise, instead of the paper's random eigenvector, a deterministic greedy step appends dyadic
+  [sos-lean](https://github.com/raresbuhai/sos-lean) and reads the pseudo-moment matrix
+  `Ẽ[uuᵀ]`. The hypothesis is a sum-of-squares proof `SoS.Derives` that the system implies
+  concentration on the hidden subspace, and the rounding reads the solver's output through
+  sos-lean's soundness theorem `SoS.Derives.neg_le_apply`. It stops when the objective certifies
+  that the current span covers every solution. Otherwise, instead of the paper's random eigenvector, a deterministic greedy step appends dyadic
   vectors along which the pseudo-variance outside the current span is large, until it is small in
   every direction. A packing bound in the range of the hidden subspace bounds the number of
   rounds. The test whether a pseudo-expectation exists is replaced by this optimization form,
@@ -111,11 +113,15 @@ theorems and their splits plugged in.
   there is a sum-of-squares proof that `⟨u, v⟩²` is small for every solution `v`" becomes an
   ordinary system by encoding the inner proof with Gram variables
   ([Common/Gram.lean](Common/Gram.lean)) and coefficient-matching equalities, with rational
-  coefficients and an explicit size bound. The inner proofs use one sum-of-squares multiplier per
-  constraint. Theorem 4.2 is Algorithm 1 applied to this system.
-* **Derivations** are normed and linear in the constraints (`SoS.DerivesNq`, in
-  [Background/SumOfSquares/NormedLinear.lean](../Background/SumOfSquares/NormedLinear.lean)), with
-  the inequalities of the paper's Section 3.1 in [SoS/Kit.lean](SoS/Kit.lean). A family of
+  coefficients and an explicit size bound. The solver sees the ball constraint as its inequality
+  and the sphere and the coefficient-matching constraints as equalities. The inner proofs use one
+  sum-of-squares multiplier per constraint. Theorem 4.2 is Algorithm 1 applied to this system.
+* **Derivations** of Lemma 4.3 and of the identifiability proofs are linear in a list of
+  constraints, with one sum-of-squares multiplier per constraint and a norm bound on each
+  (`ABBKS26.LinDerives`, in [SoS/Linear.lean](SoS/Linear.lean)): this is the form that the Gram
+  encoding needs. A linear proof is a sum-of-squares proof `SoS.Derives` of sos-lean
+  (`ABBKS26.LinDerives.derives`). The inequalities of the paper's Section 3.1 are in
+  [SoS/Kit.lean](SoS/Kit.lean). A family of
   constraints indexed by a vector, such as the paper's Hessian constraint, enters a derivation
   through finitely many instances ([Rounding/Family.lean](Rounding/Family.lean)).
 
@@ -214,7 +220,7 @@ astronomically large.
 | [Model.lean](Model.lean), [Challenge.lean](Challenge.lean) | Mixtures, separation, corruptions, rounded samples, randomized algorithms, recovery, and the statements. |
 | [Common/](Common/) | Vectors, matrices, polynomials, the frame of a mixture, Gram factors. |
 | [Prob/](Prob/), [Split/](Split/) | The good event and its probability; window counts of Gaussians. |
-| [SoS/](SoS/) | Normed sum-of-squares inequalities. |
+| [SoS/](SoS/) | Linear sum-of-squares proofs and the inequalities of Section 3.1. |
 | [Rounding/](Rounding/) | Section 4: Algorithm 1, the orthogonal-complement system, Theorems 4.1 and 4.2. |
 | [Centered/](Centered/) | Section 5.1: the centered system and Theorem 5.6. |
 | [Linalg/](Linalg/) | Separation of covariances under congruence. |

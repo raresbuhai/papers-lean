@@ -8,7 +8,7 @@ public import BCFGJPSSV26.Stable.Alg.Mixed
 
 Certificates for the exact computations of `BCFGJPSSV26/Basic/Raw.lean` and
 `BCFGJPSSV26/Stable/Alg/Mixed.lean` on tuples `x : Raw`, in the compositional form of
-complexitylib (`fun a ↦ g (f a)` from certificates for `f`): table lookups, distances to lists of
+cslib-frontier (`fun a ↦ g (f a)` from certificates for `f`): table lookups, distances to lists of
 facilities and dummies, nearest facilities, clusters, costs and balls.
 
 Numbers of clients and facilities are written in binary in a tuple, so enumerating them is

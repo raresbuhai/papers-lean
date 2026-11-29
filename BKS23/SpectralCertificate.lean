@@ -21,8 +21,9 @@ The proof, with `z = |x| |y|` and `P = xᵀ M y`:
 * `c - z = ((c - z)² + (c z - z²)) / c` with `c = Λ / (1 - q)²`.
 
 The positive semidefinite form is a sum of squares by the factorization `Q = Bᴴ B` of Mathlib
-(`BKS23.Spectral.isSOS_of_sum_sq_le`). The multipliers have `‖·‖₁` at most
-`(n + Λ + 1/Λ + 1/(1 - q) + 2)^12` (`BKS23.Spectral.certificate_norm_le`).
+(`BKS23.Spectral.isSumSq_of_sum_sq_le`). The proof has size at most
+`(n + Λ + 1/Λ + 1/(1 - q) + 2)^12` (`BKS23.Spectral.certificate_norm_le`); it uses no inequality,
+so it has every width `w`.
 -/
 
 @[expose] public section
@@ -94,10 +95,10 @@ open scoped MatrixOrder in
 /-- **A positive semidefinite form is a sum of squares**: if
 `∑_{u ∈ s} (∑_v K_uv y_v)² ≤ Λ ∑_v y_v²` for every real `y`, then
 `Λ ∑_v p_v² - ∑_{u ∈ s} (∑_v K_uv p_v)²` is a sum of squares, for any polynomials `p_v`. -/
-theorem isSOS_of_sum_sq_le {Λ : ℝ} (s : Finset κ) (K : κ → ι → ℝ)
+theorem isSumSq_of_sum_sq_le {Λ : ℝ} (s : Finset κ) (K : κ → ι → ℝ)
     (h : ∀ y : ι → ℝ, ∑ u ∈ s, (∑ v, K u v * y v) ^ 2 ≤ Λ * ∑ v, y v ^ 2)
     (p : ι → MvPolynomial σ ℝ) :
-    IsSOS (C Λ * ∑ v, p v ^ 2 - ∑ u ∈ s, (∑ v, C (K u v) * p v) ^ 2) := by
+    IsSumSq (C Λ * ∑ v, p v ^ 2 - ∑ u ∈ s, (∑ v, C (K u v) * p v) ^ 2) := by
   classical
   set Q : Matrix ι ι ℝ :=
     Matrix.of fun v w ↦ (Λ * if v = w then 1 else 0) - ∑ u ∈ s, K u v * K u w with hQ
@@ -122,7 +123,7 @@ theorem isSOS_of_sum_sq_le {Λ : ℝ} (s : Finset κ) (K : κ → ι → ℝ)
   rw [← sum_sum_spectral C Λ s K p]
   simp_rw [hQB]
   rw [sum_sum_gram C univ B p]
-  exact IsSOS.sum _ fun l _ ↦ IsSOS.sq _
+  exact IsSumSq.sum fun l _ ↦ IsSumSq.sq _
 
 end PSD
 
@@ -225,8 +226,8 @@ end Polys
 
 section Steps
 
-variable {n : ℕ} {A : System (Fin n) ℝ} {k : ℝ} {q Λ : ℝ} {R : SimpleGraph (Fin n)}
-  {U : Finset (Fin n)}
+variable {n : ℕ} {A : System (Fin n)} {k : ℝ} {q Λ : ℝ} {R : SimpleGraph (Fin n)}
+  {U : Finset (Fin n)} {w : ℕ}
 
 /-- `P = (1 - q) z` by the edge axioms: `P - (1 - q) z = -∑_{u ≁ v} x_u y_v`. -/
 theorem derivesEq_edge (hA : Biclique.Axioms A U R.Adj k) (q : ℝ) :
@@ -240,8 +241,8 @@ theorem derivesEq_edge (hA : Biclique.Axioms A U R.Adj k) (q : ℝ) :
       exact DerivesEq.zero A 2 zero_le_one
     · have : cent q R u v - (1 - q) = -1 := by
         unfold cent; simp only [huv, ↓reduceIte]; ring
-      rw [this]
-      simpa using (hA.edge_eq hu hv huv).smul (-1)
+      rw [this, C_neg, C_1, neg_one_mul]
+      exact (hA.edge_eq hu hv huv).neg
   have hs := DerivesEq.sum U fun u hu ↦ DerivesEq.sum Uᶜ fun v hv ↦ h u hu v hv
   refine (hs.mono le_rfl ?_).congr ?_
   · simp only [sum_const, nsmul_eq_mul, mul_one, sq]
@@ -265,18 +266,17 @@ theorem derivesEq_sq (hA : Biclique.Axioms A U R.Adj k) (hq : 0 ≤ q) (hq1 : q 
   have hrd : (bilin q R U + C (1 - q) * sizeProd U).totalDegree ≤ 2 :=
     (totalDegree_add _ _).trans (max_le totalDegree_bilin_le ((totalDegree_mul _ _).trans (by
       rw [totalDegree_C, zero_add]; exact totalDegree_sizeProd_le U)))
-  have h := (derivesEq_edge hA q (R := R)).mul (bilin q R U + C (1 - q) * sizeProd U)
-  have hr0 := coeffNorm1_nonneg (bilin q R U + C (1 - q) * sizeProd U)
+  have h := DerivesEq.mul_left (bilin q R U + C (1 - q) * sizeProd U) (derivesEq_edge hA q (R := R))
   refine (h.mono (by omega) ?_).congr ?_
-  · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by linarith) (by linarith) 2)
-      (by positivity)
+  · have : 2 * (n : ℝ) ^ 2 ≤ (2 * (n : ℝ) ^ 2 + 1) ^ 2 := by nlinarith
+    exact mul_le_mul_of_nonneg_right (hrn.trans this) (by positivity)
   · rw [map_pow]
     ring
 
 /-- `Λ ‖y‖² - ‖M y‖²` is a sum of squares. -/
-theorem isSOS_spectral (hnorm : NormLE q U Λ R) :
-    IsSOS (C Λ * ∑ v ∈ Uᶜ, X v ^ 2 - ∑ u ∈ U, rowForm q R U u ^ 2) := by
-  have h := isSOS_of_sum_sq_le (ι := ↥(Uᶜ : Finset (Fin n))) (Λ := Λ) U
+theorem isSumSq_spectral (hnorm : NormLE q U Λ R) :
+    IsSumSq (C Λ * ∑ v ∈ Uᶜ, X v ^ 2 - ∑ u ∈ U, rowForm q R U u ^ 2) := by
+  have h := isSumSq_of_sum_sq_le (ι := ↥(Uᶜ : Finset (Fin n))) (Λ := Λ) U
     (fun u v ↦ cent q R u v) ?_ (fun v ↦ (X (v : Fin n) : MvPolynomial (Fin n) ℝ))
   · simp only [rowForm, ← sum_coe_sort Uᶜ]
     exact h
@@ -288,11 +288,11 @@ theorem isSOS_spectral (hnorm : NormLE q U Λ R) :
     simpa only [← sum_coe_sort Uᶜ, hy] using this
 
 /-- `P² ≤ Λ ‖x‖² ‖y‖²`: Lagrange's identity and the spectral bound. -/
-theorem derivesN_lagrange (hq : 0 ≤ q) (hq1 : q ≤ 1) (hΛ : 0 ≤ Λ) (hnorm : NormLE q U Λ R)
-    (A : System (Fin n) ℝ) :
-    DerivesN A 6 (Λ * (n : ℝ) ^ 2 + (n : ℝ) ^ 4)
+theorem derives_lagrange (hq : 0 ≤ q) (hq1 : q ≤ 1) (hΛ : 0 ≤ Λ) (hnorm : NormLE q U Λ R)
+    (A : System (Fin n)) :
+    Derives A 6 w (Λ * (n : ℝ) ^ 2 + (n : ℝ) ^ 4)
       (C Λ * ((∑ u ∈ U, X u ^ 2) * ∑ v ∈ Uᶜ, X v ^ 2) - bilin q R U ^ 2) := by
-  have hL : IsSOS ((∑ u ∈ U, X u ^ 2) * (∑ u ∈ U, rowForm q R U u ^ 2) - bilin q R U ^ 2) := by
+  have hL : IsSumSq ((∑ u ∈ U, X u ^ 2) * (∑ u ∈ U, rowForm q R U u ^ 2) - bilin q R U ^ 2) := by
     have h2 : (C (1 / 2 : ℝ) * 2 : MvPolynomial (Fin n) ℝ) = 1 := by
       rw [show (2 : MvPolynomial (Fin n) ℝ) = C 2 from (map_ofNat C 2).symm, ← C_mul]
       norm_num
@@ -302,16 +302,16 @@ theorem derivesN_lagrange (hq : 0 ≤ q) (hq1 : q ≤ 1) (hΛ : 0 ≤ Λ) (hnorm
       linear_combination (-((∑ u ∈ U, X u ^ 2) * (∑ u ∈ U, rowForm q R U u ^ 2) -
         (∑ u ∈ U, X u * rowForm q R U u) ^ 2)) * h2
     rw [e]
-    exact (IsSOS.const (by norm_num)).mul
-      (IsSOS.sum _ fun i _ ↦ IsSOS.sum _ fun j _ ↦ IsSOS.sq _)
-  have hS : IsSOS (C Λ * ((∑ u ∈ U, X u ^ 2) * ∑ v ∈ Uᶜ, X v ^ 2) - bilin q R U ^ 2) := by
+    exact (isSumSq_C (by norm_num)).mul
+      (IsSumSq.sum fun i _ ↦ IsSumSq.sum fun j _ ↦ IsSumSq.sq _)
+  have hS : IsSumSq (C Λ * ((∑ u ∈ U, X u ^ 2) * ∑ v ∈ Uᶜ, X v ^ 2) - bilin q R U ^ 2) := by
     have e : C Λ * ((∑ u ∈ U, X u ^ 2) * ∑ v ∈ Uᶜ, X v ^ 2) - bilin q R U ^ 2 =
         ((∑ u ∈ U, X u ^ 2) * (∑ u ∈ U, rowForm q R U u ^ 2) - bilin q R U ^ 2) +
           (∑ u ∈ U, X u ^ 2) * (C Λ * ∑ v ∈ Uᶜ, X v ^ 2 - ∑ u ∈ U, rowForm q R U u ^ 2) := by
       ring
     rw [e]
-    exact hL.add ((IsSOS.sum _ fun _ _ ↦ IsSOS.sq _).mul (isSOS_spectral hnorm))
-  refine DerivesN.ofIsSOS A hS ?_ ?_
+    exact hL.add ((IsSumSq.sum fun _ _ ↦ IsSumSq.sq _).mul (isSumSq_spectral hnorm))
+  refine Derives.of_isSumSq A hS ?_ ?_
   · refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
     · refine (totalDegree_mul _ _).trans ?_
       rw [totalDegree_C, zero_add]
@@ -340,15 +340,13 @@ theorem derivesEq_bool (hA : Biclique.Axioms A U R.Adj k) :
   have h : ∀ u ∈ U, ∀ v ∈ Uᶜ,
       DerivesEq A 6 8 (X v ^ 2 * (X u ^ 2 - X u) + X u * (X v ^ 2 - X v)) := by
     intro u _ v _
-    have h1 := (hA.bool.eq u).mul (X v ^ 2)
-    have h2 := (hA.bool.eq v).mul (X u)
-    have n1 : (coeffNorm1 (X v ^ 2 : MvPolynomial (Fin n) ℝ) + 1) ^ 2 * 1 ≤ 4 := by
-      rw [mul_one, show (4 : ℝ) = 2 ^ 2 by norm_num]
-      exact pow_le_pow_left₀ (by linarith [coeffNorm1_nonneg (X v ^ 2 : MvPolynomial (Fin n) ℝ)])
-        (by linarith [coeffNorm1_X_sq_le (σ := Fin n) v]) 2
-    have n2 : (coeffNorm1 (X u : MvPolynomial (Fin n) ℝ) + 1) ^ 2 * 1 ≤ 4 := by
+    have h1 := DerivesEq.mul_left (X v ^ 2) (hA.bool.eq u)
+    have h2 := DerivesEq.mul_left (X u) (hA.bool.eq v)
+    have n1 : coeffNorm1 (X v ^ 2 : MvPolynomial (Fin n) ℝ) * 2 ≤ 4 := by
+      linarith [coeffNorm1_X_sq_le (σ := Fin n) v]
+    have n2 : coeffNorm1 (X u : MvPolynomial (Fin n) ℝ) * 2 ≤ 4 := by
       rw [coeffNorm1_X]; norm_num
-    have := (h1.mono (k' := 6) (by rw [totalDegree_X_pow]) n1).add
+    have := (h1.mono (k' := 6) (by rw [totalDegree_X_pow]; omega) n1).add
       (h2.mono (k' := 6) (by rw [totalDegree_X]; omega) n2)
     exact this.mono le_rfl (by norm_num)
   have hs := DerivesEq.sum U fun u hu ↦ DerivesEq.sum Uᶜ fun v hv ↦ h u hu v hv
@@ -362,18 +360,18 @@ theorem derivesEq_bool (hA : Biclique.Axioms A U R.Adj k) :
     exact sum_congr rfl fun v _ ↦ by ring
 
 /-- `(1 - q)² z² ≤ Λ z`. -/
-theorem derivesN_quad (hA : Biclique.Axioms A U R.Adj k) (hq : 0 ≤ q) (hq1 : q ≤ 1) (hΛ : 0 ≤ Λ)
+theorem derives_quad (hA : Biclique.Axioms A U R.Adj k) (hq : 0 ≤ q) (hq1 : q ≤ 1) (hΛ : 0 ≤ Λ)
     (hnorm : NormLE q U Λ R) :
-    DerivesN A 6 (Λ * (n : ℝ) ^ 2 + (n : ℝ) ^ 4 +
+    Derives A 6 w (Λ * (n : ℝ) ^ 2 + (n : ℝ) ^ 4 +
         (Λ * (8 * (n : ℝ) ^ 2) + (2 * (n : ℝ) ^ 2 + 1) ^ 2 * (n : ℝ) ^ 2))
       (C Λ * sizeProd U - C ((1 - q) ^ 2) * sizeProd U ^ 2) := by
-  have he := ((derivesEq_bool hA).smul Λ).neg.add (derivesEq_sq hA hq hq1)
+  have he := ((derivesEq_bool hA).C_mul Λ).neg.add (derivesEq_sq hA hq hq1)
   rw [abs_of_nonneg hΛ] at he
-  exact (derivesN_lagrange hq hq1 hΛ hnorm A).of_eq (he.congr (by ring))
+  exact ((derives_lagrange hq hq1 hΛ hnorm A).add he.derives).congr (by ring)
 
 end Steps
 
-/-- The norm bound of the certificate: the multipliers are at most
+/-- The size bound of the certificate: the size is at most
 `(n² + c)² / c + (Λ n² + n⁴ + 8 Λ n² + (2 n² + 1)² n²) / Λ ≤ W¹²`. -/
 theorem certificate_norm_le {N Λ c W : ℝ} (hN : 0 ≤ N) (hΛ : 0 < Λ) (hc : 0 < c) (hW : 2 ≤ W)
     (hNW : N ≤ W) (hΛW : Λ ≤ W) (hΛi : 1 / Λ ≤ W) (hcW : c ≤ W ^ 3) (hci : 1 / c ≤ W) :
@@ -399,11 +397,11 @@ theorem certificate_norm_le {N Λ c W : ℝ} (hN : 0 ≤ N) (hΛ : 0 < Λ) (hc :
   linarith
 
 /-- **The spectral certificate** [BKS23, Lemma 4.13]. -/
-theorem certificate_spectral {n k ℓ : ℕ} {L : List (ℕ × ℕ)} {G R' : SimpleGraph (Fin n)}
+theorem certificate_spectral {n k ℓ w : ℕ} {L : List (ℕ × ℕ)} {G R' : SimpleGraph (Fin n)}
     (hL : Clique.ListsNonEdges G L) {U : Finset (Fin n)}
     (hcut : ∀ u ∈ U, ∀ v ∈ Uᶜ, G.Adj u v → R'.Adj u v) {q Λ : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     (hΛ : 0 < Λ) (hnorm : NormLE q U Λ R') :
-    DerivesN (Clique.realSystem n k ℓ L) 6
+    Derives (Clique.realSystem n k ℓ L) 6 w
       (((n : ℝ) + Λ + 1 / Λ + 1 / (1 - q) + 2) ^ 12)
       (C (Λ / (1 - q) ^ 2) - (∑ u ∈ U, X u) * ∑ v ∈ Uᶜ, X v) := by
   have hA := Clique.axioms (k := k) (ℓ := ℓ) hL hcut
@@ -425,8 +423,8 @@ theorem certificate_spectral {n k ℓ : ℕ} {L : List (ℕ × ℕ)} {G R' : Sim
       div_le_div_of_nonneg_right (pow_le_one₀ hq0.le (by linarith)) hΛ.le
     linarith
   -- `(c - z)² ≥ 0` and `Λ z - (1 - q)² z² ≥ 0`.
-  have h1 := DerivesN.ofIsSOS (Clique.realSystem n k ℓ L) (IsSOS.sq (C c - sizeProd U))
-    (k := 6) (M := (c + (n : ℝ) ^ 2) ^ 2)
+  have h1 := Derives.of_isSumSq (Clique.realSystem n k ℓ L) (IsSumSq.sq (C c - sizeProd U))
+    (k := 6) (q := w) (Z := (c + (n : ℝ) ^ 2) ^ 2)
     ((totalDegree_pow _ 2).trans (by
       have := (totalDegree_sub (C c) (sizeProd U)).trans
         (max_le (by rw [totalDegree_C]; omega) (totalDegree_sizeProd_le U))
@@ -435,8 +433,8 @@ theorem certificate_spectral {n k ℓ : ℕ} {L : List (ℕ × ℕ)} {G R' : Sim
       ((coeffNorm1_sub_le _ _).trans (by
         rw [coeffNorm1_C, abs_of_pos hc0]
         linarith [coeffNorm1_sizeProd_le U])) 2))
-  have h2 := derivesN_quad hA hq hq1.le hΛ.le hnorm
-  have h := (h1.smul (one_div_nonneg.2 hc0.le)).add (h2.smul hΛi0)
+  have h2 := derives_quad (w := w) hA hq hq1.le hΛ.le hnorm
+  have h := (h1.C_mul (one_div_nonneg.2 hc0.le)).add (h2.C_mul hΛi0)
   refine (h.mono le_rfl ?_).congr ?_
   · exact certificate_norm_le hn0 hΛ hc0 (by linarith) (by linarith) (by linarith) (by linarith)
       hcW hci

@@ -1,13 +1,13 @@
 module
 
-public import Complexity.Computability.PolyTime.GaloisRingArithmetic
-public import Complexity.Foundations.Data.List.EraseDupsBy
+public import CslibFrontier.Computability.PolyTime.GaloisRingArithmetic
+public import CslibFrontier.Foundations.Data.List.EraseDupsBy
 
 /-!
 # The per-guess decoder: the list program
 
 The list program behind `BHJK25.RS.decodeL`. A field element is a coefficient list (`List ℕ`),
-with complexitylib's arithmetic modulo `2` and the monic polynomial with lower coefficients `fl`
+with cslib-frontier's arithmetic modulo `2` and the monic polynomial with lower coefficients `fl`
 (`Cslib.GaloisRingArith`); a vector is a list of field elements, read with `getD` (missing entries
 are `[]`, which is zero). Every list is built by `List.range` maps of fixed lengths, so all sizes
 are bounded by the parameters `m`, `W` and the length of `fl`.

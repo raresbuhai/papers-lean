@@ -1,7 +1,7 @@
 module
 
 public import BMW26.Cube.Basic
-public import Background.SumOfSquares.Normed
+public import SumOfSquares.Proof
 
 /-!
 # Polynomials of the sum-of-squares analysis

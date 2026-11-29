@@ -34,7 +34,7 @@ theorem block_cap (mode : Mode) (k : ℕ) (ps : ℕ → StepParams)
     stepBranchCap mode k (ps h) ≤ branchCap mode k ps := by
   have hc : stepBranchCap mode k (ps h) ≤
       ((List.range (k - 1)).map fun j ↦ stepBranchCap mode k (ps j)).foldl max 0 :=
-    SoS.Poly.le_foldl_max (x := stepBranchCap mode k (ps h))
+    SoS.Solver.Poly.le_foldl_max (x := stepBranchCap mode k (ps h))
       (List.mem_map.mpr ⟨h, List.mem_range.mpr hh, rfl⟩) 0
   exact hc.trans ((Nat.le_mul_of_pos_left _ (by omega)).trans (le_max_right 1 _))
 

@@ -17,7 +17,7 @@ variable {k d : ℕ}
 
 theorem rounding_norm (w μ : ℚ) (hδ : delta w μ ≠ 0) (p : QPoly d)
     (hp : p.IsHomogeneous 4) :
-    SoS.coeffNorm1 (SoS.toReal (roundPoly (momentPrecision d w μ) p - p)) ≤
+    SoS.coeffNorm1 (toReal (roundPoly (momentPrecision d w μ) p - p)) ≤
       (delta w μ : ℝ) ^ 2 / 3 := by
   have hc := Nat.le_ceil (3 * (d + 1 : ℚ) ^ 4 / delta w μ ^ 2)
   have hb := Nat.le_pow_clog (by norm_num : 1 < 2)
@@ -42,14 +42,14 @@ theorem rounding_norm (w μ : ℚ) (hδ : delta w μ ≠ 0) (p : QPoly d)
 theorem rounding_error (w μ : ℚ) (hδ : delta w μ ≠ 0) (p : QPoly d)
     (hp : p.IsHomogeneous 4) :
     IsSumSq (C ((delta w μ : ℝ) ^ 4 / 9) * nsq ^ 4 -
-      SoS.toReal (roundPoly (momentPrecision d w μ) p - p) ^ 2) := by
-  let E := SoS.toReal (roundPoly (momentPrecision d w μ) p - p)
+      toReal (roundPoly (momentPrecision d w μ) p - p) ^ 2) := by
+  let E := toReal (roundPoly (momentPrecision d w μ) p - p)
   have hn := rounding_norm w μ hδ p hp
   have hs : SoS.coeffNorm1 E ^ 2 ≤ (delta w μ : ℝ) ^ 4 / 9 := by
     have hh := pow_le_pow_left₀ (SoS.coeffNorm1_nonneg E) hn 2
     nlinarith only [hh]
   have hslack := SoS.isSumSq_C_mul (sub_nonneg.mpr hs)
-    (SoS.isSumSq_sq ((nsq : RPoly d) ^ 2))
+    (IsSumSq.sq ((nsq : RPoly d) ^ 2))
   convert hslack.add (rounding_bound p (momentPrecision d w μ) hp).2 using 1
   simp only [C_sub, E]
   ring
@@ -59,9 +59,9 @@ error budget needed by the executable centered family. -/
 theorem rounded_common_error (F : FrameModel k d) (w r μ : ℚ) (g : ℝ)
     (p : QPoly d) (hF : DataValid F w g r) (hδ : delta w μ ≠ 0)
     (hg : g ≤ gammaStar w μ) (hp : p.IsHomogeneous 4)
-    (he : IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (SoS.toReal p - phi4 F) ^ 2)) :
+    (he : IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (toReal p - phi4 F) ^ 2)) :
     IsSumSq (C ((delta w μ : ℝ) ^ 4) * nsq ^ 4 -
-      ((SoS.toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2) -
+      ((toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2) -
         psi F) ^ 2) := by
   let t : ℝ := delta w μ
   have hg0 := hF.2.2.1.1
@@ -84,16 +84,16 @@ theorem rounded_common_error (F : FrameModel k d) (w r μ : ℚ) (g : ℝ)
     (by simpa only [hsecond] using hF.2.2.1.2.2)
   have hr := rounding_error w μ hδ p hp
   have hr' : IsSumSq (C (t ^ 4 / 9) * nsq ^ 4 -
-      (SoS.toReal (roundPoly (momentPrecision d w μ) p) - SoS.toReal p) ^ 2) := by
-    simpa only [SoS.toReal, map_sub] using hr
-  have he' : IsSumSq (C (t ^ 4 / 9) * nsq ^ 4 - (SoS.toReal p - phi4 F) ^ 2) := by
+      (toReal (roundPoly (momentPrecision d w μ) p) - toReal p) ^ 2) := by
+    simpa only [toReal, map_sub] using hr
+  have he' : IsSumSq (C (t ^ 4 / 9) * nsq ^ 4 - (toReal p - phi4 F) ^ 2) := by
     simpa only [etaStar, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat] using he
-  have ht := centered_transfer F (SoS.toReal p)
-    (SoS.toReal (roundPoly (momentPrecision d w μ) p)) (t ^ 4 / 9) (t ^ 4 / 9) g
+  have ht := centered_transfer F (toReal p)
+    (toReal (roundPoly (momentPrecision d w μ) p)) (t ^ 4 / 9) (t ^ 4 / 9) g
       (by positivity) (by positivity) he' hr' hi
   have hslack : 0 ≤ t ^ 4 - 3 * (t ^ 4 / 9 + t ^ 4 / 9 +
       9 * g ^ 2 * (2 + g) ^ 2) := by linarith only [hiso]
-  have hs := SoS.isSumSq_C_mul hslack (SoS.isSumSq_sq ((nsq : RPoly d) ^ 2))
+  have hs := SoS.isSumSq_C_mul hslack (IsSumSq.sq ((nsq : RPoly d) ^ 2))
   convert hs.add ht using 1
   simp only [C_sub, C_add, C_mul]
   ring
@@ -124,12 +124,12 @@ theorem complement_of_error (F : FrameModel k d) (w μ g r : ℝ) (Ψ : RPoly d)
     (IdentAux.psi_homogeneous F) hΨ (by positivity) he
     (by simpa only [← pow_mul] using hq) hh
   constructor
-  · have ha := SoS.isSumSq_map (aeval (fun i ↦ lin ((1 - R) i))) htr.1
+  · have ha := htr.1.map (aeval (fun i ↦ lin ((1 - R) i)))
     convert ha.add (SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 2) hfe.1) using 1
     simp only [map_sub, map_mul, map_ofNat, subst]
     ring
-  · have ha := SoS.isSumSq_map (aeval (Sum.elim (fun i ↦ X (Sum.inl i))
-      (fun i ↦ liftV (lin ((1 - R) i))))) htr.2
+  · have ha := htr.2.map (aeval (Sum.elim (fun i ↦ X (Sum.inl i))
+      (fun i ↦ liftV (lin ((1 - R) i)))))
     convert ha.add (SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 2) hfe.2.1) using 1
     simp only [map_sub, map_mul, map_ofNat, substV]
     ring
@@ -139,8 +139,8 @@ theorem exists_complement (F : FrameModel k d) (w r μ : ℚ) (g : ℝ)
     (p : QPoly d) (hF : DataValid F w g r) (hw : 0 < w ∧ w ≤ 1 / 2)
     (hμ : 0 < μ ∧ μ ≤ 1 / 64) (hg : g ≤ gammaStar w μ)
     (hp : p.IsHomogeneous 4)
-    (he : IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (SoS.toReal p - phi4 F) ^ 2)) :
-    let Ψ := SoS.toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
+    (he : IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (toReal p - phi4 F) ^ 2)) :
+    let Ψ := toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
     ∃ R : Mat d, Projection R ∧ R.rank ≤ rankBound w r μ ∧
       IsSumSq (subst (1 - R) (qConstraint Ψ (8 * (delta w μ : ℝ) ^ 2))) ∧
       IsSumSq (substV (1 - R) (hConstraint Ψ (256 * (delta w μ : ℝ) ^ 2 / (w : ℝ) ^ 2))) :=
@@ -166,7 +166,7 @@ theorem exists_complement (F : FrameModel k d) (w r μ : ℚ) (g : ℝ)
     dsimp only [rankBound]
     rw [← Int.floor_toNat, ← Rat.floor_cast (α := ℝ), Int.floor_toNat]
     simpa only [Rat.cast_div, Rat.cast_mul, Rat.cast_pow] using hrank
-  let Ψ := SoS.toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
+  let Ψ := toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
   have hΨ : Ψ.IsHomogeneous 4 := by
     have hrnd : (roundPoly (momentPrecision d w μ) p).IsHomogeneous 4 := by
       apply IsHomogeneous.sum

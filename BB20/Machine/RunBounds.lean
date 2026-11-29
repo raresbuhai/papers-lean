@@ -76,7 +76,7 @@ theorem inv_fstep {d : Dat} {s : St} (h : Inv d s) : Inv d (fstep s) := by
     simp only at hnP
     unfold trans
     split_ifs with h₁ h₂
-    all_goals try dsimp only at h₁
+    all_goals dsimp only at h₁
     all_goals try dsimp only at h₂
     · dsimp only [Inv]
       refine ⟨rfl, hu, by omega, ?_, ?_, by omega, hP', hacc, hacc', hK,

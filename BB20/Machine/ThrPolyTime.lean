@@ -2,10 +2,10 @@ module
 
 public import BB20.Machine.ThrDef
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Option
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Choose
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Option
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Choose
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
 
 /-!
 # The thresholds are computable in polynomial time
@@ -37,8 +37,8 @@ theorem rat_pow' {f : α → ℚ} {k : α → ℕ} (hf : ComputableInPolyTime f 
     (hk : ComputableInPolyTime k input encUnary) :
     ComputableInPolyTime (fun a => f a ^ k a) input encRat :=
   rat_of_numDen (g := fun a => ((f a).num ^ k a, (f a).den ^ k a))
-    ((ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.intBin_pow'
-      (rat_num' hf).tidy hk.tidy)).prod (binary_pow' (rat_den' hf) hk))
+    ((ComputableInPolyTime.intBin_pow'
+      (rat_num' hf) hk).prod (binary_pow' (rat_den' hf) hk))
     fun a => by rw [Rat.num_pow, Rat.den_pow]
 
 /-- A natural number in unary, as a rational. -/

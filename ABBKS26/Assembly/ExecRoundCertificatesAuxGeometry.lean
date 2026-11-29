@@ -20,19 +20,19 @@ private theorem table_rep (d : ℕ) (f : ℕ → ℕ → ℚ) :
 
 theorem determinant_eq {m : ℕ} {A : MatrixL} {M : Matrix (Fin m) (Fin m) ℚ}
     (hlen : A.length = m) (hA : RepT A M) : determinant A = M.det := by
-  let D := SoS.PDTestRat.commonDen A
-  let N : Matrix (Fin m) (Fin m) ℤ := fun i j ↦ rowEntry (SoS.PDTestRat.scale A) i j
-  have hdet : detRows (SoS.PDTestRat.scale A) = N.det :=
-    detRows_eq_det_of_rowEntry N (by simpa [SoS.PDTestRat.scale] using hlen)
+  let D := SoS.Solver.PDTestRat.commonDen A
+  let N : Matrix (Fin m) (Fin m) ℤ := fun i j ↦ rowEntry (SoS.Solver.PDTestRat.scale A) i j
+  have hdet : detRows (SoS.Solver.PDTestRat.scale A) = N.det :=
+    detRows_eq_det_of_rowEntry N (by simpa [SoS.Solver.PDTestRat.scale] using hlen)
       (fun _ _ ↦ rfl)
   have hN : N.map (Int.cast : ℤ → ℚ) = (D : ℚ) • M := by
     ext i j
-    change (rowEntry (SoS.PDTestRat.scale A) i j : ℚ) = (D : ℚ) * M i j
-    rw [SoS.PDTestRat.rowEntry_scale]
+    change (rowEntry (SoS.Solver.PDTestRat.scale A) i j : ℚ) = (D : ℚ) * M i j
+    rw [SoS.Solver.PDTestRat.rowEntry_scale]
     congr 1
     exact hA i j
   have hD : (D : ℚ) ≠ 0 := by
-    exact_mod_cast (SoS.PDTestRat.commonDen_pos A).ne'
+    exact_mod_cast (SoS.Solver.PDTestRat.commonDen_pos A).ne'
   rw [determinant, hdet, Int.cast_det, hN, det_smul, Fintype.card_fin, hlen]
   exact mul_div_cancel_left₀ _ (pow_ne_zero _ hD)
 
@@ -321,8 +321,8 @@ private theorem inverse_sq_bound (q : ℚ) :
     1 / q ^ 2 ≤ (2 : ℚ) ^ (2 * (encRat q).length) := by
   by_cases hq : q = 0
   · simp [hq]
-  · have h := SoS.Correct.two_pow_inv_le (abs_pos.2 hq)
-    rw [abs_encoding] at h
+  · have h := SoS.Solver.Correctness.two_pow_inv_le (abs_pos.2 hq)
+    rw [solver_encRat, abs_encoding] at h
     have h' : 1 / (2 : ℚ) ^ (encRat q).length ≤ |q| := by
       apply (Rat.cast_le (K := ℝ)).1
       simpa only [Rat.cast_div, Rat.cast_one, Rat.cast_pow, Rat.cast_ofNat] using h
@@ -421,20 +421,21 @@ theorem basis_encoding_bound (a : RoundArgs) (B : Points) (hB : GoodBasis a B)
   apply (list_encoding_bound encVector B _ ?_).trans
     (Nat.mul_le_mul_right _ hlen)
   intro v hv
-  have hs : SoS.PolyTime.Small (greedyPrecision a) 0 =
+  have hs : SoS.Solver.PolyTime.Small (greedyPrecision a) 0 =
       (fun q : ℚ ↦ |q| ≤ 1 ∧ ∃ z : ℤ, q * 2 ^ greedyPrecision a = z) := by
     funext q
-    simp only [SoS.PolyTime.Small, pow_zero]
+    simp only [SoS.Solver.PolyTime.Small, pow_zero]
   have hc : ∀ q ∈ v, (encRat q).length ≤ 3 * greedyPrecision a + 6 := by
     intro q hq
     obtain ⟨hb, hg⟩ := good_coordinates a B hB v hv
-    have hsmall : SoS.PolyTime.Small (greedyPrecision a) 0 q := by
+    have hsmall : SoS.Solver.PolyTime.Small (greedyPrecision a) 0 q := by
       rw [hs]
       refine ⟨abs_le.2 (hb q hq), ?_⟩
       obtain ⟨z, hz⟩ := hg q hq
       refine ⟨z, ?_⟩
       rw [hz, div_mul_cancel₀ _ (by positivity)]
-    simpa only [Nat.zero_add] using SoS.PolyTime.length_encRat_le_of_small hsmall
+    simpa only [Nat.zero_add, solver_encRat] using
+        SoS.Solver.PolyTime.length_encRat_le_of_small hsmall
   have hlenv := hB.rows v hv
   have h := list_encoding_bound encRat v _ hc
   rw [hlenv] at h
@@ -456,7 +457,7 @@ private theorem projection_entry {d : ℕ} (P : Mat d) (hP : Projection P) (i j 
   exact (sq_le_one_iff_abs_le_one _).1 h
 
 private theorem round_small (p : ℕ) (q : ℚ) (hq : |q| ≤ 1) :
-    SoS.PolyTime.Small p 0 (roundRat p q) := by
+    SoS.Solver.PolyTime.Small p 0 (roundRat p q) := by
   have hp : (0 : ℚ) < 2 ^ p := by positivity
   have hupper := Int.floor_le ((2 : ℚ) ^ p * q)
   have hlower : -(2 : ℤ) ^ p ≤ ⌊(2 : ℚ) ^ p * q⌋ := by
@@ -477,10 +478,10 @@ private theorem rounded_entry (a : RoundArgs) (B : Points) (i j : Fin a.2.1) :
     ent (roundedProjection a B) i j =
       roundRat (objectivePrecision a) (ent (projection a.2.1 B) i j) := by
   unfold ent roundedProjection
-  rw [SoS.PDTestRat.getD_map_of_eq
+  rw [SoS.Solver.PDTestRat.getD_map_of_eq
     (fun row : List ℚ ↦ row.map (roundRat (objectivePrecision a)))
     (projection a.2.1 B) i.val (d := []) (d' := []) rfl]
-  exact SoS.PDTestRat.getD_map_of_eq _ _ _ (d' := 0) (by simp [roundRat])
+  exact SoS.Solver.PDTestRat.getD_map_of_eq _ _ _ (d' := 0) (by simp [roundRat])
 
 theorem rounded_entry_bits (a : RoundArgs) (B : Points) (hB : GoodBasis a B)
     (i j : Fin a.2.1) :
@@ -495,8 +496,8 @@ theorem rounded_entry_bits (a : RoundArgs) (B : Points) (hB : GoodBasis a B)
     apply (Rat.cast_le (K := ℝ)).1
     simpa only [Rat.cast_abs, Rat.cast_one] using hentry
   rw [rounded_entry]
-  simpa only [Nat.zero_add] using
-    SoS.PolyTime.length_encRat_le_of_small (round_small _ _ hrat)
+  simpa only [Nat.zero_add, solver_encRat] using
+    SoS.Solver.PolyTime.length_encRat_le_of_small (round_small _ _ hrat)
 
 private theorem exponent_bits (n i j : ℕ) :
     (encList encNat (pairExponent n i j)).length ≤ 5 * n := by
@@ -535,14 +536,16 @@ theorem objective_bits (a : RoundArgs) (B : Points) (hB : GoodBasis a B) :
     ring
   have hlen : (SoS.Solver.encProblem (objective a (roundedProjection a B))).length ≤
       (SoS.Solver.encProblem a.1).length + 2 * (SoS.Solver.encRawPoly raw).length := by
-    rw [SoS.Correct.length_encProblem, SoS.Correct.length_encProblem]
+    rw [SoS.Solver.Correctness.length_encProblem, SoS.Solver.Correctness.length_encProblem]
     change 2 * (encNat a.1.1).length + 1 +
       (2 * (encNat a.1.2.1).length + 1 +
-        (2 * (encList SoS.Solver.encRawPoly a.1.2.2.1).length + 1 +
+        (2 * (2 * (encList SoS.Solver.encRawPoly a.1.2.2.1.1).length + 1 +
+            (encList SoS.Solver.encRawPoly a.1.2.2.1.2).length) + 1 +
           (2 * (SoS.Solver.encRawPoly raw).length + 1 + 0))) ≤ _
     change _ ≤ 2 * (encNat a.1.1).length + 1 +
       (2 * (encNat a.1.2.1).length + 1 +
-        (2 * (encList SoS.Solver.encRawPoly a.1.2.2.1).length + 1 +
+        (2 * (2 * (encList SoS.Solver.encRawPoly a.1.2.2.1.1).length + 1 +
+            (encList SoS.Solver.encRawPoly a.1.2.2.1.2).length) + 1 +
           (2 * (SoS.Solver.encRawPoly a.1.2.2.2.1).length + 1 +
             (encList SoS.Solver.encRawPoly a.1.2.2.2.2).length))) + _
     omega

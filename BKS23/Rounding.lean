@@ -1,8 +1,8 @@
 module
 
 public import BKS23.CliqueProgram
-public import Background.SumOfSquares.Mixture
-public import Background.SumOfSquares.Algorithm.Correct
+public import BKS23.Mix
+public import SumOfSquares.Soundness
 public import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -28,14 +28,13 @@ of the cleanup (`BKS23/Cleanup.lean`) bounds the list either way.
 The steps:
 
 * **Maximal coverage** (Lemma 5.3, `BKS23.Rounding.coverage`): `Ẽ[∑_{i ∈ S} wᵢ] ≳ k²/n`, by
-  comparing `Ẽ` with its mixture with the planted point (`SoS.PseudoExpectation.mix`), which
+  comparing `Ẽ` with its mixture with the planted point (`BKS23.mix`), which
   satisfies the program up to `η` once the weight of the point is `γ / (η + γ)`.
 * **Hölder** (Lemma 5.4, `BKS23.Rounding.holder`): `Ẽ[s^T] ≥ Ẽ[s]^T - errH` for
   `s = ∑_{i ∈ S} wᵢ` and every `T`, by the tangent line of `x^T` at `Ẽ[s]`
   (`BKS23.Rounding.apply_pow_eq`): `s^T - Ẽ[s]^T - T Ẽ[s]^(T-1) (s - Ẽ[s])` is a sum of terms
   `(s - Ẽ[s])² w_Q` with nonnegative coefficients, each with a small proof from the Boolean
-  constraints, so `Ẽ` of it is at least `-errH`, which is of order `(η + γ) T² (30k + 20)^T` times
-  the constraint norms.
+  constraints, so `Ẽ` of it is at least `-errH`, which is of order `(η + γ) T² (30k + 20)^T`.
 * **Averaging** (`BKS23.Rounding.exists_round`): from `∑_{Q ∈ S^T} Ẽ[w_Q] = Ẽ[s^T] ≥ L` and
   `∑_{Q ∈ S^T} Ẽ[w_Q |y|] = Ẽ[s^T |y|] ≤ U` (the certificate), some `Q` has `Ẽ[w_Q]` at least
   `L / (2 k^T)` and `Ẽ[w_Q |y|] ≤ c Ẽ[w_Q]` with `c ≈ 2U / L`. With the approximate constraints
@@ -262,30 +261,19 @@ theorem apply_pow_eq {σ : Type*} {ℓ : ℕ} (E : PseudoExpectation σ ℓ) (s 
     rw [← hsum]
     simp only [map_mul, map_add, map_natCast, map_ofNat, map_pow]
     linear_combination hid
-  rw [hpoly, PseudoExpectation.map_add, PseudoExpectation.map_add, PseudoExpectation.map_C,
-    PseudoExpectation.map_C_mul, PseudoExpectation.map_sub, PseudoExpectation.map_C,
-    PseudoExpectation.map_sum]
+  rw [hpoly, map_add, map_add, PseudoExpectation.map_C, PseudoExpectation.map_C_mul, map_sub,
+    PseudoExpectation.map_C, map_sum]
   simp only [PseudoExpectation.map_C_mul]
   rw [show E s - c = 0 from sub_self c, mul_zero, add_zero]
 
 /-! ### The rounding of the solver's output -/
 
-/-- The product `∏ᵢ (1 + ‖fᵢ‖₂)` over the constraints of the clique program: the price, per unit
-of `‖·‖₁` of the multipliers, of using a proof against an approximate pseudo-expectation
-(`SoS.DerivesN.approx_ge`). -/
-noncomputable def constraintNorm (n k ℓ : ℕ) (L : List (ℕ × ℕ)) : ℝ :=
-  ∏ i : Fin (Clique.realSystem n k ℓ L).length,
-    (1 + coeffNorm ((Clique.realSystem n k ℓ L).get i))
-
-theorem constraintNorm_nonneg (n k ℓ : ℕ) (L : List (ℕ × ℕ)) : 0 ≤ constraintNorm n k ℓ L :=
-  prod_nonneg fun i _ ↦ by
-    have := coeffNorm_nonneg ((Clique.realSystem n k ℓ L).get i)
-    linarith
-
-/-- The error `(η + γ) 2 · 10^(T+1) ∏ᵢ (1 + ‖fᵢ‖₂)` of the approximate Boolean and size
-constraints used by the rounding. -/
-noncomputable def err (n k ℓ : ℕ) (L : List (ℕ × ℕ)) (η γ : ℝ) (T : ℕ) : ℝ :=
-  (η + γ) * (2 * 10 ^ (T + 1)) * constraintNorm n k ℓ L
+/-- The error `(η + γ) · 2 · 10^(T+1) (n + k + 1)` of the approximate Boolean and size constraints
+used by the rounding: a proof of size `Z` costs `(η + γ) Z` against a pseudo-expectation that
+satisfies the program up to `η + γ` (`SoS.Derives.neg_le_apply`), and the proofs used have sizes
+at most `2 · 10^(T+1)` (products of literals) and `n + k` (the size constraint). -/
+noncomputable def err (n k : ℕ) (η γ : ℝ) (T : ℕ) : ℝ :=
+  (η + γ) * (2 * 10 ^ (T + 1) * (n + k + 1))
 
 /-- The lower bound `(k - ε)²/n - λ (4n + k) - (η + γ)` on `Ẽ[∑_{i ∈ S} wᵢ]` from maximal
 coverage, with `λ = γ / (η + γ)`. -/
@@ -306,47 +294,41 @@ theorem pow_sum_X_eq {n : ℕ} (S : Finset (Fin n)) (i : ℕ) :
   rw [← Fin.prod_const, prod_univ_sum]
   rfl
 
-/-- The error `(η + γ) ∏ᵢ (1 + ‖fᵢ‖₂) · 2 T² (30k + 20)^T` of Hölder for `T`
-(`BKS23.Rounding.apply_pow_eq`, with the Boolean constraints). -/
-noncomputable def errH (n k ℓ : ℕ) (L : List (ℕ × ℕ)) (η γ : ℝ) (T : ℕ) : ℝ :=
-  (η + γ) * constraintNorm n k ℓ L * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T)
+/-- The error `(η + γ) · 2 T² (30k + 20)^T` of Hölder for `T` (`BKS23.Rounding.apply_pow_eq`, with
+the Boolean constraints). -/
+noncomputable def errH (k : ℕ) (η γ : ℝ) (T : ℕ) : ℝ :=
+  (η + γ) * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T)
 
-theorem errH_nonneg (n k ℓ : ℕ) (L : List (ℕ × ℕ)) {η γ : ℝ} (hηγ : 0 ≤ η + γ) (T : ℕ) :
-    0 ≤ errH n k ℓ L η γ T := by
+theorem errH_nonneg (k : ℕ) {η γ : ℝ} (hηγ : 0 ≤ η + γ) (T : ℕ) : 0 ≤ errH k η γ T := by
   unfold errH
-  have := constraintNorm_nonneg n k ℓ L
   positivity
 
 /-- **Hölder for every exponent** [BKS23, Lemma 5.4]: if `Ẽ` satisfies Boolean constraints up to
 `η` and `0 ≤ Ẽ[s] ≤ 2k` for `s = ∑_{u ∈ S} xᵤ`, `|S| = k`, then
-`Ẽ[s^T] ≥ Ẽ[s]^T - η ∏ᵢ (1 + ‖fᵢ‖₂) · 2 T² (30k + 20)^T`. By the tangent line at `Ẽ[s]`
+`Ẽ[s^T] ≥ Ẽ[s]^T - η · 2 T² (30k + 20)^T`. By the tangent line at `Ẽ[s]`
 (`BKS23.Rounding.apply_pow_eq`): each `(s - Ẽ[s])² s^i` is a sum of squares times a product of
 literals, so it has a small proof from the Boolean constraints. -/
-theorem holder {n k ℓ T : ℕ} {A : System (Fin n) ℝ} (hB : Boolean A) {S : Finset (Fin n)}
+theorem holder {n k ℓ T : ℕ} {A : System (Fin n)} (hB : Boolean A) {S : Finset (Fin n)}
     (hS : S.card = k) {E : PseudoExpectation (Fin n) ℓ} {η : ℝ} (hη : 0 ≤ η)
-    (hA : E.ApproxSatisfies A η 0) (hℓ : 2 * T ≤ ℓ) (hc0 : 0 ≤ E (∑ u ∈ S, X u))
+    (hA : E.ApproxSatisfies A η) (hℓ : 2 * T ≤ ℓ) (hc0 : 0 ≤ E (∑ u ∈ S, X u))
     (hck : E (∑ u ∈ S, X u) ≤ 2 * k) :
-    E (∑ u ∈ S, X u) ^ T - η * (∏ i : Fin A.length, (1 + coeffNorm (A.get i))) *
-      (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T) ≤ E ((∑ u ∈ S, X u) ^ T) := by
+    E (∑ u ∈ S, X u) ^ T - η * (2 * (T : ℝ) ^ 2 * (30 * k + 20) ^ T) ≤
+      E ((∑ u ∈ S, X u) ^ T) := by
   set s : MvPolynomial (Fin n) ℝ := ∑ u ∈ S, X u
-  set PN := ∏ i : Fin A.length, (1 + coeffNorm (A.get i)) with hPN
-  have hPN0 : 0 ≤ PN := prod_nonneg fun i _ ↦ by
-    have := coeffNorm_nonneg (A.get i)
-    linarith
   have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
   have hsdeg : s.totalDegree ≤ 1 := totalDegree_finsetSum_le fun i _ ↦ by rw [totalDegree_X]
   obtain _ | _ | m := T
-  · have : 0 ≤ η * PN * (2 * ((0 : ℕ) : ℝ) ^ 2 * (30 * (k : ℝ) + 20) ^ 0) := by
+  · have : 0 ≤ η * (2 * ((0 : ℕ) : ℝ) ^ 2 * (30 * (k : ℝ) + 20) ^ 0) := by
       push_cast; positivity
     simp only [pow_zero, PseudoExpectation.map_one] at this ⊢
     linarith
-  · have : 0 ≤ η * PN * (2 * ((0 + 1 : ℕ) : ℝ) ^ 2 * (30 * (k : ℝ) + 20) ^ (0 + 1)) := by
+  · have : 0 ≤ η * (2 * ((0 + 1 : ℕ) : ℝ) ^ 2 * (30 * (k : ℝ) + 20) ^ (0 + 1)) := by
       push_cast; positivity
     simp only [zero_add, pow_one] at this ⊢
     linarith
   rw [apply_pow_eq]
   set c := E s with hcdef
-  -- `Ẽ[(s - c)² s^i] ≥ -η k^i (k + c)² 2·10^i ∏ (1 + ‖fᵢ‖₂)`.
+  -- `Ẽ[(s - c)² s^i] ≥ -η k^i (k + c)² 2·10^i`.
   have hs1 : coeffNorm1 s ≤ k :=
     (coeffNorm1_sum_le _ _).trans (by simp [coeffNorm1_X, hS])
   have hs2 : coeffNorm1 ((s - C c) ^ 2) ≤ (k + c) ^ 2 := by
@@ -357,13 +339,14 @@ theorem holder {n k ℓ T : ℕ} {A : System (Fin n) ℝ} (hB : Boolean A) {S : 
   have hs2d : ((s - C c) ^ 2).totalDegree ≤ 2 := (totalDegree_pow _ 2).trans (by
     have := (totalDegree_sub s (C c)).trans (max_le hsdeg (by rw [totalDegree_C]; omega))
     omega)
-  have hDN : ∀ i : ℕ, DerivesN A (2 + 2 * i) ((k : ℝ) ^ i * ((k + c) ^ 2 * (2 * 10 ^ i)))
+  have hDN : ∀ i : ℕ, Derives A (2 + 2 * i) 0 ((k : ℝ) ^ i * ((k + c) ^ 2 * (2 * 10 ^ i)))
       ((s - C c) ^ 2 * s ^ i) := by
     intro i
-    have h := DerivesN.sum (Fintype.piFinset fun _ : Fin i ↦ S) fun f _ ↦
-      ((hB.litProd_nonneg (List.ofFn fun j ↦ (true, f j))).mulSOS (IsSOS.sq (s - C c))).mono
+    have h := Derives.sum (Fintype.piFinset fun _ : Fin i ↦ S) fun f _ ↦
+      (Derives.mul_left (IsSumSq.sq (s - C c))
+        (hB.litProd_nonneg (q := 0) (List.ofFn fun j ↦ (true, f j)))).mono
         (k' := 2 + 2 * i) (by rw [List.length_ofFn]; omega)
-        (M' := (k + c) ^ 2 * (2 * 10 ^ i)) (by
+        (Z' := (k + c) ^ 2 * (2 * 10 ^ i)) (by
           rw [List.length_ofFn]
           exact mul_le_mul_of_nonneg_right hs2 (by positivity))
     refine (h.mono le_rfl (le_of_eq ?_)).congr ?_
@@ -374,14 +357,14 @@ theorem holder {n k ℓ T : ℕ} {A : System (Fin n) ℝ} (hB : Boolean A) {S : 
     · rw [pow_sum_X_eq S i, mul_sum]
       exact sum_congr rfl fun f _ ↦ by rw [litProd_ofFn]
   have hterm : ∀ j ∈ range (m + 1), -(η * ((k : ℝ) ^ (m - j) *
-      ((k + c) ^ 2 * (2 * 10 ^ (m - j)))) * PN) ≤ E ((s - C c) ^ 2 * s ^ (m - j)) :=
-    fun j _ ↦ (hDN (m - j)).approx_ge hη hA (by omega)
-  -- Each term of the sum is at most `(m + 2) η Π 2 (3k + 2)^(m+2) 10^(m+2)` in absolute value.
+      ((k + c) ^ 2 * (2 * 10 ^ (m - j))))) ≤ E ((s - C c) ^ 2 * s ^ (m - j)) :=
+    fun j _ ↦ (hDN (m - j)).neg_le_apply hη hA (by omega)
+  -- Each term of the sum is at most `(m + 2) η 2 (3k + 2)^(m+2) 10^(m+2)` in absolute value.
   set K : ℝ := 3 * k + 2 with hK
-  have hB0 : 0 ≤ η * PN * 2 := by positivity
+  have hB0 : 0 ≤ η * 2 := by positivity
   have hbound : ∀ j ∈ range (m + 1), ((j : ℝ) + 1) * c ^ j * (η * ((k : ℝ) ^ (m - j) *
-      ((k + c) ^ 2 * (2 * 10 ^ (m - j)))) * PN) ≤
-        ((m : ℝ) + 2) * (η * PN * 2) * (K ^ (m + 2) * 10 ^ (m + 2)) := by
+      ((k + c) ^ 2 * (2 * 10 ^ (m - j))))) ≤
+        ((m : ℝ) + 2) * (η * 2) * (K ^ (m + 2) * 10 ^ (m + 2)) := by
     intro j hj
     have hjm := mem_range.1 hj
     have hcK : c ≤ K := by linarith
@@ -400,17 +383,17 @@ theorem holder {n k ℓ T : ℕ} {A : System (Fin n) ℝ} (hB : Boolean A) {S : 
       have : (j : ℝ) ≤ m := by exact_mod_cast (by omega : j ≤ m)
       linarith
     have heq : ((j : ℝ) + 1) * c ^ j * (η * ((k : ℝ) ^ (m - j) * ((k + c) ^ 2 *
-        (2 * 10 ^ (m - j)))) * PN) = ((j : ℝ) + 1) * (η * PN * 2) *
+        (2 * 10 ^ (m - j))))) = ((j : ℝ) + 1) * (η * 2) *
           ((c ^ j * (k : ℝ) ^ (m - j) * (k + c) ^ 2) * 10 ^ (m - j)) := by ring
     rw [heq]
     exact mul_le_mul (mul_le_mul_of_nonneg_right h3 hB0)
       (mul_le_mul h1 h2 (by positivity) (by positivity)) (mul_nonneg hX0 (by positivity))
       (by positivity)
-  have hsum : -(((m : ℝ) + 1) * (((m : ℝ) + 2) * (η * PN * 2) *
+  have hsum : -(((m : ℝ) + 1) * (((m : ℝ) + 2) * (η * 2) *
       (K ^ (m + 2) * 10 ^ (m + 2)))) ≤ ∑ j ∈ range (m + 1), ((j : ℝ) + 1) * c ^ j *
         E ((s - C c) ^ 2 * s ^ (m - j)) := by
-    calc -(((m : ℝ) + 1) * (((m : ℝ) + 2) * (η * PN * 2) * (K ^ (m + 2) * 10 ^ (m + 2))))
-        = ∑ _j ∈ range (m + 1), -(((m : ℝ) + 2) * (η * PN * 2) *
+    calc -(((m : ℝ) + 1) * (((m : ℝ) + 2) * (η * 2) * (K ^ (m + 2) * 10 ^ (m + 2))))
+        = ∑ _j ∈ range (m + 1), -(((m : ℝ) + 2) * (η * 2) *
             (K ^ (m + 2) * 10 ^ (m + 2))) := by
           rw [sum_const, card_range, nsmul_eq_mul]; push_cast; ring
       _ ≤ ∑ j ∈ range (m + 1), ((j : ℝ) + 1) * c ^ j * E ((s - C c) ^ 2 * s ^ (m - j)) :=
@@ -419,73 +402,79 @@ theorem holder {n k ℓ T : ℕ} {A : System (Fin n) ℝ} (hB : Boolean A) {S : 
             have h1 := mul_le_mul_of_nonneg_left (hterm j hj) hcj
             have h2 := hbound j hj
             have e : ((j : ℝ) + 1) * c ^ j * -(η * ((k : ℝ) ^ (m - j) *
-                ((k + c) ^ 2 * (2 * 10 ^ (m - j)))) * PN) = -(((j : ℝ) + 1) * c ^ j *
-                  (η * ((k : ℝ) ^ (m - j) * ((k + c) ^ 2 * (2 * 10 ^ (m - j)))) * PN)) := by
+                ((k + c) ^ 2 * (2 * 10 ^ (m - j))))) = -(((j : ℝ) + 1) * c ^ j *
+                  (η * ((k : ℝ) ^ (m - j) * ((k + c) ^ 2 * (2 * 10 ^ (m - j)))))) := by
               ring
             linarith
   have h10K : K ^ (m + 2) * 10 ^ (m + 2) = (30 * (k : ℝ) + 20) ^ (m + 2) := by
     rw [← mul_pow, hK]; ring_nf
-  have herr : ((m : ℝ) + 1) * (((m : ℝ) + 2) * (η * PN * 2) * (K ^ (m + 2) * 10 ^ (m + 2))) ≤
-      η * PN * (2 * (((m + 2 : ℕ)) : ℝ) ^ 2 * (30 * k + 20) ^ (m + 2)) := by
+  have herr : ((m : ℝ) + 1) * (((m : ℝ) + 2) * (η * 2) * (K ^ (m + 2) * 10 ^ (m + 2))) ≤
+      η * (2 * (((m + 2 : ℕ)) : ℝ) ^ 2 * (30 * k + 20) ^ (m + 2)) := by
     rw [h10K]
     push_cast
-    have : 0 ≤ η * PN * (30 * (k : ℝ) + 20) ^ (m + 2) := by positivity
+    have : 0 ≤ η * (30 * (k : ℝ) + 20) ^ (m + 2) := by positivity
     nlinarith
   linarith
 
 /-- **The rounding** [BKS23, Theorem 5.1, Lemmas 5.3–5.5]. Let `Ẽ` satisfy the clique program
 of `G` up to `η + γ`, with objective within `γ` of every pseudo-expectation satisfying it up to
 `η`, and let `S` be a `k`-clique of `G` whose cut has the certificate
-`|x|^T |y| ≤ ω` (multipliers of `‖·‖₁ ≤ M`, degree `D ≤ ℓ`), with `2T + 2 ≤ ℓ`. If the
+`|x|^T |y| ≤ ω` (a proof of size `M` and degree `D ≤ ℓ`), with `2T + 2 ≤ ℓ`. If the
 approximation errors are small and the ratio `ω / L` with `L = coverage^T - errH` (about
 `ω (n/k²)^T`) is below `1/4` (`hsmall`), then `S_Q = {i | Ẽ[w_Q] ≤ 2 Ẽ[w_Q wᵢ]}` is `S` for some
 `T`-tuple `Q`. -/
-theorem exists_round_eq {n k ℓ T D : ℕ} {L : List (ℕ × ℕ)} {G : SimpleGraph (Fin n)}
+theorem exists_round_eq {n k ℓ T D q : ℕ} {L : List (ℕ × ℕ)} {G : SimpleGraph (Fin n)}
     {S : Finset (Fin n)} (hS : G.IsNClique k S) (hLc : Clique.ListsNonEdges G L)
     (hLs : Clique.OnlyNonEdges G L) {E : PseudoExpectation (Fin n) ℓ} {η γ : ℝ} (hη : 0 < η)
     (hγ : 0 < γ) (hγη : γ ≤ η)
-    (hE : E.ApproxSatisfies (Clique.problem n k ℓ L).system (η + γ) 0)
+    (hE : E.ApproxSatisfies (Clique.realSystem n k ℓ L) (η + γ))
     (hopt : ∀ E' : PseudoExpectation (Fin n) ℓ,
-      E'.ApproxSatisfies (Clique.problem n k ℓ L).system η 0 →
+      E'.ApproxSatisfies (Clique.realSystem n k ℓ L) η →
         (Clique.problem n k ℓ L).objective E ≤ (Clique.problem n k ℓ L).objective E' + γ)
     (hℓ : 2 * T + 2 ≤ ℓ) {ω M : ℝ} (hD : D ≤ ℓ)
-    (hcert : DerivesN (Clique.realSystem n k ℓ L) D M
+    (hcert : Derives (Clique.realSystem n k ℓ L) D q M
       (C ω - (∑ u ∈ S, X u) ^ T * ∑ v ∈ Sᶜ, X v))
-    (hε1 : err n k ℓ L η γ T ≤ 1) (hεk : err n k ℓ L η γ T ≤ k)
-    (hcov : 0 < coverage n k η γ (err n k ℓ L η γ T))
-    (hLpos : 0 < coverage n k η γ (err n k ℓ L η γ T) ^ T - errH n k ℓ L η γ T)
-    (hsmall : 2 * (ω + (η + γ) * M * constraintNorm n k ℓ L +
-        (k : ℝ) ^ T * n * err n k ℓ L η γ T) /
-          (coverage n k η γ (err n k ℓ L η γ T) ^ T - errH n k ℓ L η γ T) +
-      n * (2 * (k : ℝ) ^ T * err n k ℓ L η γ T /
-        (coverage n k η γ (err n k ℓ L η γ T) ^ T - errH n k ℓ L η γ T)) < 1 / 2) :
+    (hε1 : err n k η γ T ≤ 1) (hεk : err n k η γ T ≤ k)
+    (hcov : 0 < coverage n k η γ (err n k η γ T))
+    (hLpos : 0 < coverage n k η γ (err n k η γ T) ^ T - errH k η γ T)
+    (hsmall : 2 * (ω + (η + γ) * M + (k : ℝ) ^ T * n * err n k η γ T) /
+          (coverage n k η γ (err n k η γ T) ^ T - errH k η γ T) +
+      n * (2 * (k : ℝ) ^ T * err n k η γ T /
+        (coverage n k η γ (err n k η γ T) ^ T - errH k η γ T)) < 1 / 2) :
     ∃ Q : Fin T → Fin n, univ.filter (fun i ↦ E (wQ Q) ≤ 2 * E (wQ Q * X i)) = S := by
   classical
   set A := Clique.realSystem n k ℓ L
-  set PN := constraintNorm n k ℓ L with hPN
-  set ε := err n k ℓ L η γ T with hεdef
-  have hPN0 : 0 ≤ PN := constraintNorm_nonneg n k ℓ L
+  set ε := err n k η γ T with hεdef
   have hηγ : 0 ≤ η + γ := by linarith
   have hε0 : 0 ≤ ε := by rw [hεdef, err]; positivity
-  have hA : E.ApproxSatisfies A (η + γ) 0 := hE.map_toReal
+  have hA : E.ApproxSatisfies A (η + γ) := hE
   have hAx : Biclique.Axioms A S G.Adj k := Clique.axioms hLc fun _ _ _ _ h ↦ h
   have hB := hAx.bool
-  have hcardEq : DerivesEq A 1 1 (∑ i, X i - C (k : ℝ)) :=
-    hAx.card.derivesEq ((totalDegree_sub _ _).trans
+  have hnk : (0 : ℝ) ≤ n + k := by positivity
+  have hcardEq : DerivesEq A 1 (n + k) (∑ i, X i - C (k : ℝ)) := by
+    refine (DerivesEq.of_mem hAx.card ((totalDegree_sub _ _).trans
       (max_le (totalDegree_finsetSum_le fun i _ ↦ by rw [totalDegree_X])
-        (by rw [totalDegree_C]; omega))) le_rfl
+        (by rw [totalDegree_C]; omega)))).mono_size ?_
+    refine (coeffNorm1_sub_le _ _).trans ?_
+    rw [coeffNorm1_C, abs_of_nonneg (Nat.cast_nonneg k)]
+    have := (coeffNorm1_sum_le univ fun i : Fin n ↦ (X i : MvPolynomial (Fin n) ℝ)).trans
+      (by simp [coeffNorm1_X] : ∑ i : Fin n, coeffNorm1 (X i : MvPolynomial (Fin n) ℝ) ≤ n)
+    linarith
   -- Approximate soundness, with the error `ε`.
-  have hsound : ∀ {d : ℕ} {M' : ℝ} {g : MvPolynomial (Fin n) ℝ}, d ≤ ℓ →
-      M' ≤ 2 * 10 ^ (T + 1) → DerivesN A d M' g → -ε ≤ E g := by
-    intro d M' g hd hM' h
-    refine le_trans ?_ (h.approx_ge hηγ hA hd)
-    rw [neg_le_neg_iff, hεdef, err, ← hPN]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM' hηγ) hPN0
+  have hsound : ∀ {d q' : ℕ} {Z : ℝ} {g : MvPolynomial (Fin n) ℝ}, d ≤ ℓ →
+      Z ≤ 2 * 10 ^ (T + 1) * (n + k + 1) → Derives A d q' Z g → -ε ≤ E g := by
+    intro d q' Z g hd hZ h
+    refine le_trans ?_ (h.neg_le_apply hηγ hA hd)
+    rw [neg_le_neg_iff, hεdef, err]
+    exact mul_le_mul_of_nonneg_left hZ hηγ
+  have h10 : (1 : ℝ) ≤ 2 * 10 ^ (T + 1) := by
+    have : (1 : ℝ) ≤ 10 ^ (T + 1) := one_le_pow₀ (by norm_num)
+    linarith
   have hlit : ∀ l : List (Bool × Fin n), l.length ≤ T + 1 → -ε ≤ E (litProd l) := by
     intro l hl
-    refine hsound (by omega) ?_ (hB.litProd_nonneg l)
+    refine hsound (by omega) ?_ (hB.litProd_nonneg (q := 0) l)
     have : (10 : ℝ) ^ l.length ≤ 10 ^ (T + 1) := pow_le_pow_right₀ (by norm_num) hl
-    linarith
+    nlinarith
   -- The approximate constraints on `Ẽ[w_Q wᵢ]`.
   have hd0 : ∀ (Q : Fin T → Fin n) i, -ε ≤ E (wQ Q * X i) := by
     intro Q i
@@ -496,23 +485,18 @@ theorem exists_round_eq {n k ℓ T D : ℕ} {L : List (ℕ × ℕ)} {G : SimpleG
     intro Q i
     have := hlit ((false, i) :: List.ofFn fun j ↦ (true, Q j)) (by simp)
     simp only [litProd_cons, litProd_ofFn, lit, Bool.false_eq_true, ↓reduceIte, sub_mul,
-      one_mul, PseudoExpectation.map_sub] at this
+      one_mul, map_sub] at this
     rw [mul_comm] at this
     linarith
   have hsum : ∀ Q : Fin T → Fin n, S.card * E (wQ Q) - ε ≤ ∑ i, E (wQ Q * X i) := by
     intro Q
     have hw : (wQ Q).totalDegree ≤ T := (totalDegree_finsetProd _ _).trans (by simp)
     have hwn : coeffNorm1 (wQ Q) ≤ 1 := coeffNorm1_prod_X_le' Q
-    have := hsound (by omega) (by
-      have : (coeffNorm1 (wQ Q) + 1) ^ 2 * 1 ≤ 4 := by
-        nlinarith [coeffNorm1_nonneg (wQ Q)]
-      have : (4 : ℝ) ≤ 2 * 10 ^ (T + 1) := by
-        have : (10 : ℝ) ≤ 10 ^ (T + 1) := le_self_pow₀ (by norm_num) (by omega)
-        linarith
-      linarith) ((hcardEq.mul (wQ Q)).1)
+    have := hsound (by omega) (by nlinarith [coeffNorm1_nonneg (wQ Q)])
+      ((DerivesEq.mul_left (wQ Q) hcardEq).derives (q := 0))
     rw [hS.card_eq]
-    rw [mul_sub, mul_sum, PseudoExpectation.map_sub, PseudoExpectation.map_sum,
-      mul_comm (wQ Q) (C _), PseudoExpectation.map_C_mul] at this
+    rw [mul_sub, mul_sum, map_sub, map_sum, mul_comm (wQ Q) (C _),
+      PseudoExpectation.map_C_mul] at this
     linarith
   -- Maximal coverage: `Ẽ[s] ≥ coverage`.
   have hm0 : ∀ i, -ε ≤ E (X i) := fun i ↦ by
@@ -523,29 +507,23 @@ theorem exists_round_eq {n k ℓ T D : ℕ} {L : List (ℕ × ℕ)} {G : SimpleG
     simp [litProd, lit] at this
     linarith
   have hsumm : (k : ℝ) - ε ≤ ∑ i, E (X i) := by
-    have := hsound (by omega) (by
-      have : (10 : ℝ) ≤ 10 ^ (T + 1) := le_self_pow₀ (by norm_num) (by omega)
-      linarith) hcardEq.1
-    rw [PseudoExpectation.map_sub, PseudoExpectation.map_sum, PseudoExpectation.map_C] at this
+    have := hsound (by omega) (by nlinarith) (hcardEq.derives (q := 0))
+    rw [map_sub, map_sum, PseudoExpectation.map_C] at this
     linarith
   set t := γ / (η + γ) with htdef
   have ht0 : 0 < t := by positivity
   have ht1 : t ≤ 1 / 2 := by rw [htdef, div_le_iff₀ (by linarith)]; linarith
   have hmixη : (1 - t) * (η + γ) + t * 0 = η := by rw [htdef]; field_simp; ring
   set y := Clique.planted S
-  have hy : ∀ f ∈ (Clique.problem n k ℓ L).system, 0 ≤ eval y (toReal f) := by
-    intro f hf
-    obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hf
-    exact (Clique.eval_planted hS hLs hr).ge
-  set E' := PseudoExpectation.mix E (SoS.Correct.ofPoint ℓ y) t ht0.le (by linarith)
-  have hE' : E'.ApproxSatisfies (Clique.problem n k ℓ L).system η 0 := by
-    have := hE.mix (SoS.Correct.ofPoint_approxSatisfies (ℓ := ℓ) hy le_rfl) ht0.le
-      (by linarith : t ≤ 1)
+  have hy := Clique.satisfies_planted (ℓ := ℓ) hS hLs
+  set E' := mix E (PseudoExpectation.ofPoint ℓ y) t ht0.le (by linarith)
+  have hE' : E'.ApproxSatisfies (Clique.realSystem n k ℓ L) η := by
+    have := ApproxSatisfies.mix hE hy.approxSatisfies ht0.le (by linarith : t ≤ 1)
     rwa [hmixη] at this
   have hobj := hopt E' hE'
   rw [Clique.objective_eq, Clique.objective_eq] at hobj
   have hE'X : ∀ i, E' (X i) = (1 - t) * E (X i) + t * y i := fun i ↦ by
-    rw [PseudoExpectation.mix_apply, SoS.Correct.ofPoint_apply, eval_X]
+    rw [mix_apply, PseudoExpectation.ofPoint_apply, eval_X]
   simp_rw [hE'X] at hobj
   have hu : ∀ i, y i = 0 ∨ y i = 1 := fun i ↦ by
     simp only [y, Clique.planted]
@@ -553,7 +531,7 @@ theorem exists_round_eq {n k ℓ T D : ℕ} {L : List (ℕ × ℕ)} {G : SimpleG
   have hcov' := coverage_bound (fun i ↦ E (X i)) y hu
     (by rw [Clique.sum_planted, hS.card_eq]) ht0 ht1 hγ.le hobj
   have hsS : E (∑ u ∈ S, X u) = ∑ i, E (X i) * y i := by
-    rw [PseudoExpectation.map_sum]
+    rw [map_sum]
     simp only [y, Clique.planted, mul_ite, mul_one, mul_zero]
     rw [sum_ite_mem, univ_inter]
   have ha4 : ∑ i, E (X i) ^ 2 ≤ 4 * n := by
@@ -580,29 +558,27 @@ theorem exists_round_eq {n k ℓ T D : ℕ} {L : List (ℕ × ℕ)} {G : SimpleG
   set s : MvPolynomial (Fin n) ℝ := ∑ u ∈ S, X u
   have hc0 : 0 ≤ E s := hcov.le.trans hcovE
   have hck : E s ≤ 2 * k := by
-    simp only [s, PseudoExpectation.map_sum]
+    simp only [s, map_sum]
     calc ∑ u ∈ S, E (X u) ≤ ∑ _u ∈ S, (2 : ℝ) := sum_le_sum fun u _ ↦ by linarith [hm1 u]
       _ = 2 * k := by rw [sum_const, hS.card_eq, nsmul_eq_mul]; ring
-  have hL : coverage n k η γ ε ^ T - errH n k ℓ L η γ T ≤ E (s ^ T) := by
-    have hH : E s ^ T - errH n k ℓ L η γ T ≤ E (s ^ T) :=
+  have hL : coverage n k η γ ε ^ T - errH k η γ T ≤ E (s ^ T) := by
+    have hH : E s ^ T - errH k η γ T ≤ E (s ^ T) :=
       holder hB hS.card_eq hηγ hA (by omega) hc0 hck
     have hcovT : coverage n k η γ ε ^ T ≤ E s ^ T := pow_le_pow_left₀ hcov.le hcovE T
     linarith
-  -- The certificate: `Ẽ[s^T |y|] ≤ ω + (η + γ) M Π`.
-  have hU : E (s ^ T * ∑ v ∈ Sᶜ, X v) ≤ ω + (η + γ) * M * PN := by
-    have := hcert.approx_ge hηγ hA hD
-    rw [PseudoExpectation.map_sub, PseudoExpectation.map_C] at this
-    have hPN' : ∏ i, (1 + coeffNorm (A.get i)) = PN := rfl
-    rw [hPN'] at this
+  -- The certificate: `Ẽ[s^T |y|] ≤ ω + (η + γ) M`.
+  have hU : E (s ^ T * ∑ v ∈ Sᶜ, X v) ≤ ω + (η + γ) * M := by
+    have := hcert.neg_le_apply hηγ hA hD
+    rw [map_sub, PseudoExpectation.map_C] at this
     linarith
   -- The sums over `Q ∈ S^T`.
   have hexp : s ^ T = ∑ Q ∈ Fintype.piFinset fun _ : Fin T ↦ S, wQ Q := pow_sum_X_eq S T
   have hsumA : E (s ^ T) = ∑ Q ∈ Fintype.piFinset fun _ : Fin T ↦ S, E (wQ Q) := by
-    rw [hexp, PseudoExpectation.map_sum]
+    rw [hexp, map_sum]
   have hsumU : E (s ^ T * ∑ v ∈ Sᶜ, X v) =
       ∑ Q ∈ Fintype.piFinset fun _ : Fin T ↦ S, ∑ i ∈ Sᶜ, E (wQ Q * X i) := by
-    rw [hexp, sum_mul, PseudoExpectation.map_sum]
-    exact sum_congr rfl fun Q _ ↦ by rw [mul_sum, PseudoExpectation.map_sum]
+    rw [hexp, sum_mul, map_sum]
+    exact sum_congr rfl fun Q _ ↦ by rw [mul_sum, map_sum]
   have hcardQ : ((Fintype.piFinset fun _ : Fin T ↦ S).card : ℝ) = (k : ℝ) ^ T := by
     rw [Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin, hS.card_eq]
     push_cast

@@ -17,7 +17,8 @@ out of a larger file. Each file starts with a comment giving its source and its 
 * `OAI/Computability/MaxCut/Walsh.lean`: the last section of `PCP/ContextLoad.lean` (real Walsh
   analysis); the rest of that file is about Turing machines and is not needed.
 * `Estimates/Degree.lean`: without its section on the Goemans–Williamson ratio, which is unused.
-* `Estimates/Density.lean`: two binders given their type, for our Mathlib's `ContinuousOn.comp`.
+* `Estimates/Density.lean`: two binders given their type, for our Mathlib's `ContinuousOn.comp`, and
+  one argument dropped from `taylor_mean_remainder_bound`, which our Mathlib derives.
 * `Estimates/Clip.lean`: only its first part, the namespace `OAI.OptimalMaxCut.MISProof`.
 * `Gadgets/Polynomial.lean`, `Encoding/BitCube.lean`: unchanged.
 * All files: module headers (`module`, `public import`, `@[expose] public section`) and imports of

@@ -96,7 +96,7 @@ theorem zetaApply {n : ℕ} {s : Set (Fin n → ℝ)} (hs : MeasurableSet s) :
     uniformSphere n s = ((volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere univ)⁻¹ *
       (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
         ((fun x : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ x.1.ofLp) ⁻¹' s) := by
-  rw [uniformSphere, Measure.map_apply (zetaMeasurable n) hs, Measure.smul_apply, smul_eq_mul]
+  rw [uniformSphere, Measure.map_apply (zetaMeasurable n) hs, smul_apply, smul_eq_mul]
 
 /-- `B25.uniformSphere n` lives on the unit sphere `{y : y ⬝ᵥ y = 1}`. -/
 theorem zetaOffSphere (n : ℕ) : uniformSphere n {y | y ⬝ᵥ y ≠ 1} = 0 := by

@@ -144,9 +144,9 @@ theorem complement_cast (a : Args) :
   simp only [complement, Rat.cast_max, Rat.cast_one, Rat.cast_pow,
     IdPayload.size_cast, IdInput.degree]
 
-theorem interpolation_le (e : ℕ) : (SoS.interpBound e : ℝ) ≤ (interpolation e : ℝ) := by
-  have hb : SoS.interpBound e ≤ (e + 1) ^ ((e + 1) ^ 2) := by
-    unfold SoS.interpBound
+theorem interpolation_le (e : ℕ) : (SoS.Solver.interpBound e : ℝ) ≤ (interpolation e : ℝ) := by
+  have hb : SoS.Solver.interpBound e ≤ (e + 1) ^ ((e + 1) ^ 2) := by
+    unfold SoS.Solver.interpBound
     apply (Nat.mul_le_mul_right _ (Nat.factorial_le_pow (e + 1))).trans_eq
     rw [← pow_mul, ← pow_add]
     congr 1

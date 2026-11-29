@@ -29,7 +29,7 @@ With `Λ = E_Q(f)/2^m`, `Λ' = E_H(f)/(p 2^m)`, `cᵢ = f̂(i)` and `g = f ∘ �
   `∑ᵢ cᵢ² ≥ 1 - (Λ - 2)/2`.
 
 In the proof (namespace `BMW26.Cert`), a quadratic form `∑_{u,v} Q_uv X_u X_v` that is
-nonnegative at every real point is a sum of squares (`BMW26.Cert.IsQuadN.isSOS`, by the
+nonnegative at every real point is a sum of squares (`BMW26.Cert.IsQuadN.isSumSq`, by the
 factorization `Q = Bᵀ B` of positive semidefinite matrices); this gives the spectral bounds of
 Lemma 6.5 and Jensen's inequality of Lemma 6.7 (`BMW26.Cert.dirSOS`). Polynomial identities are
 checked at every real point (`MvPolynomial.funext`). The bound of one direction is
@@ -247,10 +247,10 @@ theorem sum_sum_symm {R : Type*} [CommRing R] (f : ℝ →+* R) (Q : ι → ι �
 
 open scoped MatrixOrder in
 /-- **A nonnegative quadratic form is a sum of squares** (adapted from
-`BKS23.Spectral.isSOS_of_sum_sq_le`, `BKS23/SpectralCertificate.lean`): the symmetrized
+`BKS23.Spectral.isSumSq_of_sum_sq_le`, `BKS23/SpectralCertificate.lean`): the symmetrized
 coefficient matrix is positive semidefinite, hence `Bᵀ B` (Mathlib). -/
-theorem IsQuadN.isSOS {P : MvPolynomial ι ℝ} {c : ℝ} (h : IsQuadN P c)
-    (hP : ∀ y, 0 ≤ eval y P) : IsSOS P := by
+theorem IsQuadN.isSumSq {P : MvPolynomial ι ℝ} {c : ℝ} (h : IsQuadN P c)
+    (hP : ∀ y, 0 ≤ eval y P) : IsSumSq P := by
   classical
   obtain ⟨Q, rfl, -⟩ := h
   set Q' : Matrix ι ι ℝ := Matrix.of fun u v ↦ (Q u v + Q v u) / 2 with hQ'
@@ -277,7 +277,7 @@ theorem IsQuadN.isSOS {P : MvPolynomial ι ℝ} {c : ℝ} (h : IsQuadN P c)
   have hQB' : ∀ u v, (Q u v + Q v u) / 2 = ∑ l, B l u * B l v := hQB
   simp_rw [hQB']
   rw [sum_sum_gram C univ B X]
-  exact IsSOS.sum _ fun l _ ↦ IsSOS.sq _
+  exact IsSumSq.sum fun l _ ↦ IsSumSq.sq _
 
 end Quad
 
@@ -620,13 +620,13 @@ theorem eval_mPlus_nonneg (i : Fin m) (y : Cube m → ℝ) : 0 ≤ eval y (mPlus
   simp only [mPlus, map_sum, map_mul, map_pow, map_add, eval_C, eval_X, Pi.one_apply, one_mul]
   exact sum_nonneg fun _ _ ↦ sq_nonneg _
 
-theorem isSOS_dirSOS {H : SimpleGraph (Cube m)} {p ε : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
+theorem isSumSq_dirSOS {H : SimpleGraph (Cube m)} {p ε : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (hε : 0 ≤ ε) (hε1 : ε ≤ 1) {D D' : Cube m → ℝ} (hD : ∑ x, |D x| ≤ 2 ^ m)
     (hD' : ∑ x, |D' x| ≤ 2 ^ m) (hm : 1 ≤ m) (i : Fin m)
     (hfull : SpecClose (graphW H) 1 p ε D)
     (hhalf : SpecClose (halfW i (graphW H)) (halfW i 1) p ε D') :
-    IsSOS (dirSOS H p ε D D' i) := by
-  refine (isQuadN_dirSOS hp hp1 hε hε1 hD hD' hm i).isSOS fun y ↦ ?_
+    IsSumSq (dirSOS H p ε D D' i) := by
+  refine (isQuadN_dirSOS hp hp1 hε hε1 hD hD' hm i).isSumSq fun y ↦ ?_
   simp only [dirSOS, map_add, map_mul, eval_C]
   have := eval_specHalf_nonneg hhalf y
   have := eval_specFull_nonneg hfull i y
@@ -654,19 +654,19 @@ theorem boolDir_eq (w : Fin m → Cube m → ℝ) (i : Fin m) :
 
 section Bool
 
-variable {A : System (Cube m) ℝ} (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A)
+variable {A : System (Cube m)} (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq)
 include hbool
 
 /-- The Boolean constraints, with coefficients. -/
 theorem derivesEq_bool {κ : Type*} (s : Finset κ) (φ : κ → Cube m) (a : κ → ℝ) :
-    DerivesEq A 2 (∑ k ∈ s, |a k|) (∑ k ∈ s, C (a k) * (X (φ k) ^ 2 - 1)) := by
-  refine DerivesEq.sum s fun k _ ↦ ?_
-  have h := DerivesEq.of_mem (hbool (φ k)).1 (by rw [neg_sub]; exact (hbool (φ k)).2)
-    (totalDegree_bool (φ k)) le_rfl
-  simpa using h.smul (a k)
+    DerivesEq A 2 (2 * ∑ k ∈ s, |a k|) (∑ k ∈ s, C (a k) * (X (φ k) ^ 2 - 1)) := by
+  refine (DerivesEq.sum s fun k _ ↦ (FKN.boolEq A hbool (φ k)).C_mul (a k)).mono_size
+    (le_of_eq ?_)
+  rw [mul_sum]
+  exact sum_congr rfl fun k _ ↦ mul_comm _ _
 
 theorem derivesEq_boolDir {w : Fin m → Cube m → ℝ} (hw : ∀ i x, |w i x| ≤ 1) (i : Fin m) :
-    DerivesEq A 2 (2 * 2 ^ m) (boolDir w i) := by
+    DerivesEq A 2 (4 * 2 ^ m) (boolDir w i) := by
   rw [boolDir_eq]
   refine ((derivesEq_bool hbool _ id _).add (derivesEq_bool hbool _ (fun x ↦ flip x i) _)).mono
     le_rfl ?_
@@ -674,7 +674,7 @@ theorem derivesEq_boolDir {w : Fin m → Cube m → ℝ} (hw : ∀ i x, |w i x| 
     sum_low_le i fun x ↦ by rw [abs_mul, abs_two]; linarith [hw i x]
   linarith
 
-theorem derivesEq_boolDiag (D : Cube m → ℝ) : DerivesEq A 2 (∑ x, |D x|) (boolDiag D) := by
+theorem derivesEq_boolDiag (D : Cube m → ℝ) : DerivesEq A 2 (2 * ∑ x, |D x|) (boolDiag D) := by
   have h := derivesEq_bool hbool univ id D
   refine h.congr ?_
   simp only [boolDiag, sqSum, map_sum, id, mul_sub, mul_one, sum_sub_distrib]
@@ -698,9 +698,9 @@ theorem count_facts {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hp : 0 < p
 
 theorem dir_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hm : 1 ≤ m) (hp : 0 < p)
     (hp1 : p ≤ 1) (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (hξ1 : ξ ≤ 1) (hτ₀1 : τ₀ ≤ 1 / 4)
-    (good : Good H p ε ξ τ₀) {A : System (Cube m) ℝ}
-    (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A) (i : Fin m) :
-    DerivesN A 2 (128 * m * 2 ^ m) (C (12 * ε) * (1 - aP {i} ^ 2) - aPoly H p ε ξ τ₀) := by
+    (good : Good H p ε ξ τ₀) {A : System (Cube m)} {w : ℕ}
+    (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq) (i : Fin m) :
+    Derives A 2 w (128 * m * 2 ^ m) (C (12 * ε) * (1 - aP {i} ^ 2) - aPoly H p ε ξ τ₀) := by
   obtain ⟨D, hD0, hDs, hDc⟩ := good.full
   obtain ⟨D', hD0', hDs', hDc'⟩ := good.half i
   obtain ⟨hpn, hcnt1, hcnt2⟩ := count_facts hp hτ₀1 good i
@@ -723,11 +723,11 @@ theorem dir_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hm : 1 ≤ m
   have hq0 : 0 < 1 / (p * 2 ^ m) := by positivity
   have hq1 : 1 / (p * 2 ^ m) ≤ 1 := by rw [div_le_one (by positivity)]; exact hpn
   have hQ := isQuadN_dirSOS (H := H) hp.le hp1 hε hε1 hDa hDa' hm i
-  have hsos := isSOS_dirSOS hp.le hp1 hε hε1 hDa hDa' hm i hDc hDc'
+  have hsos := isSumSq_dirSOS hp.le hp1 hε hε1 hDa hDa' hm i hDc hDc'
   -- the sum of squares
-  have h1 : DerivesN A 2 (1 / (p * 2 ^ m) * (64 * m * 2 ^ m + c))
+  have h1 : Derives A 2 w (1 / (p * 2 ^ m) * (64 * m * 2 ^ m + c))
       (C (1 / (p * 2 ^ m)) * (dirSOS H p ε D D' i + C c)) := by
-    refine DerivesN.ofIsSOS A ((IsSOS.const hq0.le).mul (hsos.add (IsSOS.const hc0))) ?_ ?_
+    refine Derives.of_isSumSq A ((isSumSq_C hq0.le).mul (hsos.add (isSumSq_C hc0))) ?_ ?_
     · refine (totalDegree_mul _ _).trans ?_
       rw [totalDegree_C, zero_add]
       exact (totalDegree_add _ _).trans (max_le hQ.totalDegree_le (by simp))
@@ -736,23 +736,26 @@ theorem dir_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hm : 1 ≤ m
       rw [coeffNorm1_C, abs_of_nonneg hc0]
       linarith [hQ.coeffNorm1_le]
   -- the Boolean constraints
-  have h2 := (((((derivesEq_boolDir hbool abs_one_le i).smul ((1 + 3 * ε) * p)).add
-    ((derivesEq_boolDiag hbool D').smul 2)).add (derivesEq_boolDiag hbool D)).sub
-    (derivesEq_boolDir hbool (abs_graphW_le H) i)).smul (1 / (p * 2 ^ m))
-  have h3 : DerivesN A 2 _ (C (12 * ε) * (1 - aP {i} ^ 2) - aPoly H p ε ξ τ₀) :=
-    h1.of_eq (h2.neg.congr (by rw [dir_identity hp.ne' D D' i, hc]; ring))
+  have h2 := (((((derivesEq_boolDir hbool abs_one_le i).C_mul ((1 + 3 * ε) * p)).add
+    ((derivesEq_boolDiag hbool D').C_mul 2)).add (derivesEq_boolDiag hbool D)).sub
+    (derivesEq_boolDir hbool (abs_graphW_le H) i)).C_mul (1 / (p * 2 ^ m))
+  have h3 : Derives A 2 w _ (C (12 * ε) * (1 - aP {i} ^ 2) - aPoly H p ε ξ τ₀) :=
+    (h1.add (h2.neg.congr (b' := C (12 * ε) * (1 - aP {i} ^ 2) - aPoly H p ε ξ τ₀ -
+      C (1 / (p * 2 ^ m)) * (dirSOS H p ε D D' i + C c))
+      (by rw [dir_identity hp.ne' D D' i, hc]; ring)).derives).congr (by ring)
   refine h3.mono le_rfl ?_
   rw [abs_of_pos hq0, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (1 + 3 * ε) * p), abs_two]
   have e1 : (1 + 3 * ε) * p ≤ 4 := by nlinarith
   have e2 : 1 / (p * 2 ^ m) * (64 * m * 2 ^ m + c) ≤ 64 * m * 2 ^ m + c := by
     have : 0 ≤ 64 * m * 2 ^ m + c := by positivity
     nlinarith
-  have e3 : (1 + 3 * ε) * p * (2 * 2 ^ m) ≤ 4 * (2 * 2 ^ m) :=
+  have e3 : (1 + 3 * ε) * p * (4 * 2 ^ m) ≤ 4 * (4 * 2 ^ m) :=
     mul_le_mul_of_nonneg_right e1 (by positivity)
-  have e4 : 1 / (p * 2 ^ m) * ((1 + 3 * ε) * p * (2 * 2 ^ m) + 2 * ∑ x, |D' x| +
-      ∑ x, |D x| + 2 * 2 ^ m) ≤ (1 + 3 * ε) * p * (2 * 2 ^ m) + 2 * ∑ x, |D' x| +
-      ∑ x, |D x| + 2 * 2 ^ m := by
-    have : 0 ≤ (1 + 3 * ε) * p * (2 * 2 ^ m) + 2 * ∑ x, |D' x| + ∑ x, |D x| + 2 * 2 ^ m := by
+  have e4 : 1 / (p * 2 ^ m) * ((1 + 3 * ε) * p * (4 * 2 ^ m) + 2 * (2 * ∑ x, |D' x|) +
+      2 * ∑ x, |D x| + 4 * 2 ^ m) ≤ (1 + 3 * ε) * p * (4 * 2 ^ m) + 2 * (2 * ∑ x, |D' x|) +
+      2 * ∑ x, |D x| + 4 * 2 ^ m := by
+    have : 0 ≤ (1 + 3 * ε) * p * (4 * 2 ^ m) + 2 * (2 * ∑ x, |D' x|) + 2 * ∑ x, |D x| +
+        4 * 2 ^ m := by
       positivity
     nlinarith
   nlinarith
@@ -763,14 +766,16 @@ theorem totalDegree_energyP_le {w : Fin m → Cube m → ℝ} (hw : ∀ i x, |w 
     (energyP w).totalDegree ≤ 2 :=
   (isQuadN_energyP hw).totalDegree_le
 
-theorem isSOS_energyP {w : Fin m → Cube m → ℝ} (hw : ∀ i x, 0 ≤ w i x) : IsSOS (energyP w) :=
-  IsSOS.sum _ fun i _ ↦ IsSOS.sum _ fun x _ ↦ (IsSOS.const (hw i x)).mul (IsSOS.sq _)
+theorem isSumSq_energyP {w : Fin m → Cube m → ℝ} (hw : ∀ i x, 0 ≤ w i x) :
+    IsSumSq (energyP w) :=
+  IsSumSq.sum fun i _ ↦ IsSumSq.sum fun x _ ↦ (isSumSq_C (hw i x)).mul (IsSumSq.sq _)
 
-/-- The cut constraint gives `Λ' - 2 ≤ δ + 3τ₀`. -/
+/-- The cut constraint gives `Λ' - 2 ≤ δ + 3τ₀`. The constraint has `‖·‖₁` about `m² 2^m`, and is
+used divided by `m p 2^m ≥ m`. -/
 theorem cut_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ δ : ℝ} (hm : 1 ≤ m) (hp : 0 < p)
     (hτ₀ : 0 ≤ τ₀) (hτ₀1 : τ₀ ≤ 1 / 4) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (good : Good H p ε ξ τ₀)
-    {A : System (Cube m) ℝ} (hcut : cutPolyCube H δ ∈ A) :
-    DerivesN A 2 5 (C (δ + 3 * τ₀) - lamP' H p) := by
+    {A : System (Cube m)} (hcut : cutPolyCube H δ ∈ A.ineq) :
+    Derives A 2 1 (10 * m * 2 ^ m) (C (δ + 3 * τ₀) - lamP' H p) := by
   have hcount : ∀ i, (dirCount H i : ℝ) ≤ (1 + τ₀) * (p * 2 ^ m / 2) :=
     fun i ↦ (count_facts hp hτ₀1 good i).2.1
   have hpn := (count_facts hp hτ₀1 good ⟨0, hm⟩).1
@@ -801,9 +806,32 @@ theorem cut_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ δ : ℝ} (hm : 1 �
   have hq0 : 0 ≤ 1 / (m * (p * 2 ^ m)) := by positivity
   have hq1 : 1 / (m * (p * 2 ^ m)) ≤ 1 := by
     rw [div_le_one hmpn]; nlinarith
-  have h := ((DerivesN.of_mem hcut hdeg le_rfl).smul hq0).add
-    (DerivesN.ofIsSOS A (IsSOS.const hc₀) (by simp) (by rw [coeffNorm1_C, abs_of_nonneg hc₀]))
-  refine (h.congr ?_).mono le_rfl (by linarith)
+  -- the size of the cut constraint
+  have hcutn : coeffNorm1 (cutPolyCube H δ) ≤ (2 + δ) * 2 * E + m * (2 * m * 2 ^ m) := by
+    unfold cutPolyCube
+    refine (coeffNorm1_sub_le _ _).trans (add_le_add ?_ ?_)
+    · rw [coeffNorm1_C, abs_of_nonneg (by positivity)]
+    · rw [coeffNorm1_C_mul, abs_of_nonneg (Nat.cast_nonneg m)]
+      exact mul_le_mul_of_nonneg_left (isQuadN_energyP (abs_graphW_le H)).coeffNorm1_le
+        (Nat.cast_nonneg m)
+  have hsz : 1 / (m * (p * 2 ^ m)) * coeffNorm1 (cutPolyCube H δ) + c₂ ≤ 10 * m * 2 ^ m := by
+    have e1 : 1 / (m * (p * 2 ^ m)) * ((2 + δ) * 2 * E) ≤ 4 := by
+      rw [one_div_mul_eq_div, div_le_iff₀ hmpn]
+      have : δ + 3 * τ₀ + 2 ≤ 4 := by linarith
+      nlinarith [mul_le_mul_of_nonneg_right this hmpn.le]
+    have e2 : 1 / (m * (p * 2 ^ m)) * (m * (2 * m * 2 ^ m)) ≤ 2 * m * 2 ^ m := by
+      rw [one_div_mul_eq_div, div_le_iff₀ hmpn]
+      have h0 : (0 : ℝ) ≤ m * (2 * m * 2 ^ m) := by positivity
+      nlinarith
+    have e3 := mul_le_mul_of_nonneg_left hcutn hq0
+    have hmn : (1 : ℝ) ≤ m * 2 ^ m := hm'.trans (le_mul_of_one_le_right (by linarith)
+      (one_le_pow₀ (by norm_num)))
+    rw [mul_add] at e3
+    linarith
+  have h := ((Derives.of_mem hcut hdeg).C_mul hq0).add
+    (Derives.of_isSumSq A (isSumSq_C hc₀) (k := 2) (q := 1) (by simp)
+      (by rw [coeffNorm1_C, abs_of_nonneg hc₀]))
+  refine (h.congr ?_).mono le_rfl hsz
   refine MvPolynomial.funext fun y ↦ ?_
   simp only [cutPolyCube, lamP', hc₂, hEdef, map_add, map_sub, map_mul, eval_C, map_ofNat]
   have hn : (2 : ℝ) ^ m ≠ 0 := pow_ne_zero _ two_ne_zero
@@ -887,8 +915,8 @@ theorem isQuadN_highP : IsQuadN (highP m) (2 ^ m) := by
       ≤ ∑ _S : Finset (Fin m), (1 : ℝ) := sum_le_sum fun S _ ↦ by split_ifs <;> simp
     _ = 2 ^ m := by simp
 
-theorem isSOS_highP : IsSOS (highP m) :=
-  IsSOS.sum _ fun S _ ↦ (IsSOS.const (by split_ifs <;> norm_num)).mul (IsSOS.sq _)
+theorem isSumSq_highP : IsSumSq (highP m) :=
+  IsSumSq.sum fun S _ ↦ (isSumSq_C (by split_ifs <;> norm_num)).mul (IsSumSq.sq _)
 
 theorem sum_aP_sq_split : ∑ S, aP S ^ 2 = ∑ i, aP {i} ^ 2 + highP m := by
   rw [← sum_card_one (fun S ↦ aP S ^ 2), highP, ← sum_add_distrib]
@@ -914,55 +942,55 @@ theorem parseval_sub_one : ∑ S, aP S ^ 2 - 1 = C (1 / 2 ^ m) * boolSum m := by
 
 section Bool2
 
-variable {A : System (Cube m) ℝ} (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A)
+variable {A : System (Cube m)} (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq)
 include hbool
 
-theorem derivesEq_boolSum : DerivesEq A 2 (2 ^ m) (boolSum m) := by
+theorem derivesEq_boolSum : DerivesEq A 2 (2 * 2 ^ m) (boolSum m) := by
   refine (derivesEq_bool hbool univ id (fun _ ↦ 1)).congr (by simp [boolSum]) |>.mono le_rfl ?_
   simp
 
-theorem derivesEq_parseval : DerivesEq A 2 1 (∑ S, aP S ^ 2 - 1) := by
+theorem derivesEq_parseval : DerivesEq A 2 2 (∑ S, aP S ^ 2 - 1) := by
   rw [parseval_sub_one]
-  refine ((derivesEq_boolSum hbool).smul (1 / 2 ^ m)).mono le_rfl (le_of_eq ?_)
+  refine ((derivesEq_boolSum hbool).C_mul (1 / 2 ^ m)).mono le_rfl (le_of_eq ?_)
   rw [abs_of_pos (by positivity)]
   field_simp
 
 omit hbool in
-theorem derivesEq_aP_empty (hbal : ∑ x, X x ∈ A ∧ -∑ x, X x ∈ A) :
-    DerivesEq A 3 4 (aP ∅ ^ 2) := by
+theorem derivesEq_aP_empty (hbal : ∑ x, X x ∈ A.eq) :
+    DerivesEq A 3 1 (aP ∅ ^ 2) := by
   have hlin : IsLinN (∑ x : Cube m, (X x : MvPolynomial (Cube m) ℝ)) (2 ^ m) := by
     classical
     refine (IsLinN.sum univ fun x _ ↦ IsLinN.X' x).mono (le_of_eq ?_)
     simp
-  have hb := DerivesEq.of_mem hbal.1 hbal.2 hlin.totalDegree_le le_rfl
+  have hb := DerivesEq.of_mem hbal hlin.totalDegree_le
   have hr : IsLinN (C (1 / 2 ^ m) * aP (∅ : Finset (Fin m))) (1 / 2 ^ m) := by
     have := (isLinN_aP (∅ : Finset (Fin m))).smul (1 / 2 ^ m)
     rwa [abs_of_pos (by positivity), mul_one] at this
-  refine ((hb.mul (C (1 / 2 ^ m) * aP ∅)).congr ?_).mono ?_ ?_
+  refine ((DerivesEq.mul_left (C (1 / 2 ^ m) * aP ∅) hb).congr ?_).mono ?_ ?_
   · rw [aP_empty]; ring
   · have := hr.totalDegree_le
     omega
-  · have h1 := hr.coeffNorm1_le
-    have h2 : (1 : ℝ) / 2 ^ m ≤ 1 := by
-      rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
-    have h0 := coeffNorm1_nonneg (C (1 / 2 ^ m) * aP (∅ : Finset (Fin m)))
-    nlinarith
+  · calc coeffNorm1 (C (1 / 2 ^ m) * aP (∅ : Finset (Fin m))) *
+          coeffNorm1 (∑ x : Cube m, (X x : MvPolynomial (Cube m) ℝ)) ≤ 1 / 2 ^ m * 2 ^ m :=
+          mul_le_mul hr.coeffNorm1_le hlin.coeffNorm1_le (coeffNorm1_nonneg _) (by positivity)
+      _ = 1 := by field_simp
 
 /-- The level-`≥ 2` Fourier mass bound (Lemma 6.8): `Λ - 2 ≥ 2 (1 - ∑ᵢ cᵢ²)`. -/
-theorem energy_bound (hm : 1 ≤ m) (hbal : ∑ x, X x ∈ A ∧ -∑ x, X x ∈ A) :
-    DerivesN A 4 (24 * m * 2 ^ m) (lamP m - 2 * (1 - ∑ i, aP {i} ^ 2)) := by
+theorem energy_bound {w : ℕ} (hm : 1 ≤ m) (hbal : ∑ x, X x ∈ A.eq) :
+    Derives A 4 w (24 * m * 2 ^ m) (lamP m - 2 * (1 - ∑ i, aP {i} ^ 2)) := by
   have hQ : IsQuadN (∑ S : Finset (Fin m), C (cS S) * aP S ^ 2) (2 ^ m * (2 * m + 2)) := by
     refine (IsQuadN.sum univ fun S _ ↦ (isLinN_aP S).sq.smul _).mono ?_
     calc ∑ S : Finset (Fin m), |cS S| * 1 ^ 2 ≤ ∑ _S : Finset (Fin m), (2 * m + 2 : ℝ) :=
           sum_le_sum fun S _ ↦ by rw [abs_of_nonneg (cS_nonneg S), one_pow, mul_one]; exact cS_le S
       _ = 2 ^ m * (2 * m + 2) := by simp; ring
-  have hsos : IsSOS (∑ S : Finset (Fin m), C (cS S) * aP S ^ 2) :=
-    IsSOS.sum _ fun S _ ↦ (IsSOS.const (cS_nonneg S)).mul (IsSOS.sq _)
-  have h := DerivesN.ofIsSOS (k := 4) A hsos (hQ.totalDegree_le.trans (by norm_num))
+  have hsos : IsSumSq (∑ S : Finset (Fin m), C (cS S) * aP S ^ 2) :=
+    IsSumSq.sum fun S _ ↦ (isSumSq_C (cS_nonneg S)).mul (IsSumSq.sq _)
+  have h := Derives.of_isSumSq (k := 4) (q := w) A hsos (hQ.totalDegree_le.trans (by norm_num))
     hQ.coeffNorm1_le
-  have he := (((derivesEq_aP_empty hbal).smul (-4)).mono (k' := 4) (by norm_num) le_rfl).add
-    (((derivesEq_parseval hbool).smul 4).mono (k' := 4) (by norm_num) le_rfl)
-  refine (h.of_eq (he.congr ?_)).mono le_rfl ?_
+  have he := (((derivesEq_aP_empty hbal).C_mul (-4)).mono (k' := 4) (by norm_num) le_rfl).add
+    (((derivesEq_parseval hbool).C_mul 4).mono (k' := 4) (by norm_num) le_rfl)
+  refine ((h.add (he.congr (b' := lamP m - 2 * (1 - ∑ i, aP {i} ^ 2) -
+    ∑ S : Finset (Fin m), C (cS S) * aP S ^ 2) ?_).derives).congr (by ring)).mono le_rfl ?_
   · rw [fourier_identity, C_neg]; ring
   · have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
     have hn : (1 : ℝ) ≤ 2 ^ m := one_le_pow₀ (by norm_num)
@@ -973,7 +1001,7 @@ theorem energy_bound (hm : 1 ≤ m) (hbal : ∑ x, X x ∈ A ∧ -∑ x, X x ∈
 theorem prod_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hm : 1 ≤ m) (hp : 0 < p)
     (hε : 0 ≤ ε) (hε1 : ε ≤ 1 / 100) (hξ : 0 ≤ ξ) (hξ1 : ξ ≤ 1) (hτ₀ : 0 ≤ τ₀)
     (hτ₀1 : τ₀ ≤ 1 / 4) (good : Good H p ε ξ τ₀) :
-    DerivesEq A 4 (8 * m * 2 ^ m)
+    DerivesEq A 4 (16 * m * 2 ^ m)
       ((C (12 * ε) - aPoly H p ε ξ τ₀) * ((1 - ∑ i, aP {i} ^ 2) - highP m)) := by
   have hpn := (count_facts hp hτ₀1 good ⟨0, hm⟩).1
   have hn : (0 : ℝ) < 2 ^ m := by positivity
@@ -988,14 +1016,12 @@ theorem prod_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hm : 1 ≤ 
     field_simp
     ring
   have hb := derivesEq_boolSum hbool (m := m)
-  have hbE := ((hb.mulSOS (isSOS_energyP (w := (1 : Fin m → Cube m → ℝ))
-    (fun _ _ ↦ zero_le_one))).mono (k' := 4)
-    (by have := totalDegree_energyP_le (abs_one_le (m := m)); omega) le_rfl)
-  have hbH := ((hb.mulSOS (isSOS_energyP (fun i x ↦ (by unfold graphW; split_ifs <;> norm_num :
-    (0 : ℝ) ≤ graphW H i x)))).mono (k' := 4)
-    (by have := totalDegree_energyP_le (abs_graphW_le H); omega) le_rfl)
-  have h := ((((hb.mono (k' := 4) (by norm_num) le_rfl).smul (-(1 / 2 ^ m))).smul a₀).add
-    ((hbE.smul (-(1 / 2 ^ m))).smul a₁)).add ((hbH.smul (-(1 / 2 ^ m))).smul a₂)
+  have hbE := (DerivesEq.mul_left (energyP (1 : Fin m → Cube m → ℝ)) hb).mono (k' := 4)
+    (by have := totalDegree_energyP_le (abs_one_le (m := m)); omega) le_rfl
+  have hbH := (DerivesEq.mul_left (energyP (graphW H)) hb).mono (k' := 4)
+    (by have := totalDegree_energyP_le (abs_graphW_le H); omega) le_rfl
+  have h := ((((hb.mono (k' := 4) (by norm_num) le_rfl).C_mul (-(1 / 2 ^ m))).C_mul a₀).add
+    ((hbE.C_mul (-(1 / 2 ^ m))).C_mul a₁)).add ((hbH.C_mul (-(1 / 2 ^ m))).C_mul a₂)
   refine (h.congr ?_).mono le_rfl ?_
   · rw [low_sub_highP, hid, C_neg]; ring
   · have e1 := (isQuadN_energyP (abs_one_le (m := m))).coeffNorm1_le
@@ -1006,11 +1032,11 @@ theorem prod_bound {H : SimpleGraph (Cube m)} {p ε ξ τ₀ : ℝ} (hm : 1 ≤ 
       abs_of_nonpos (by rw [ha₁, neg_nonpos]; apply div_nonneg <;> [linarith; positivity])]
     have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
     have hmn : (2 : ℝ) ^ m ≤ m * 2 ^ m := le_mul_of_one_le_left hn.le hm'
-    have f1 : 1 / 2 ^ m * 2 ^ m = (1 : ℝ) := by field_simp
-    have f2 : 1 / 2 ^ m * (coeffNorm1 (energyP 1 : MvPolynomial (Cube m) ℝ) * 2 ^ m) =
-        coeffNorm1 (energyP 1 : MvPolynomial (Cube m) ℝ) := by field_simp
-    have f3 : 1 / 2 ^ m * (coeffNorm1 (energyP (graphW H)) * 2 ^ m) =
-        coeffNorm1 (energyP (graphW H)) := by field_simp
+    have f1 : 1 / 2 ^ m * (2 * 2 ^ m) = (2 : ℝ) := by field_simp
+    have f2 : 1 / 2 ^ m * (coeffNorm1 (energyP 1 : MvPolynomial (Cube m) ℝ) * (2 * 2 ^ m)) =
+        2 * coeffNorm1 (energyP 1 : MvPolynomial (Cube m) ℝ) := by field_simp
+    have f3 : 1 / 2 ^ m * (coeffNorm1 (energyP (graphW H)) * (2 * 2 ^ m)) =
+        2 * coeffNorm1 (energyP (graphW H)) := by field_simp
     rw [f1, f2, f3]
     have g1 : -a₁ ≤ 1 := by
       rw [ha₁, neg_neg, div_le_one hn]; nlinarith [one_le_pow₀ (M₀ := ℝ) (n := m) one_le_two]
@@ -1038,8 +1064,8 @@ theorem sum_mul_dir (ε : ℝ) (Ap : MvPolynomial (Cube m) ℝ) :
 
 theorem final_bound {c₁ ε K : ℝ} (hm : 1 ≤ m) (hc0 : 0 ≤ c₁) (hc2 : c₁ ≤ 2) (hε : 0 ≤ ε)
     (hε1 : ε ≤ 1 / 100) (hK0 : 0 ≤ K) (hK : K ≤ 6) :
-    c₁ * (m * (128 * m * 2 ^ m) + 2 ^ m * (128 * m * 2 ^ m + 12 * ε) + 8 * m * 2 ^ m +
-        12 * ε * 2 ^ (40 * (m + 4)) + 60 * ε * (24 * m * 2 ^ m) + 5) +
+    c₁ * (m * (128 * m * 2 ^ m) + 2 ^ m * (128 * m * 2 ^ m + 12 * ε) + 16 * m * 2 ^ m +
+        12 * ε * 2 ^ (40 * (m + 4)) + 60 * ε * (24 * m * 2 ^ m) + 10 * m * 2 ^ m) +
       1 / 2 * (24 * m * 2 ^ m) + (4 - c₁) * K ≤ (2 : ℝ) ^ (200 * (m + 4)) := by
   have hmn : (m : ℝ) ≤ 2 ^ m := by exact_mod_cast (Nat.lt_two_pow_self).le
   have hn1 : (1 : ℝ) ≤ 2 ^ m := one_le_pow₀ (by norm_num)
@@ -1058,17 +1084,18 @@ theorem final_bound {c₁ ε K : ℝ} (hm : 1 ≤ m) (hc0 : 0 ≤ c₁) (hc2 : c
     nlinarith [mul_le_mul_of_nonneg_right hmm (by positivity : (0 : ℝ) ≤ n)]
   have e2 : n * (128 * m * n + 12 * ε) ≤ 129 * n ^ 3 := by
     nlinarith [mul_le_mul_of_nonneg_right hmn2 (by positivity : (0 : ℝ) ≤ n)]
-  have e3 : 8 * m * n ≤ 8 * n ^ 3 := by nlinarith
+  have e3 : 16 * m * n ≤ 16 * n ^ 3 := by nlinarith
   have e4 : 12 * ε * B ≤ B := by nlinarith
   have e5 : 60 * ε * (24 * m * n) ≤ 15 * n ^ 3 := by nlinarith
-  have hin : m * (128 * m * n) + n * (128 * m * n + 12 * ε) + 8 * m * n + 12 * ε * B +
-      60 * ε * (24 * m * n) + 5 ≤ 286 * B := by nlinarith
-  have hin0 : 0 ≤ m * (128 * m * n) + n * (128 * m * n + 12 * ε) + 8 * m * n + 12 * ε * B +
-      60 * ε * (24 * m * n) + 5 := by positivity
+  have e6 : 10 * m * n ≤ 10 * n ^ 3 := by nlinarith
+  have hin : m * (128 * m * n) + n * (128 * m * n + 12 * ε) + 16 * m * n + 12 * ε * B +
+      60 * ε * (24 * m * n) + 10 * m * n ≤ 300 * B := by nlinarith
+  have hin0 : 0 ≤ m * (128 * m * n) + n * (128 * m * n + 12 * ε) + 16 * m * n + 12 * ε * B +
+      60 * ε * (24 * m * n) + 10 * m * n := by positivity
   have f1 := mul_le_mul hc2 hin hin0 (by norm_num)
   have f2 : (4 - c₁) * K ≤ 24 * B := by nlinarith
   have f3 : 1 / 2 * (24 * m * n) ≤ 12 * B := by nlinarith
-  have f4 : 2 * (286 * B) + 12 * B + 24 * B ≤ B * 2 ^ 10 := by norm_num; linarith
+  have f4 : 2 * (300 * B) + 12 * B + 24 * B ≤ B * 2 ^ 10 := by norm_num; linarith
   clear_value n B
   generalize (2 : ℝ) ^ (200 * (m + 4)) = T at hBB ⊢
   linarith
@@ -1076,42 +1103,44 @@ theorem final_bound {c₁ ε K : ℝ} (hm : 1 ≤ m) (hc0 : 0 ≤ c₁) (hc2 : c
 theorem level_one_mass_of_le {m : ℕ} (hm : 2 ≤ m) {H : SimpleGraph (Cube m)} {p ε ξ τ₀ δ : ℝ}
     (hp : 0 < p) (hp1 : p ≤ 1) (hε : 0 < ε) (hε1 : ε ≤ 1 / 100) (hξ : 0 ≤ ξ) (hξ1 : ξ ≤ 1)
     (hτ₀ : 0 ≤ τ₀) (hτ₀1 : τ₀ ≤ 1 / 4) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (good : Good H p ε ξ τ₀)
-    (A : System (Cube m) ℝ) (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A)
-    (hbal : ∑ x, X x ∈ A ∧ -∑ x, X x ∈ A) (hcut : cutPolyCube H δ ∈ A) :
-    DerivesN A 4 ((2 : ℝ) ^ (200 * (m + 4)))
+    (A : System (Cube m)) (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq)
+    (hbal : ∑ x, X x ∈ A.eq) (hcut : cutPolyCube H δ ∈ A.ineq) :
+    Derives A 4 1 ((2 : ℝ) ^ (200 * (m + 4)))
       (∑ i, aP {i} ^ 2 - C (1 - 4 * (δ + 5 * τ₀ + 3 * ξ))) := by
   have hm1 : 1 ≤ m := by omega
   set Ap := aPoly H p ε ξ τ₀ with hAp
   have hsq : ∀ i : Fin m, IsQuadN (aP {i} ^ 2) 1 := fun i ↦ by simpa using (isLinN_aP {i}).sq
   have hM0 : (0 : ℝ) ≤ 128 * m * 2 ^ m := by positivity
-  have hF1 : ∀ i, DerivesN A 2 (128 * m * 2 ^ m) (C (12 * ε) * (1 - aP {i} ^ 2) - Ap) :=
+  have hF1 : ∀ i, Derives A 2 1 (128 * m * 2 ^ m) (C (12 * ε) * (1 - aP {i} ^ 2) - Ap) :=
     fun i ↦ dir_bound hm1 hp hp1 hε.le (by linarith) hξ1 hτ₀1 good hbool i
   -- Lemma 6.9: multiply by `cᵢ²` and sum
-  have hS1 : DerivesN A 4 (m * (128 * m * 2 ^ m))
+  have hS1 : Derives A 4 1 (m * (128 * m * 2 ^ m))
       (∑ i, aP {i} ^ 2 * (C (12 * ε) * (1 - aP {i} ^ 2) - Ap)) := by
-    have := DerivesN.sum univ fun i _ ↦ ((hF1 i).mulSOS (IsSOS.sq (aP {i}))).mono (k' := 4)
-      (M' := 128 * m * 2 ^ m) (by have := (hsq i).totalDegree_le; omega)
+    have := Derives.sum univ fun i _ ↦ (Derives.mul_left (IsSumSq.sq (aP {i})) (hF1 i)).mono
+      (k' := 4) (Z' := 128 * m * 2 ^ m) (by have := (hsq i).totalDegree_le; omega)
       (mul_le_of_le_one_left hM0 (hsq i).coeffNorm1_le)
     rwa [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at this
   -- `12ε - A ≥ 0`, times `∑_{|S| ≠ 1} f̂(S)²`
-  have hF1' : DerivesN A 2 (128 * m * 2 ^ m + 12 * ε) (C (12 * ε) - Ap) := by
+  have hF1' : Derives A 2 1 (128 * m * 2 ^ m + 12 * ε) (C (12 * ε) - Ap) := by
     have hc : (0 : ℝ) ≤ 12 * ε := by positivity
-    refine ((hF1 ⟨0, by omega⟩).add (DerivesN.ofIsSOS A ((IsSOS.const hc).mul
-      (IsSOS.sq (aP {⟨0, by omega⟩}))) ?_ ?_)).congr (by ring)
+    refine ((hF1 ⟨0, by omega⟩).add (Derives.of_isSumSq A ((isSumSq_C hc).mul
+      (IsSumSq.sq (aP {⟨0, by omega⟩}))) ?_ ?_)).congr (by ring)
     · refine (totalDegree_mul _ _).trans ?_
       rw [totalDegree_C, zero_add]
       exact (hsq _).totalDegree_le
     · rw [coeffNorm1_C_mul, abs_of_nonneg hc]
       exact mul_le_of_le_one_right hc (hsq _).coeffNorm1_le
-  have hS2 : DerivesN A 4 (2 ^ m * (128 * m * 2 ^ m + 12 * ε)) (highP m * (C (12 * ε) - Ap)) :=
-    (hF1'.mulSOS isSOS_highP).mono (by have := (isQuadN_highP (m := m)).totalDegree_le; omega)
+  have hS2 : Derives A 4 1 (2 ^ m * (128 * m * 2 ^ m + 12 * ε))
+      (highP m * (C (12 * ε) - Ap)) :=
+    (Derives.mul_left isSumSq_highP hF1').mono
+      (by have := (isQuadN_highP (m := m)).totalDegree_le; omega)
       (mul_le_mul_of_nonneg_right isQuadN_highP.coeffNorm1_le (by positivity))
-  have hS3 := (prod_bound hbool hm1 hp hε.le hε1 hξ hξ1 hτ₀ hτ₀1 good).1
-  have hF := fkn A hbool
-  have hF3 := energy_bound hbool hm1 hbal
+  have hS3 := (prod_bound hbool hm1 hp hε.le hε1 hξ hξ1 hτ₀ hτ₀1 good).derives (q := 1)
+  have hF := fkn (w := 1) A hbool
+  have hF3 := energy_bound (w := 1) hbool hm1 hbal
   have hF2 := (cut_bound hm1 hp hτ₀ hτ₀1 hδ hδ1 good hcut).mono (k' := 4) (by norm_num) le_rfl
-  have hX := ((((hS1.add hS2).add hS3).add (hF.smul (c := 12 * ε) (by positivity))).add
-    (hF3.smul (c := 60 * ε) (by positivity))).add hF2
+  have hX := ((((hS1.add hS2).add hS3).add (hF.C_mul (c := 12 * ε) (by positivity))).add
+    (hF3.C_mul (c := 60 * ε) (by positivity))).add hF2
   -- the end of the proof of Lemma 6.3
   have h63 : 0 < 1 - 63 * ε := by linarith
   set c₁ := 1 / (2 * (1 - 63 * ε)) with hc₁
@@ -1120,8 +1149,8 @@ theorem level_one_mass_of_le {m : ℕ} (hm : 2 ≤ m) {H : SimpleGraph (Cube m)}
     rw [hc₁, div_le_iff₀ (by positivity)]; linarith
   set K := δ + 5 * τ₀ + 3 * ξ with hK
   have hK0 : 0 ≤ (4 - c₁) * K := mul_nonneg (by linarith) (by positivity)
-  have hfin := ((hX.smul hc₁0.le).add (hF3.smul (c := 1 / 2) (by norm_num))).add
-    (DerivesN.ofIsSOS (k := 4) A (IsSOS.const hK0) (by rw [totalDegree_C]; omega)
+  have hfin := ((hX.C_mul hc₁0.le).add (hF3.C_mul (c := 1 / 2) (by norm_num))).add
+    (Derives.of_isSumSq (k := 4) A (isSumSq_C hK0) (by rw [totalDegree_C]; omega)
       (le_of_eq (by rw [coeffNorm1_C, abs_of_nonneg hK0])))
   refine (hfin.congr ?_).mono le_rfl
     (final_bound hm1 hc₁0.le hc₁2 hε.le hε1 (by positivity) (by linarith))
@@ -1135,15 +1164,15 @@ theorem level_one_mass_of_le {m : ℕ} (hm : 2 ≤ m) {H : SimpleGraph (Cube m)}
 /-- When `4 (δ + 5τ₀ + 3ξ) ≥ 1` the bound is trivial: `∑ᵢ cᵢ² + (4 (δ + 5τ₀ + 3ξ) - 1)` is a sum of
 squares. Its norm is small only while `δ + 5τ₀ + 3ξ` is. -/
 theorem level_one_mass_trivial {m : ℕ} {K : ℝ} (hK : 1 ≤ 4 * K)
-    (hK' : 4 * K ≤ (2 : ℝ) ^ (199 * (m + 4))) (A : System (Cube m) ℝ) :
-    DerivesN A 4 ((2 : ℝ) ^ (200 * (m + 4))) (∑ i, aP {i} ^ 2 - C (1 - 4 * K)) := by
+    (hK' : 4 * K ≤ (2 : ℝ) ^ (199 * (m + 4))) (A : System (Cube m)) {w : ℕ} :
+    Derives A 4 w ((2 : ℝ) ^ (200 * (m + 4))) (∑ i, aP {i} ^ 2 - C (1 - 4 * K)) := by
   have hc : 0 ≤ 4 * K - 1 := by linarith
-  have hsos : IsSOS (∑ i : Fin m, aP {i} ^ 2 + C (4 * K - 1)) :=
-    (IsSOS.sum _ fun i _ ↦ IsSOS.sq _).add (IsSOS.const hc)
+  have hsos : IsSumSq (∑ i : Fin m, aP {i} ^ 2 + C (4 * K - 1)) :=
+    (IsSumSq.sum fun i _ ↦ IsSumSq.sq _).add (isSumSq_C hc)
   have hQ : IsQuadN (∑ i : Fin m, aP {i} ^ 2) m := by
     refine (IsQuadN.sum univ fun i _ ↦ (isLinN_aP {i}).sq).mono (le_of_eq ?_)
     simp
-  refine (DerivesN.ofIsSOS A hsos ?_ ?_).congr ?_
+  refine (Derives.of_isSumSq A hsos ?_ ?_).congr ?_
   · exact (totalDegree_add _ _).trans (max_le (hQ.totalDegree_le.trans (by norm_num))
       (by rw [totalDegree_C]; omega))
   · refine (coeffNorm1_add_le _ _).trans ?_
@@ -1171,9 +1200,9 @@ degree `4`. -/
 theorem level_one_mass {m : ℕ} (hm : 2 ≤ m) {H : SimpleGraph (Cube m)} {p ε ξ τ₀ δ : ℝ}
     (hp : 0 < p) (hp1 : p ≤ 1) (hε : 0 < ε) (hε1 : ε ≤ 1 / 100) (hξ : 0 ≤ ξ) (hξ1 : ξ ≤ 1)
     (hτ₀ : 0 ≤ τ₀) (hτ₀1 : τ₀ ≤ 1 / 4) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) (good : Good H p ε ξ τ₀)
-    (A : System (Cube m) ℝ) (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A)
-    (hbal : ∑ x, X x ∈ A ∧ -∑ x, X x ∈ A) (hcut : cutPolyCube H δ ∈ A) :
-    DerivesN A 4 ((2 : ℝ) ^ (200 * (m + 4)))
+    (A : System (Cube m)) (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq)
+    (hbal : ∑ x, X x ∈ A.eq) (hcut : cutPolyCube H δ ∈ A.ineq) :
+    Derives A 4 1 ((2 : ℝ) ^ (200 * (m + 4)))
       (∑ i, aP {i} ^ 2 - C (1 - 4 * (δ + 5 * τ₀ + 3 * ξ))) :=
   Cert.level_one_mass_of_le hm hp hp1 hε hε1 hξ hξ1 hτ₀ hτ₀1 hδ hδ1 good A hbool hbal hcut
 

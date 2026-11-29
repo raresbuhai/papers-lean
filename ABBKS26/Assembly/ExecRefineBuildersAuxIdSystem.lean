@@ -16,7 +16,7 @@ open SoS.Solver (RawPoly encRawPoly)
 
 /-- One harmless zero term makes the capped Cartesian product valid for zero inputs. -/
 def power (d fuel s : ℕ) (p : RawPoly) : RawPoly :=
-  SoS.Poly.prodRaw d fuel (List.replicate s (p ++ NestedProgram.constant 0))
+  SoS.Solver.Poly.prodRaw d fuel (List.replicate s (p ++ NestedProgram.constant 0))
 
 theorem power_polytime_of {α : Type} {enc : α ↪ List Bool}
     {d fuel s : α → ℕ} {p : α → RawPoly}
@@ -25,7 +25,7 @@ theorem power_polytime_of {α : Type} {enc : α ↪ List Bool}
     (hs : ComputableInPolyTime s enc encUnary)
     (hp : ComputableInPolyTime p enc encRawPoly) :
     ComputableInPolyTime (fun a ↦ power (d a) (fuel a) (s a) (p a)) enc encRawPoly :=
-  SoS.Poly.prodRaw' hd hf (replicate hs (listAppend' hp (const _)))
+  SoS.Solver.Poly.prodRaw' hd hf (replicate hs (listAppend' hp (const _)))
 
 def alpha (s : ℕ) : ℚ :=
   ((List.range s).map fun j : ℕ ↦ 2 * (j : ℚ) + 1).prod
@@ -41,7 +41,7 @@ def deviation (d fuel s : ℕ) (moments : ℕ → RawPoly) : RawPoly :=
 
 def constraint (d fuel s : ℕ) (ε : ℚ) (moments : ℕ → RawPoly) : RawPoly :=
   NestedProgram.scale ε (power d fuel (2 * s) (MomentProgram.normSq d)) ++
-    NestedProgram.scale (-1) (SoS.Coords.mulRaw d
+    NestedProgram.scale (-1) (SoS.Solver.Coords.mulRaw d
       (deviation d fuel s moments) (deviation d fuel s moments))
 
 theorem deviation_polytime_of {α : Type} {enc : α ↪ List Bool}
@@ -71,7 +71,7 @@ theorem constraint_polytime_of {α : Type} {enc : α ↪ List Bool}
   exact listAppend'
     (NestedProgram.scale_polytime he (power_polytime_of hd hf
       (unary_mul' (const 2) hs) (SpecPoly.normSq_polytime_of hd)))
-    (NestedProgram.scale_polytime (const (-1)) (SoS.PolyTime.mulRaw' hd hdev hdev))
+    (NestedProgram.scale_polytime (const (-1)) (SoS.Solver.PolyTime.mulRaw' hd hdev hdev))
 
 def nonzero (d : ℕ) (p : RawPoly) : Bool := decide (NestedProgram.clean d p ≠ [])
 
@@ -131,9 +131,9 @@ theorem power_agrees (d fuel s : ℕ) (p : RawPoly)
     (hf : (p.length + 1) ^ s ≤ fuel) :
     (power d fuel s p).toPoly d = p.toPoly d ^ s := by
   unfold power
-  rw [SoS.Poly.toPoly_prodRaw]
-  · simp only [List.map_replicate, SoS.Poly.toPoly_append,
-      NestedProgram.constant_toPoly, map_zero, add_zero, List.prod_replicate]
+  rw [SoS.Solver.Poly.toPoly_prodRaw]
+  · simp only [List.map_replicate, SoS.Solver.Poly.toPoly_append,
+      NestedProgram.constant_toPoly, Rat.cast_zero, map_zero, add_zero, List.prod_replicate]
   · intro f hf
     rw [(List.mem_replicate.mp hf).2]
     simp [NestedProgram.constant]
@@ -160,34 +160,31 @@ theorem alpha_cast (s : ℕ) : (alpha s : ℝ) = IdCov.alpha s := by
 
 theorem deviation_agrees (d fuel s : ℕ) (moments : ℕ → RawPoly)
     (hf : ((moments 2).length + 1) ^ s ≤ fuel) :
-    SoS.toReal ((deviation d fuel s moments).toPoly d) =
-      IdCov.dev (fun q ↦ SoS.toReal ((moments q).toPoly d)) s := by
-  simp only [deviation, SoS.Poly.toPoly_append, NestedProgram.scale_toPoly,
-    power_agrees d fuel s _ hf, SoS.toReal, map_add, map_mul, map_pow, map_C,
-    eq_ratCast, alpha_cast, map_neg, IdCov.dev]
+    ((deviation d fuel s moments).toPoly d) =
+      IdCov.dev (fun q ↦ ((moments q).toPoly d)) s := by
+  simp only [deviation, SoS.Solver.Poly.toPoly_append, NestedProgram.scale_toPoly,
+    power_agrees d fuel s _ hf, Rat.cast_neg, alpha_cast, map_neg, IdCov.dev]
   ring
 
 theorem constraint_agrees (d fuel s : ℕ) (ε : ℚ) (moments : ℕ → RawPoly)
     (hf : ((moments 2).length + 1) ^ s ≤ fuel)
     (hn : (d + 1) ^ (2 * s) ≤ fuel) :
-    SoS.toReal ((constraint d fuel s ε moments).toPoly d) =
-      IdCov.constraint (fun q ↦ SoS.toReal ((moments q).toPoly d)) ε s := by
+    ((constraint d fuel s ε moments).toPoly d) =
+      IdCov.constraint (fun q ↦ ((moments q).toPoly d)) ε s := by
   have hpow := power_agrees d fuel (2 * s) (MomentProgram.normSq d)
     (by simpa [MomentProgram.normSq] using hn)
-  rw [constraint, SoS.Poly.toPoly_append, NestedProgram.scale_toPoly,
-    NestedProgram.scale_toPoly, SoS.Coords.toPoly_mulRaw, hpow,
+  rw [constraint, SoS.Solver.Poly.toPoly_append, NestedProgram.scale_toPoly,
+    NestedProgram.scale_toPoly, SoS.Solver.Coords.toPoly_mulRaw, hpow,
     MomentProgram.normSq_toPoly]
-  simp only [SoS.toReal, map_add, map_mul, map_C, map_pow, map_sum, map_X,
-    map_neg, map_one, neg_one_mul]
+  simp only [Rat.cast_neg, Rat.cast_one, map_neg, map_one, neg_one_mul]
   change C (ε : ℝ) * nsq ^ (2 * s) +
-    -(SoS.toReal ((deviation d fuel s moments).toPoly d) *
-      SoS.toReal ((deviation d fuel s moments).toPoly d)) = _
+    -(((deviation d fuel s moments).toPoly d) *
+      ((deviation d fuel s moments).toPoly d)) = _
   rw [deviation_agrees d fuel s moments hf]
   rw [IdCov.constraint, pow_two, sub_eq_add_neg]
-  rfl
 
 theorem nonzero_agrees (d : ℕ) (p : RawPoly) :
-    nonzero d p = true ↔ SoS.toReal (p.toPoly d) ≠ 0 := by
+    nonzero d p = true ↔ (p.toPoly d) ≠ 0 := by
   classical
   have hz : NestedProgram.clean d p = [] ↔ p.toPoly d = 0 := by
     constructor
@@ -197,19 +194,12 @@ theorem nonzero_agrees (d : ℕ) (p : RawPoly) :
     · intro h
       simp only [NestedProgram.clean, List.map_eq_nil_iff, List.filter_eq_nil_iff]
       intro t _
-      have hc := congrArg (fun q : QPoly d ↦ q.coeff
-        (SoS.Mono.toFinsupp d (SoS.Poly.expo d t.1))) h
-      rw [SoS.Poly.coeff_toPoly p (SoS.Poly.length_expo d t.1)] at hc
-      have hz : SoS.Poly.coeff d p (SoS.Poly.expo d t.1) = 0 := by simpa using hc
+      have hc := congrArg (fun q : MvPolynomial (Fin d) ℝ ↦ q.coeff
+        (SoS.Solver.Mono.toFinsupp d (SoS.Solver.Poly.expo d t.1))) h
+      rw [SoS.Solver.Poly.coeff_toPoly p (SoS.Solver.Poly.length_expo d t.1)] at hc
+      have hz : SoS.Solver.Poly.coeff d p (SoS.Solver.Poly.expo d t.1) = 0 := by simpa using hc
       simp [hz]
-  simp only [nonzero, decide_eq_true_eq, ne_eq, hz, SoS.toReal]
-  apply not_congr
-  constructor
-  · intro h
-    rw [h, map_zero]
-  · intro h
-    exact (MvPolynomial.map_injective (algebraMap ℚ ℝ)
-      (algebraMap ℚ ℝ).injective) (h.trans (map_zero _).symm)
+  simp only [nonzero, decide_eq_true_eq, ne_eq, hz]
 
 theorem system_congr {d : ℕ} (t : ℕ) (ε : ℝ) (M N : ℕ → RPoly d)
     (hM : ∀ s, 1 ≤ s → s ≤ 2 * t → M (2 * s) = N (2 * s)) (ht : 1 ≤ t) :
@@ -226,15 +216,15 @@ theorem system_congr {d : ℕ} (t : ℕ) (ε : ℝ) (M N : ℕ → RPoly d)
     show M 2 = N 2 from hM 1 le_rfl (by omega)]
 
 private theorem filter_decode (d : ℕ) (l : List RawPoly) :
-    (l.filter (nonzero d)).map (fun p ↦ SoS.toReal (p.toPoly d)) =
-      (l.map (fun p ↦ SoS.toReal (p.toPoly d))).filter (fun p ↦ p ≠ 0) := by
+    (l.filter (nonzero d)).map (fun p ↦ (p.toPoly d)) =
+      (l.map (fun p ↦ (p.toPoly d))).filter (fun p ↦ p ≠ 0) := by
   induction l with
   | nil => rfl
   | cons p l ih =>
-    have ht : nonzero d p = decide (SoS.toReal (p.toPoly d) ≠ 0) := by
+    have ht : nonzero d p = decide ((p.toPoly d) ≠ 0) := by
       apply Bool.eq_iff_iff.mpr
       rw [nonzero_agrees, decide_eq_true_eq]
-    by_cases hz : SoS.toReal (p.toPoly d) = 0
+    by_cases hz : (p.toPoly d) = 0
     · simp [ht, hz, ih]
     · simp [ht, hz, ih]
 
@@ -243,14 +233,13 @@ system. No empirical predicate or target-dependent filtering occurs. -/
 theorem run_agrees (d t fuel : ℕ) (ε : ℚ) (moments : ℕ → RawPoly)
     (hf : ∀ s, 2 ≤ s → s ≤ 2 * t → ((moments 2).length + 1) ^ s ≤ fuel)
     (hn : ∀ s, 2 ≤ s → s ≤ 2 * t → (d + 1) ^ (2 * s) ≤ fuel) :
-    (run d t fuel ε moments).map (fun p ↦ SoS.toReal (p.toPoly d)) =
-      IdCov.system (fun q ↦ SoS.toReal ((moments q).toPoly d)) t ε := by
+    (run d t fuel ε moments).map (fun p ↦ (p.toPoly d)) =
+      IdCov.system (fun q ↦ ((moments q).toPoly d)) t ε := by
   rw [run, List.map_append, List.map_singleton]
-  have hsphere : SoS.toReal ((NestedProgram.constant 1 ++
+  have hsphere : ((NestedProgram.constant 1 ++
       NestedProgram.scale (-1) (MomentProgram.normSq d)).toPoly d) = 1 - nsq := by
-    simp [SoS.Poly.toPoly_append, NestedProgram.constant_toPoly,
-      NestedProgram.scale_toPoly, MomentProgram.normSq_toPoly, SoS.toReal, nsq,
-      sub_eq_add_neg]
+    simp [SoS.Solver.Poly.toPoly_append, NestedProgram.constant_toPoly,
+      NestedProgram.scale_toPoly, MomentProgram.normSq_toPoly, nsq, sub_eq_add_neg]
   rw [hsphere]
   congr 1
   rw [filter_decode, List.map_map]

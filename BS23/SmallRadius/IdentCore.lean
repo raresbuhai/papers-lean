@@ -1,6 +1,7 @@
 module
 
 public import BS23.SmallRadius.IdentRules
+public import BS23.Common.SumSq
 
 /-!
 # The identifiability inequality, abstractly
@@ -12,20 +13,20 @@ the variables `wᵢ = X (wv i)`, `i < n'`, are Boolean. Fix a set `T` of points 
 
 * polynomials `xᵢ` (degree `≤ 2`, `‖·‖₁ ≤ W^9`) and `yᵢ` (degree `≤ 1`, `‖·‖₁ ≤ W^7`) with
   `yᵢ - xᵢ = D` for `i ∈ T`, where `D` has degree `≤ 2` and `‖D‖₁ ≤ W^7`;
-* **the moment axiom** `(∑ᵢ wᵢ xᵢ^(2s))^m ≤ K (∑ᵢ wᵢ)^m B` (in degree `5t`, norm `W^(38t)`) and the
+* **the moment axiom** `(∑ᵢ wᵢ xᵢ^(2s))^m ≤ K (∑ᵢ wᵢ)^m B` (in degree `5t`, size `W^(56t)`) and the
   **scale bound** `B ≤ 32^t D^t` (a sum of squares);
 * **the cluster bound** `∑_{i ∈ T} yᵢ^(2s) ≤ S (8s)^s D^s` (a sum of squares), `0 ≤ S ≤ W`.
 
 Here `s = 2^a ≥ 8`, `m = 2^b`, `t = s m`, `0 ≤ K ≤ (256 s)^t`, `n' ≤ W` and `2^16 s ≤ W`. Then
-(`BS23.SmallRadius.Core.H1`), in degree `9t` with norm `W^(48t)`,
+(`BS23.SmallRadius.Core.H1`), in degree `9t` with size `W^(68t)`,
 
   `P^(2t) D^(2t) ≤ W^m (2^16 s)^t P^(2t-m) D^t`.
 
 The proof: `P D = ∑_{i ∈ T} wᵢ (yᵢ - xᵢ) = V - U` with `U = ∑_T wᵢ xᵢ`, `V = ∑_T wᵢ yᵢ`;
 `(V - U)^(2s) ≤ 2^(2s-1) (U^(2s) + V^(2s))` (power mean); Hölder for idempotents
-(`SoS.BooleanOn.holder`) gives `U^(2s) ≤ P^(2s-1) ∑_T wᵢ xᵢ^(2s) ≤ P^(2s-1) ∑ᵢ wᵢ xᵢ^(2s) = Z₁` and
-`V^(2s) ≤ P^(2s-1) ∑_T wᵢ yᵢ^(2s) ≤ P^(2s-1) ∑_T yᵢ^(2s) ≤ P^(2s-1) S (8s)^s D^s = Z₂`. Raising
-`(P D)^(2s) ≤ 2^(2s-1) (Z₁ + Z₂)` to the power `m` (`SoS.SosPlusIdeal.pow_sub_powW`) and the power
+(`BS23.SmallRadius.holder_w`) gives `U^(2s) ≤ P^(2s-1) ∑_T wᵢ xᵢ^(2s) ≤ P^(2s-1) ∑ᵢ wᵢ xᵢ^(2s) = Z₁`
+and `V^(2s) ≤ P^(2s-1) ∑_T wᵢ yᵢ^(2s) ≤ P^(2s-1) ∑_T yᵢ^(2s) ≤ P^(2s-1) S (8s)^s D^s = Z₂`. Raising
+`(P D)^(2s) ≤ 2^(2s-1) (Z₁ + Z₂)` to the power `m` (`SoS.Derives.pow_sub_powW`) and the power
 mean once more give `(P D)^(2t) ≤ 2^(2t-1) (Z₁^m + Z₂^m)`; the moment axiom, the scale bound and
 `(∑ᵢ wᵢ)^m ≤ n'^m ≤ W^m` bound `Z₁^m ≤ K 32^t W^m P^(2t-m) D^t`, and `S ≤ W` bounds
 `Z₂^m ≤ W^m (8s)^t P^(2t-m) D^t`. Finally `2^(2t-1) (K 32^t + (8s)^t) ≤ (2^16 s)^t`.
@@ -88,16 +89,16 @@ theorem cn_mono (hW : 2 ≤ W) (hp : coeffNorm1 p ≤ W ^ a) (h : a ≤ b) :
 end Norms
 
 theorem isSumSq_pow_two_mul (p : MvPolynomial σ ℝ) (r : ℕ) : IsSumSq (p ^ (2 * r)) := by
-  rw [pow_mul']; exact isSumSq_sq _
+  rw [pow_mul']; exact IsSumSq.sq _
 
 /-! ### The abstract identifiability inequality -/
 
 section H1
 
-variable {A : System σ ℝ} {n' : ℕ} {wv : Fin n' → σ}
+variable {A : System σ} {n' : ℕ} {wv : Fin n' → σ}
 
 /-- The data of the abstract identifiability inequality. -/
-structure H1Data (A : System σ ℝ) (n' : ℕ) (wv : Fin n' → σ) where
+structure H1Data (A : System σ) (n' : ℕ) (wv : Fin n' → σ) where
   /-- The set of points. -/
   T : Finset (Fin n')
   /-- The moment polynomials `xᵢ`. -/
@@ -115,7 +116,7 @@ structure H1Data (A : System σ ℝ) (n' : ℕ) (wv : Fin n' → σ) where
 
 /-- The hypotheses of the abstract identifiability inequality. -/
 structure H1Data.Good (H : H1Data A n' wv) (W : ℝ) (s m t : ℕ) : Prop where
-  hbool : ∀ i, HasEq A (X (wv i) ^ 2 - X (wv i))
+  hbool : ∀ i, X (wv i) ^ 2 - X (wv i) ∈ A.eq
   hW : 2 ≤ W
   hn' : (n' : ℝ) ≤ W
   s_pow : ∃ a, s = 2 ^ a
@@ -133,7 +134,7 @@ structure H1Data.Good (H : H1Data A n' wv) (W : ℝ) (s m t : ℕ) : Prop where
   yx : ∀ i ∈ H.T, H.y i - H.x i = H.D
   K0 : 0 ≤ H.K
   K_le : H.K ≤ (256 * s) ^ t
-  ax : SosPlusIdeal A (5 * t) (W ^ (38 * t))
+  ax : Derives A (5 * t) 0 (W ^ (56 * t))
     (C H.K * (∑ i, X (wv i)) ^ m * H.B - (∑ i, X (wv i) * H.x i ^ (2 * s)) ^ m)
   Bsos : IsSumSq (C ((32 : ℝ) ^ t) * H.D ^ t - H.B)
   Bd : H.B.totalDegree ≤ 2 * t
@@ -327,19 +328,20 @@ theorem Ypd : (H.Yp s).totalDegree ≤ 6 * s :=
 /-! #### The steps -/
 
 /-- The certificate of `P^r ≥ 0`. -/
-theorem P_pow (r : ℕ) : SosPlusIdeal A (r * 2) (W ^ (2 * r)) (H.P ^ r) := by
-  have h := (sum_wW hH.hbool H.T hH.card_T).powW hH.hW (e := 1) hH.Pn le_rfl le_rfl r
+theorem P_pow (r : ℕ) : Derives A (r * 2) 0 (W ^ (4 * r)) (H.P ^ r) := by
+  have h := (sum_wW hH.hbool hH.hW H.T hH.card_T).powW hH.hW (e := 3) hH.Pn le_rfl
+    (by norm_num) r
   exact h.monoW hH.hW le_rfl (by omega)
 
 /-- (I4) `(P D)^(2s) ≤ 2^(2s-1) (U^(2s) + V^(2s))`. -/
 theorem step_I4 :
-    SosPlusIdeal A (8 * s) (W ^ (22 * s + 1))
+    Derives A (8 * s) 0 (W ^ (22 * s + 1))
       (C ((2 : ℝ) ^ (2 * s - 1)) * (H.U ^ (2 * s) + H.V ^ (2 * s)) - (H.P * H.D) ^ (2 * s)) := by
   obtain ⟨a, ha⟩ := hH.s_pow
   have h2s : 2 * s = 2 ^ (a + 1) := by rw [ha, pow_succ]; ring
   have h := isSumSq_add_pow_le (-H.U) H.V (a + 1)
   rw [← h2s, (even_two_mul s).neg_pow, neg_add_eq_sub, hH.V_sub_U] at h
-  refine SosPlusIdeal.of_isSumSqW A h ?_ ?_
+  refine Derives.of_isSumSqW A h ?_ ?_
   · have hPD : (H.P * H.D).totalDegree ≤ 3 :=
       (totalDegree_mul _ _).trans (by have := Pd (H := H); have := hH.Dd; omega)
     refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
@@ -360,54 +362,48 @@ theorem step_I4 :
     have := hH.one_le_s
     exact cn_sub hH.hW (e := 22 * s) h1 h2 (by omega) (by omega)
 
-/-- The Booleanity of the weights, as `SoS.BooleanOn`. -/
-theorem boolOn [DecidableEq σ] : BooleanOn A (univ.image wv) := fun j hj ↦ by
-  obtain ⟨i, -, rfl⟩ := mem_image.1 hj; exact hH.hbool i
+theorem ten_s_sq_le : 10 * (s : ℝ) ^ 2 ≤ W ^ 2 := by
+  have := hH.hsW
+  have : (0 : ℝ) ≤ s := by positivity
+  nlinarith
 
-theorem three_le_sq : (3 : ℝ) ≤ W ^ 2 := by have := hH.hW; nlinarith
+theorem card_T_pow (r : ℕ) : (H.T.card : ℝ) ^ r ≤ W ^ r :=
+  pow_le_pow_left₀ (Nat.cast_nonneg _) (by simpa using hH.card_T) r
 
 /-- (I5) `U^(2s) ≤ Z₁ = P^(2s-1) ∑ᵢ wᵢ xᵢ^(2s)`: Hölder on `T`, then the other points. -/
-theorem step_T1 : SosPlusIdeal A (8 * s) (W ^ (44 * s + 1)) (H.Z₁ s - H.U ^ (2 * s)) := by
+theorem step_T1 : Derives A (9 * s) 0 (W ^ (44 * s + 1)) (H.Z₁ s - H.U ^ (2 * s)) := by
   classical
-  obtain ⟨a, ha⟩ := hH.s_pow
-  have h2s : 2 * s = 2 ^ (a + 1) := by rw [ha, pow_succ]; ring
   have hs1 := hH.one_le_s
-  have hc : (1 : ℝ) ≤ W ^ 10 := one_le_pow_of_two_le hH.hW 10
-  have hβc : (H.T.card : ℝ) * W ^ 9 ≤ W ^ 10 := by
-    have := hH.card_T
-    calc (H.T.card : ℝ) * W ^ 9 ≤ W ^ 1 * W ^ 9 :=
-          mul_le_mul_of_nonneg_right this (pow_nonneg_of_two_le hH.hW 9)
-      _ = W ^ 10 := by rw [← pow_add]
-  have hhol := hH.boolOn.holder H.T (w := wv) (fun i _ ↦ mem_image_of_mem _ (mem_univ _)) H.x
-    (e := 2) (fun i _ ↦ hH.xd i) (fun i _ ↦ hH.xn i) hc hβc (a + 1)
-  rw [← h2s] at hhol
-  have hhol' : SosPlusIdeal A (8 * s) (W ^ (44 * s))
+  have hs8 := hH.hs8
+  have hhol := holder_w hH.hbool H.T H.x (e := 2) (by norm_num) hH.xd
+    (one_le_pow_of_two_le hH.hW 9) hH.xn hs1
+  have hhol' : Derives A (9 * s) 0 (W ^ (44 * s))
       (H.P ^ (2 * s - 1) * ∑ i ∈ H.T, X (wv i) * H.x i ^ (2 * s) - H.U ^ (2 * s)) := by
     refine hhol.mono (by omega) ?_
-    calc (3 * (W ^ 10) ^ 2) ^ (2 * s) ≤ (W ^ 22) ^ (2 * s) := by
-          refine pow_le_pow_left₀ (by positivity) ?_ _
-          calc 3 * (W ^ 10) ^ 2 ≤ W ^ 2 * (W ^ 10) ^ 2 :=
-                mul_le_mul_of_nonneg_right hH.three_le_sq (by positivity)
-            _ = W ^ 22 := by ring
-      _ = W ^ (44 * s) := by rw [← pow_mul]; ring_nf
+    calc (W ^ 9) ^ (4 * s + 2) * (10 * (s : ℝ) ^ 2 * (H.T.card : ℝ) ^ (2 * s))
+        ≤ (W ^ 9) ^ (4 * s + 2) * (W ^ 2 * W ^ (2 * s)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul hH.ten_s_sq_le (hH.card_T_pow (2 * s))
+            (by positivity) (by positivity)) (pow_nonneg (pow_nonneg hH.W_pos.le _) _)
+      _ = W ^ (38 * s + 20) := by rw [← pow_mul, ← pow_add, ← pow_add]; congr 1; ring
+      _ ≤ W ^ (44 * s) := pow_le_pow_of_two_le hH.hW (by omega)
   -- The other points.
   set R := univ \ H.T with hR
   have hRc : (R.card : ℝ) ≤ W ^ 1 := by
     rw [pow_one]
     exact le_trans (by exact_mod_cast (card_le_univ R).trans (by simp)) hH.hn'
-  have hext : SosPlusIdeal A (2 * (s * 2) + 2) (W ^ (2 * 9 * s + 1))
+  have hext : Derives A (2 * (s * 2) + 2) 0 (W ^ (2 * 9 * s + 2 + 1))
       (∑ i ∈ R, X (wv i) * H.x i ^ (2 * s)) :=
-    SosPlusIdeal.sumW hH.hW R hRc fun i _ ↦ w_mul_pow hH.hbool i (hH.xd i) (hH.xn i) s
+    Derives.sumW hH.hW R hRc fun i _ ↦ w_mul_pow hH.hbool hH.hW i (hH.xd i) (hH.xn i) s
   have hextn : coeffNorm1 (∑ i ∈ R, X (wv i) * H.x i ^ (2 * s)) ≤ W ^ (2 * 9 * s + 1) := by
     refine cn_sum hH.hW R hRc fun i _ ↦ ?_
     have := cn_mul (cn_X (W := W) (wv i)) (cn_pow (hH.xn i) (2 * s))
     exact this.trans_eq (by ring_nf)
-  have hprod := SosPlusIdeal.mulW hH.hW (e := 2 * 9 * s + 1) (hH.P_pow (2 * s - 1)) hext hextn
-    le_rfl le_rfl
+  have hprod := Derives.mulW hH.hW (e := 2 * 9 * s + 3) (hH.P_pow (2 * s - 1)) hext hextn
+    le_rfl (by omega)
   have hMw : H.Mw s = ∑ i ∈ H.T, X (wv i) * H.x i ^ (2 * s) +
       ∑ i ∈ R, X (wv i) * H.x i ^ (2 * s) := by
     rw [Mw, hR, add_comm, sum_sdiff (subset_univ _)]
-  have h := SosPlusIdeal.addW hH.hW (e := 44 * s) hhol' (hprod.mono (by omega) le_rfl) le_rfl
+  have h := Derives.addW hH.hW (e := 44 * s) hhol' (hprod.mono (by omega) le_rfl) le_rfl
     (by omega)
   refine h.congr ?_
   rw [Z₁, hMw]
@@ -415,33 +411,25 @@ theorem step_T1 : SosPlusIdeal A (8 * s) (W ^ (44 * s + 1)) (H.Z₁ s - H.U ^ (2
 
 /-- (I6) `V^(2s) ≤ Z₂ = P^(2s-1) S (8s)^s D^s`: Hölder on `T`, `wᵢ ≤ 1`, and the cluster
 bound. -/
-theorem step_T2 : SosPlusIdeal A (8 * s) (W ^ (36 * s + 1)) (H.Z₂ s - H.V ^ (2 * s)) := by
+theorem step_T2 : Derives A (9 * s) 0 (W ^ (36 * s + 1)) (H.Z₂ s - H.V ^ (2 * s)) := by
   classical
-  obtain ⟨a, ha⟩ := hH.s_pow
-  have h2s : 2 * s = 2 ^ (a + 1) := by rw [ha, pow_succ]; ring
   have hs1 := hH.one_le_s
-  have hc : (1 : ℝ) ≤ W ^ 8 := one_le_pow_of_two_le hH.hW 8
-  have hβc : (H.T.card : ℝ) * W ^ 7 ≤ W ^ 8 := by
-    have := hH.card_T
-    calc (H.T.card : ℝ) * W ^ 7 ≤ W ^ 1 * W ^ 7 :=
-          mul_le_mul_of_nonneg_right this (pow_nonneg_of_two_le hH.hW 7)
-      _ = W ^ 8 := by rw [← pow_add]
-  have hhol := hH.boolOn.holder H.T (w := wv) (fun i _ ↦ mem_image_of_mem _ (mem_univ _)) H.y
-    (e := 1) (fun i _ ↦ hH.yd i) (fun i _ ↦ hH.yn i) hc hβc (a + 1)
-  rw [← h2s] at hhol
-  have hhol' : SosPlusIdeal A (8 * s) (W ^ (36 * s))
+  have hs8 := hH.hs8
+  have hhol := holder_w hH.hbool H.T H.y (e := 1) le_rfl hH.yd
+    (one_le_pow_of_two_le hH.hW 7) hH.yn hs1
+  have hhol' : Derives A (9 * s) 0 (W ^ (36 * s))
       (H.P ^ (2 * s - 1) * ∑ i ∈ H.T, X (wv i) * H.y i ^ (2 * s) - H.V ^ (2 * s)) := by
     refine hhol.mono (by omega) ?_
-    calc (3 * (W ^ 8) ^ 2) ^ (2 * s) ≤ (W ^ 18) ^ (2 * s) := by
-          refine pow_le_pow_left₀ (by positivity) ?_ _
-          calc 3 * (W ^ 8) ^ 2 ≤ W ^ 2 * (W ^ 8) ^ 2 :=
-                mul_le_mul_of_nonneg_right hH.three_le_sq (by positivity)
-            _ = W ^ 18 := by ring
-      _ = W ^ (36 * s) := by rw [← pow_mul]; ring_nf
+    calc (W ^ 7) ^ (4 * s + 2) * (10 * (s : ℝ) ^ 2 * (H.T.card : ℝ) ^ (2 * s))
+        ≤ (W ^ 7) ^ (4 * s + 2) * (W ^ 2 * W ^ (2 * s)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul hH.ten_s_sq_le (hH.card_T_pow (2 * s))
+            (by positivity) (by positivity)) (pow_nonneg (pow_nonneg hH.W_pos.le _) _)
+      _ = W ^ (30 * s + 16) := by rw [← pow_mul, ← pow_add, ← pow_add]; congr 1; ring
+      _ ≤ W ^ (36 * s) := pow_le_pow_of_two_le hH.hW (by omega)
   -- `∑_T wᵢ yᵢ^(2s) ≤ S (8s)^s D^s`.
-  have h2a : SosPlusIdeal A (2 * (s * 1) + 2) (W ^ (2 * 7 * s + 2 + 1))
+  have h2a : Derives A (2 * (s * 1) + 2) 0 (W ^ (2 * 7 * s + 3 + 1))
       (∑ i ∈ H.T, (1 - X (wv i)) * H.y i ^ (2 * s)) :=
-    SosPlusIdeal.sumW hH.hW H.T hH.card_T fun i _ ↦
+    Derives.sumW hH.hW H.T hH.card_T fun i _ ↦
       one_sub_w_mul_pow hH.hbool hH.hW i (hH.yd i) (hH.yn i) s
   have hyT : coeffNorm1 (∑ i ∈ H.T, H.y i ^ (2 * s)) ≤ W ^ (7 * (2 * s) + 1) :=
     cn_sum hH.hW H.T hH.card_T fun i _ ↦ cn_pow (hH.yn i) (2 * s)
@@ -449,15 +437,15 @@ theorem step_T2 : SosPlusIdeal A (8 * s) (W ^ (36 * s + 1)) (H.Z₂ s - H.V ^ (2
     refine cn_sum hH.hW H.T hH.card_T fun i _ ↦ ?_
     have := cn_mul (cn_X (W := W) (wv i)) (cn_pow (hH.yn i) (2 * s))
     rwa [zero_add] at this
-  have h2b : SosPlusIdeal A (2 * (s * 1) + 2) (W ^ (14 * s + 2))
+  have h2b : Derives A (2 * (s * 1) + 2) 0 (W ^ (14 * s + 2))
       (C (H.S * (8 * s) ^ s) * H.D ^ s - ∑ i ∈ H.T, H.y i ^ (2 * s)) := by
-    refine SosPlusIdeal.of_isSumSqW A hH.E2 ?_ ?_
+    refine Derives.of_isSumSqW A hH.E2 ?_ ?_
     · refine (totalDegree_sub _ _).trans (max_le (hH.CSD_d.trans (by omega)) ?_)
       refine totalDegree_finsetSum_le fun i _ ↦ (totalDegree_pow _ _).trans ?_
       have := Nat.mul_le_mul_left (2 * s) (hH.yd i)
       omega
     · exact cn_sub hH.hW (e := 14 * s + 1) hH.CSD_n hyT (by omega) (by omega)
-  have h2 := SosPlusIdeal.addW hH.hW (e := 14 * s + 3) h2a h2b (by omega) (by omega)
+  have h2 := Derives.addW hH.hW (e := 14 * s + 4) h2a h2b (by omega) (by omega)
   have h2e : ∑ i ∈ H.T, (1 - X (wv i)) * H.y i ^ (2 * s) +
       (C (H.S * (8 * s) ^ s) * H.D ^ s - ∑ i ∈ H.T, H.y i ^ (2 * s)) =
       C (H.S * (8 * s) ^ s) * H.D ^ s - ∑ i ∈ H.T, X (wv i) * H.y i ^ (2 * s) := by
@@ -467,33 +455,34 @@ theorem step_T2 : SosPlusIdeal A (8 * s) (W ^ (36 * s + 1)) (H.Z₂ s - H.V ^ (2
   have h2n : coeffNorm1 (C (H.S * (8 * s) ^ s) * H.D ^ s -
       ∑ i ∈ H.T, X (wv i) * H.y i ^ (2 * s)) ≤ W ^ (14 * s + 2) :=
     cn_sub hH.hW (e := 14 * s + 1) hH.CSD_n hwyT (by omega) (by omega)
-  have hprod := SosPlusIdeal.mulW hH.hW (e := 14 * s + 4) (hH.P_pow (2 * s - 1)) h2 h2n
+  have hprod := Derives.mulW hH.hW (e := 14 * s + 5) (hH.P_pow (2 * s - 1)) h2 h2n
     le_rfl (by omega)
-  have h := SosPlusIdeal.addW hH.hW (e := 36 * s) hhol' (hprod.mono (by omega) le_rfl) le_rfl
+  have h := Derives.addW hH.hW (e := 36 * s) hhol' (hprod.mono (by omega) le_rfl) le_rfl
     (by omega)
   refine h.congr ?_
   rw [Z₂]
   ring
 
 /-- `(P D)^(2s) ≤ Yp = 2^(2s-1) (Z₁ + Z₂)`. -/
-theorem step_YX : SosPlusIdeal A (8 * s) (W ^ (46 * s + 2)) (H.Yp s - (H.P * H.D) ^ (2 * s)) := by
+theorem step_YX : Derives A (9 * s) 0 (W ^ (46 * s + 2)) (H.Yp s - (H.P * H.D) ^ (2 * s)) := by
   have hs1 := hH.one_le_s
-  have h12 := SosPlusIdeal.addW hH.hW (e := 44 * s + 1) hH.step_T1 hH.step_T2 le_rfl (by omega)
-  have h3 := SosPlusIdeal.smulW hH.hW (c := (2 : ℝ) ^ (2 * s - 1)) (e := 2 * s - 1)
+  have h12 := Derives.addW hH.hW (e := 44 * s + 1) hH.step_T1 hH.step_T2 le_rfl (by omega)
+  have h3 := Derives.smulW hH.hW (c := (2 : ℝ) ^ (2 * s - 1)) (e := 2 * s - 1)
     (by positivity) (hH.two_pow_le _) h12
-  have h := SosPlusIdeal.addW hH.hW (e := 46 * s + 1) hH.step_I4 h3 (by omega) (by omega)
+  have h := Derives.addW hH.hW (e := 46 * s + 1) (hH.step_I4.mono (k' := 9 * s) (by omega) le_rfl)
+    h3 (by omega) (by omega)
   refine (h.monoW hH.hW le_rfl le_rfl).congr ?_
   rw [Yp]
   ring
 
 /-- Raising to the power `m`: `(P D)^(2t) ≤ Yp^m`. -/
 theorem step_pow :
-    SosPlusIdeal A (8 * t) (W ^ (47 * t)) (H.Yp s ^ m - H.P ^ (2 * t) * H.D ^ (2 * t)) := by
+    Derives A (9 * t) 0 (W ^ (47 * t)) (H.Yp s ^ m - H.P ^ (2 * t) * H.D ^ (2 * t)) := by
   have hs1 := hH.one_le_s
-  have hX : SosPlusIdeal A (8 * s) (W ^ (16 * s)) ((H.P * H.D) ^ (2 * s)) := by
+  have hX : Derives A (9 * s) 0 (W ^ (16 * s)) ((H.P * H.D) ^ (2 * s)) := by
     have hPD : coeffNorm1 (H.P * H.D) ≤ W ^ 8 := by
       have := cn_mul hH.Pn hH.Dn; exact this
-    refine SosPlusIdeal.of_isSumSqW A (isSumSq_pow_two_mul _ s) ?_ ?_
+    refine Derives.of_isSumSqW A (isSumSq_pow_two_mul _ s) ?_ ?_
     · refine (totalDegree_pow _ _).trans ?_
       have : (H.P * H.D).totalDegree ≤ 3 :=
         (totalDegree_mul _ _).trans (by have := Pd (H := H); have := hH.Dd; omega)
@@ -503,7 +492,7 @@ theorem step_pow :
   have hXn : coeffNorm1 ((H.P * H.D) ^ (2 * s)) ≤ W ^ (22 * s) := by
     have hPD : coeffNorm1 (H.P * H.D) ≤ W ^ 8 := cn_mul hH.Pn hH.Dn
     exact cn_mono hH.hW (cn_pow hPD (2 * s)) (by omega)
-  have h := SosPlusIdeal.pow_sub_powW hH.hW hX hH.step_YX hXn hH.Ypn m
+  have h := Derives.pow_sub_powW hH.hW hX hH.step_YX hXn hH.Ypn m
   have hmax : max (16 * s) (max (46 * s + 2) (22 * s)) = 46 * s + 2 := by omega
   rw [hmax] at h
   have hsm : s * m = t := hH.ht.symm
@@ -518,7 +507,7 @@ theorem step_pow :
 
 /-- The power mean: `Yp^m ≤ 2^(2t-1) (Z₁^m + Z₂^m)`. -/
 theorem step_mean :
-    SosPlusIdeal A (8 * t) (W ^ (24 * t))
+    Derives A (8 * t) 0 (W ^ (24 * t))
       (C ((2 : ℝ) ^ (2 * t - 1)) * (H.Z₁ s ^ m + H.Z₂ s ^ m) - H.Yp s ^ m) := by
   obtain ⟨b, hb⟩ := hH.m_pow
   have hs1 := hH.one_le_s
@@ -539,7 +528,7 @@ theorem step_mean :
     rw [Yp, mul_pow, ← C_pow, ← pow_mul, ← hexp, pow_add, C_mul]
     ring
   rw [heq] at h'
-  refine SosPlusIdeal.of_isSumSqW A h' ?_ ?_
+  refine Derives.of_isSumSqW A h' ?_ ?_
   · refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
     · refine (totalDegree_mul _ _).trans ?_
       rw [totalDegree_C, zero_add]
@@ -580,12 +569,12 @@ theorem thirtytwo_le : (32 : ℝ) ≤ W := by
   have := hH.hsW; have : (8 : ℝ) ≤ s := by exact_mod_cast hH.hs8
   nlinarith
 
-theorem Dpow_sos (r : ℕ) : IsSumSq (H.D ^ r) := isSumSq_pow hH.Dsos r
+theorem Dpow_sos (r : ℕ) : IsSumSq (H.D ^ r) := hH.Dsos.pow r
 
 /-- `Z₁^m ≤ K 32^t W^m P^(2t-m) D^t`: the moment axiom, the scale bound and
 `(∑ᵢ wᵢ)^m ≤ n'^m ≤ W^m`. -/
 theorem step_Z1 :
-    SosPlusIdeal A (9 * t) (W ^ (43 * t))
+    Derives A (9 * t) 0 (W ^ (65 * t))
       (C (H.K * 32 ^ t * W ^ m) * H.P ^ ((2 * s - 1) * m) * H.D ^ t - H.Z₁ s ^ m) := by
   classical
   have hs1 := hH.one_le_s
@@ -599,25 +588,25 @@ theorem step_Z1 :
     rw [abs_of_nonneg (by positivity)]
     exact pow_le_pow_left₀ (by norm_num) hH.thirtytwo_le t
   -- (b) `K (∑ᵢ wᵢ)^m (32^t D^t - B) ≥ 0`.
-  have hsw := sum_wW hH.hbool (univ : Finset (Fin n')) hH.card_univ
+  have hsw := sum_wW hH.hbool hH.hW (univ : Finset (Fin n')) hH.card_univ
   have hswn : coeffNorm1 (∑ i, X (wv i) : MvPolynomial σ ℝ) ≤ W ^ 1 := by
     have := cn_sum hW (univ : Finset (Fin n')) (f := fun i ↦ (X (wv i) : MvPolynomial σ ℝ))
       (a := 0) hH.card_univ fun i _ ↦ cn_X _
     simpa using this
-  have hswm := hsw.powW hW (e := 1) hswn le_rfl le_rfl m
+  have hswm := hsw.powW hW (e := 3) hswn le_rfl (by norm_num) m
   have hqd : (C ((32 : ℝ) ^ t) * H.D ^ t - H.B).totalDegree ≤ 2 * t :=
     (totalDegree_sub _ _).trans (max_le ((totalDegree_mul _ _).trans
       (by rw [totalDegree_C, zero_add]; exact hH.Dpow_d t)) hH.Bd)
   have hqn : coeffNorm1 (C ((32 : ℝ) ^ t) * H.D ^ t - H.B) ≤ W ^ (16 * t + 1) :=
     cn_sub hW (e := 16 * t) (cn_C_mul h32 (hH.Dpow_n t)) hH.Bn (by omega) le_rfl
-  have hb := SosPlusIdeal.mulSOSW hW (k₁ := 2 * t) hH.Bsos hqd hqn hswm
-  have hb' := SosPlusIdeal.smulW hW (c := H.K) (e := 2 * t) hH.K0 hK2 hb
+  have hb := Derives.mulSOSW hW (k₁ := 2 * t) hH.Bsos hqd hqn hswm
+  have hb' := Derives.smulW hW (c := H.K) (e := 2 * t) hH.K0 hK2 hb
   -- (c) `K 32^t D^t (n'^m - (∑ᵢ wᵢ)^m) ≥ 0`.
   have hcs := card_sub_sum_wW hH.hbool hW (univ : Finset (Fin n')) hH.card_univ
   have hCn : coeffNorm1 (C ((univ : Finset (Fin n')).card : ℝ) : MvPolynomial σ ℝ) ≤ W ^ 1 :=
     cn_C (by rw [abs_of_nonneg (Nat.cast_nonneg _)]; exact hH.card_univ)
-  have hc := SosPlusIdeal.pow_sub_powW hW hsw hcs hswn hCn m
-  simp only [show max 1 (max (1 + 2) 1) + 4 = 7 by norm_num] at hc
+  have hc := Derives.pow_sub_powW hW hsw hcs hswn hCn m
+  simp only [show max (1 + 2) (max (1 + 3) 1) + 4 = 8 by norm_num] at hc
   have hKc0 : 0 ≤ H.K * 32 ^ t := mul_nonneg hH.K0 (by positivity)
   have hKc : |H.K * 32 ^ t| ≤ W ^ (3 * t) := by
     rw [abs_of_nonneg hKc0, show 3 * t = 2 * t + t by ring, pow_add]
@@ -627,7 +616,7 @@ theorem step_Z1 :
     cn_C_mul hKc (hH.Dpow_n t)
   have hq'd : (C (H.K * 32 ^ t) * H.D ^ t).totalDegree ≤ 2 * t :=
     (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact hH.Dpow_d t)
-  have hc' := SosPlusIdeal.mulSOSW hW (k₁ := 2 * t) (isSumSq_C_mul hKc0 (hH.Dpow_sos t)) hq'd
+  have hc' := Derives.mulSOSW hW (k₁ := 2 * t) (isSumSq_C_mul hKc0 (hH.Dpow_sos t)) hq'd
     hq'n hc
   -- (d) `K 32^t (W^m - n'^m) D^t ≥ 0`.
   have hnW : ((univ : Finset (Fin n')).card : ℝ) ^ m ≤ W ^ m :=
@@ -642,15 +631,15 @@ theorem step_Z1 :
     have : (0 : ℝ) ≤ ((univ : Finset (Fin n')).card : ℝ) ^ m := by positivity
     calc W ^ m - ((univ : Finset (Fin n')).card : ℝ) ^ m ≤ W ^ m := by linarith
       _ ≤ W ^ t := pow_le_pow_of_two_le hW hmt
-  have hd := SosPlusIdeal.of_isSumSqW A (k := 5 * t) (isSumSq_C_mul hd0 (hH.Dpow_sos t))
+  have hd := Derives.of_isSumSqW A (k := 5 * t) (isSumSq_C_mul hd0 (hH.Dpow_sos t))
     ((totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; have := hH.Dpow_d t; omega))
     hdn
   -- Combining.
-  have h1 := SosPlusIdeal.addW hW (e := 38 * t) hH.ax (hb'.mono (by omega) le_rfl) le_rfl
+  have h1 := Derives.addW hW (e := 56 * t) hH.ax (hb'.mono (by omega) le_rfl) le_rfl
     (by omega)
-  have h2 := SosPlusIdeal.addW hW (e := 38 * t + 1) h1 (hc'.mono (by omega) le_rfl) le_rfl
+  have h2 := Derives.addW hW (e := 56 * t + 1) h1 (hc'.mono (by omega) le_rfl) le_rfl
     (by omega)
-  have h3 := SosPlusIdeal.addW hW (e := 38 * t + 2) h2 hd le_rfl (by omega)
+  have h3 := Derives.addW hW (e := 56 * t + 2) h2 hd le_rfl (by omega)
   have hsum : C H.K * (∑ i, X (wv i)) ^ m * H.B - (∑ i, X (wv i) * H.x i ^ (2 * s)) ^ m +
       C H.K * ((C ((32 : ℝ) ^ t) * H.D ^ t - H.B) * (∑ i, X (wv i)) ^ m) +
       C (H.K * 32 ^ t) * H.D ^ t * (C ((univ : Finset (Fin n')).card : ℝ) ^ m -
@@ -672,14 +661,14 @@ theorem step_Z1 :
   have hP := hH.P_pow ((2 * s - 1) * m)
   have hPm : (2 * s - 1) * m ≤ 2 * t := by
     rw [← hsm, ← mul_assoc]; exact Nat.mul_le_mul_right m (by omega)
-  have h := SosPlusIdeal.mulW hW (e := 38 * t + 3) hP h3 hchn le_rfl (by omega)
+  have h := Derives.mulW hW (e := 56 * t + 3) hP h3 hchn le_rfl (by omega)
   refine (h.monoW hW (by omega) (by omega)).congr ?_
   rw [Z₁, mul_pow, ← pow_mul]
   ring
 
 /-- `Z₂^m ≤ W^m (8s)^t P^(2t-m) D^t`, from `S ≤ W`. -/
 theorem step_Z2 :
-    SosPlusIdeal A (9 * t) (W ^ (13 * t))
+    Derives A (9 * t) 0 (W ^ (17 * t))
       (C (W ^ m * (8 * s) ^ t) * H.P ^ ((2 * s - 1) * m) * H.D ^ t - H.Z₂ s ^ m) := by
   have hs1 := hH.one_le_s
   have hm := hH.m_pos
@@ -700,7 +689,7 @@ theorem step_Z2 :
     (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact hH.Dpow_d t)
   have hPm : (2 * s - 1) * m ≤ 2 * t := by
     rw [← hsm, ← mul_assoc]; exact Nat.mul_le_mul_right m (by omega)
-  have h := SosPlusIdeal.mulSOSW hW (k₁ := 2 * t) hq hqd (cn_C_mul hcn (hH.Dpow_n t))
+  have h := Derives.mulSOSW hW (k₁ := 2 * t) hq hqd (cn_C_mul hcn (hH.Dpow_n t))
     (hH.P_pow ((2 * s - 1) * m))
   have e1 : (H.S * (8 * (s : ℝ)) ^ s) ^ m = H.S ^ m * (8 * (s : ℝ)) ^ t := by
     rw [mul_pow, ← pow_mul, hsm]
@@ -737,9 +726,9 @@ variable (hH : H.Good W s m t)
 include hH
 
 /-- **(H1) The abstract identifiability inequality**:
-`P^(2t) D^(2t) ≤ W^m (2^16 s)^t P^(2t-m) D^t`, in degree `9t` with norm `W^(48t)`. -/
+`P^(2t) D^(2t) ≤ W^m (2^16 s)^t P^(2t-m) D^t`, in degree `9t` with size `W^(68t)`. -/
 theorem H1 :
-    SosPlusIdeal A (9 * t) (W ^ (48 * t))
+    Derives A (9 * t) 0 (W ^ (68 * t))
       (C (W ^ m * (2 ^ 16 * s) ^ t) * H.P ^ ((2 * s - 1) * m) * H.D ^ t -
         H.P ^ (2 * t) * H.D ^ (2 * t)) := by
   have hs1 := hH.one_le_s
@@ -767,16 +756,16 @@ theorem H1 :
       (pow_le_pow_left₀ (by positivity) hH.hsW t) (by positivity) (by positivity))
   have hPm : (2 * s - 1) * m ≤ 2 * t := by
     rw [← hsm, ← mul_assoc]; exact Nat.mul_le_mul_right m (by omega)
-  have hlast := SosPlusIdeal.mulSOSW hW (k₁ := 2 * t) (isSumSq_C_mul hcf0 (hH.Dpow_sos t))
+  have hlast := Derives.mulSOSW hW (k₁ := 2 * t) (isSumSq_C_mul hcf0 (hH.Dpow_sos t))
     ((totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact hH.Dpow_d t))
     (cn_C_mul hcfn (hH.Dpow_n t)) (hH.P_pow ((2 * s - 1) * m))
-  have hGH := SosPlusIdeal.addW hW (e := 43 * t) hH.step_Z1 hH.step_Z2 le_rfl (by omega)
-  have hGH' := SosPlusIdeal.smulW hW (c := (2 : ℝ) ^ (2 * t - 1)) (e := 2 * t - 1)
+  have hGH := Derives.addW hW (e := 65 * t) hH.step_Z1 hH.step_Z2 le_rfl (by omega)
+  have hGH' := Derives.smulW hW (c := (2 : ℝ) ^ (2 * t - 1)) (e := 2 * t - 1)
     (by positivity) (hH.two_pow_le _) hGH
-  have h1 := SosPlusIdeal.addW hW (e := 47 * t) (hH.step_pow.mono (k' := 9 * t) (by omega) le_rfl)
+  have h1 := Derives.addW hW (e := 47 * t) hH.step_pow
     (hH.step_mean.mono (k' := 9 * t) (by omega) le_rfl) le_rfl (by omega)
-  have h2 := SosPlusIdeal.addW hW (e := 47 * t + 1) h1 hGH' le_rfl (by omega)
-  have h3 := SosPlusIdeal.addW hW (e := 47 * t + 2) h2 (hlast.mono (k' := 9 * t) (by omega)
+  have h2 := Derives.addW hW (e := 67 * t) h1 hGH' (by omega) (by omega)
+  have h3 := Derives.addW hW (e := 67 * t + 1) h2 (hlast.mono (k' := 9 * t) (by omega)
     le_rfl) le_rfl (by omega)
   refine (h3.monoW hW le_rfl (by omega)).congr ?_
   simp only [hcf, map_mul, map_sub, map_add, map_pow]

@@ -132,7 +132,7 @@ theorem lin_degree (v : Vec d) : (lin v).totalDegree ≤ 1 := by
 theorem subst_degree (A : Mat d) (p : RPoly d) :
     (subst A p).totalDegree ≤ p.totalDegree := by
   simpa only [subst, Nat.mul_one] using
-    SoS.totalDegree_aeval_le (fun i ↦ lin (A i)) (fun i ↦ lin_degree (A i)) p
+    MvPolynomial.totalDegree_aeval_le (fun i ↦ lin (A i)) (fun i ↦ lin_degree (A i)) p
 
 theorem subst_one (p : RPoly d) : subst (1 : Mat d) p = p := by
   have h : (fun i ↦ lin ((1 : Mat d) i)) = X := by
@@ -186,8 +186,8 @@ theorem subst_ball (R : Mat d) (hR : Projection R) :
   ring
 
 theorem feasible_ball (R : Mat d) (hR : Projection R) :
-    SoS.DerivesNq (ball : List (RPoly d)) (1 - nsq : RPoly d).totalDegree
-      (1 + SoS.coeffNorm1 (quad R)) 1 (subst (1 - R) (1 - nsq)) := by
+    LinDerives (ball : List (RPoly d)) (1 - nsq : RPoly d).totalDegree
+      (1 + SoS.coeffNorm1 (quad R)) (subst (1 - R) (1 - nsq)) := by
   have hd : (quad R).totalDegree ≤ (1 - nsq : RPoly d).totalDegree := by
     by_cases hz : d = 0
     · subst d
@@ -206,10 +206,10 @@ theorem feasible_ball (R : Mat d) (hR : Projection R) :
   have hp : R.PosSemidef := by
     simpa only [conjTranspose_eq_transpose_of_trivial, hR.1, hR.2] using
       posSemidef_conjTranspose_mul_self R
-  have hb : SoS.DerivesNq ball (1 - nsq : RPoly d).totalDegree 1 1 (1 - nsq) :=
-    SoS.DerivesNq.of_mem (by simp [ball]) le_rfl le_rfl
-  have hq := SoS.DerivesNq.ofIsSOS (q := 1) ball
-    (by simpa only [SoS.IsSOS, SoS.toReal_real] using SoSKit.psd_quad R hp) hd le_rfl
+  have hb : LinDerives ball (1 - nsq : RPoly d).totalDegree 1 (1 - nsq) :=
+    LinDerives.of_mem (by simp [ball]) le_rfl le_rfl
+  have hq := LinDerives.of_isSumSq ball
+    (SoSKit.psd_quad R hp) hd le_rfl
   rw [subst_ball R hR]
   exact hb.add hq
 
@@ -236,14 +236,14 @@ theorem constraint_subst_norm
       _ = _ := by rw [← pow_mul, ← pow_add]; congr 1; omega
   have hm : SoS.coeffNorm1 (dev M s) ≤ 2 * W ^ (3 * s) := by
     have hms := (hW.2.2.2.1 s (by omega) hs.2).trans
-      (SoS.pow_le_pow_of_two_le hW2 (show 2 * s ≤ 3 * s by omega))
+      (SoSKit.pow_le_pow_of_two_le hW2 (show 2 * s ≤ 3 * s by omega))
     exact (SoS.coeffNorm1_sub_le _ _).trans (by linarith)
   have hfirst : SoS.coeffNorm1 (C ε * nsq ^ (2 * s) : RPoly d) ≤ W ^ (6 * s) := by
     rw [SoS.coeffNorm1_C_mul, abs_of_nonneg he.1]
     calc _ ≤ 1 * W ^ (2 * s) := mul_le_mul he.2
           (IdentAux.norm_pow (IdentAux.norm_nsq.trans hb.2.1) _)
           (SoS.coeffNorm1_nonneg _) (by norm_num)
-      _ ≤ _ := by simpa using SoS.pow_le_pow_of_two_le hW2 (show 2 * s ≤ 6 * s by omega)
+      _ ≤ _ := by simpa using SoSKit.pow_le_pow_of_two_le hW2 (show 2 * s ≤ 6 * s by omega)
   have hsq : SoS.coeffNorm1 (dev M s ^ 2) ≤ 4 * W ^ (6 * s) := by
     calc _ ≤ (2 * W ^ (3 * s)) ^ 2 := IdentAux.norm_pow hm 2
       _ = _ := by rw [mul_pow, ← pow_mul]; norm_num; congr 1; omega
@@ -272,7 +272,7 @@ theorem constraint_subst_norm
     _ = 5 * W ^ (8 * s) := by
       rw [mul_assoc, ← pow_add, show 6 * s + 2 * s = 8 * s by omega]
     _ ≤ W ^ (8 * s + 1) := by rw [pow_succ]; nlinarith [hb.1, pow_nonneg hW0 (8 * s)]
-    _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+    _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
 
 end
 

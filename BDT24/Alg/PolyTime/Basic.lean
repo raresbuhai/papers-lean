@@ -4,16 +4,16 @@ public import BDT24.Alg.Defs
 public import BDT24.Alg.PolyTime.Numerics
 public import Background.PolyTime.Lists
 public import Mathlib.Data.List.GetD
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
 
 /-!
 # The pieces of the paired test in polynomial time
 
 Certificates (`Turing.MultiTapeTM.ComputableInPolyTime`), in the compositional style of
-complexitylib, for the functions of `BDT24/Alg/Defs.lean` below the paired test:
+cslib-frontier, for the functions of `BDT24/Alg/Defs.lean` below the paired test:
 
-* the encodings of the inputs and of the states as tuples of complexitylib's encodings (the custom
+* the encodings of the inputs and of the states as tuples of cslib-frontier's encodings (the custom
   embeddings `BDT24.encSLRInput`, `BDT24.encSPCAInput` and `BDT24.Alg.encSt` agree with them
   definitionally), with the fields read off and the structures built;
 * the parameters: the number of rounds (in binary, from `δ` in binary), the numbers of points and
@@ -29,7 +29,8 @@ namespace BDT24.Alg.PT
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS.PolyTime SoS.Loop
+open SoS.Solver.Loop
+open SoS.Solver.PolyTime (sqrtP' Small)
 
 variable {α : Type} {input : α ↪ List Bool}
 
@@ -46,14 +47,14 @@ theorem binAdd' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
 theorem binMin' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
     (hg : ComputableInPolyTime g input encNat) :
     ComputableInPolyTime (fun a ↦ min (f a) (g a)) input encNat := by
-  have h := ite_prop (p := fun a ↦ f a ≤ g a) (binary_le' hf hg) hf hg
+  have h := ite_decide (condition := fun a ↦ f a ≤ g a) (binary_le' hf hg) hf hg
   exact h.of_enc_eq fun a ↦ by rw [min_def]
 
 /-- The natural floor of a rational, in binary. -/
 theorem rat_natFloor' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
     ComputableInPolyTime (fun a ↦ ⌊f a⌋₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (⌊f a⌋).toNat) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_toNat.comp (rat_floor' hf).tidy)
+    ComputableInPolyTime.intBin_toNat.comp (rat_floor' hf)
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_toNat]
 
@@ -61,8 +62,8 @@ theorem rat_natFloor' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat
 theorem rat_natCeil' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
     ComputableInPolyTime (fun a ↦ ⌈f a⌉₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (-⌊-f a⌋).toNat) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_toNat.comp
-      (ComputableTidilyInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)).tidy))
+    ComputableInPolyTime.intBin_toNat.comp
+      (ComputableInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)))
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_neg, neg_neg, Int.ceil_toNat]
 
@@ -74,7 +75,7 @@ theorem int_ofNat' {f : α → ℕ} (hf : ComputableInPolyTime f input encNat) :
 /-- The negation of a binary integer. -/
 theorem int_neg' {f : α → ℤ} (hf : ComputableInPolyTime f input encIntBin) :
     ComputableInPolyTime (fun a ↦ -f a) input encIntBin :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_neg.comp hf.tidy)
+  ComputableInPolyTime.intBin_neg.comp hf
 
 /-- The sum of two binary integers. -/
 theorem int_add' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
@@ -116,7 +117,7 @@ abbrev encSPCAT : ℚ × ℕ × ℕ × ℕ × Pts ↪ List Bool :=
 abbrev encStT : SPCAInput × ℕ × ℕ × List Bool × Bool ↪ List Bool :=
   encPair encSPCAInput (encPair encNat (encPair encNat (encPair encBits encBool)))
 
-/-- Estimates are encoded as complexitylib's lists of rationals. -/
+/-- Estimates are encoded as cslib-frontier's lists of rationals. -/
 theorem encEstimate_eq : encEstimate = encList encRat := rfl
 
 /-- Building a regression input from its fields. -/
@@ -302,7 +303,7 @@ theorem ownVal' {n m q j : α → ℕ} (hn : ComputableInPolyTime n input encUna
   unfold ownVal
   exact rat_floor' (rat_mul' (rat_two_pow' hq) (gHat' hn hm hq hj))
 
-/-- `BDT24.Alg.bitsNat` is complexitylib's reading of a little-endian word. -/
+/-- `BDT24.Alg.bitsNat` is cslib-frontier's reading of a little-endian word. -/
 theorem bitsNat_eq_ofBits (l : List Bool) : bitsNat l = ofBits l := by
   induction l with
   | nil => rfl
@@ -359,7 +360,7 @@ theorem floorS' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
       input encIntBin :=
     int_neg' (int_add' (int_ofNat' (binary_sqrt' (binary_sub' (rat_natCeil' ht) (const 1))))
       (const 1))
-  exact ite_prop (rat_le' (const 0) hf) h1 h2
+  exact ite_decide (rat_le' (const 0) hf) h1 h2
 
 /-- The response of two coordinates. -/
 @[fun_prop]

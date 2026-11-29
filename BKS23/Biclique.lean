@@ -1,6 +1,6 @@
 module
 
-public import Background.SumOfSquares.Boolean
+public import BKS23.BooleanSoS
 
 /-!
 # Biclique certificates, one level
@@ -42,10 +42,10 @@ For `p`-biased characters (`def:char-matrix`, `BKS23.Biclique.charSet`),
 The paper then replaces `e_m` by `|x|^m` with univariate sum-of-squares proofs
 (`lem:power-vs-sets`); we combine the levels instead (`BKS23/Certificate.lean`).
 
-Degrees are larger than the paper's `4m + 2` by a constant factor: equalities are pairs of
-inequalities, and multiplying one by a polynomial `r` costs degree `2 deg r`
-(`SoS.DerivesEq.mul`). Norms of the multipliers are powers of a size parameter `W ≥ 2` that
-bounds `|U|`, `|V|`, `m`, the characters, `a`, `Γ`, `Δ`, `d` and `1/λ`.
+The axioms are equalities, so every certificate is a proof with no hypotheses in its terms
+(width `0`, any width `q` will do): sums of squares plus multiples of the axioms. Degrees are
+those of the paper's proofs up to a constant factor. Sizes are powers of a size parameter
+`W ≥ 2` that bounds `|U|`, `|V|`, `|k|`, `m`, the characters, `a`, `Γ`, `Δ`, `d` and `1/λ`.
 -/
 
 @[expose] public section
@@ -70,13 +70,15 @@ theorem card_powersetCard_le (hU : (U.card : ℝ) ≤ W) (m : ℕ) :
 
 theorem coeffNorm1_esymmOn_le (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W) (m : ℕ) :
     coeffNorm1 (esymmOn U m) ≤ W ^ m := by
+  rw [esymmOn_eq]
   refine (coeffNorm1_sum_le _ _).trans ?_
   have := sum_le_pow hW (U.powersetCard m) (a := 0) (fun S _ ↦ (coeffNorm1_xS_le S).trans_eq
     (pow_zero W).symm) (card_powersetCard_le hU m)
   rwa [zero_add] at this
 
 theorem totalDegree_esymmOn_le (U : Finset σ) (m : ℕ) : (esymmOn U m).totalDegree ≤ m :=
-  totalDegree_finsetSum_le fun S hS ↦ (totalDegree_xS_le S).trans (mem_powersetCard.1 hS).2.le
+  (esymmOn_eq U m).symm ▸ totalDegree_finsetSum_le fun S hS ↦
+    (totalDegree_xS_le S).trans (mem_powersetCard.1 hS).2.le
 
 /-- `Z_v = ∑_{|S| = m} u_S(v) x_S`, the `v`-th coordinate of `∑_{|S| = m} x_S u_S`. -/
 noncomputable def zv (U : Finset σ) (m : ℕ) (u : Finset σ → σ → ℝ) (v : σ) : MvPolynomial σ ℝ :=
@@ -99,11 +101,6 @@ theorem coeffNorm1_zv_le (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W) {m : ℕ} {u
   have := sum_le_pow hW _ h (card_powersetCard_le hU m)
   rwa [add_comm] at this
 
-theorem coeffNorm1_one_sub_X_le (i : σ) : coeffNorm1 (1 - X i : MvPolynomial σ ℝ) ≤ 2 := by
-  have := coeffNorm1_sub_le (1 : MvPolynomial σ ℝ) (X i)
-  rw [coeffNorm1_one, coeffNorm1_X] at this
-  linarith
-
 /-- `∑_{S, T} (u_S(v) u_T(v) - a²) x_S x_T y_v = Z_v² y_v - a² e_m² y_v`. -/
 theorem sum_sum_coeff (U : Finset σ) (m : ℕ) (u : Finset σ → σ → ℝ) (a : ℝ) (v : σ) :
     ∑ S ∈ U.powersetCard m, ∑ T ∈ U.powersetCard m,
@@ -119,7 +116,7 @@ theorem sum_sum_coeff (U : Finset σ) (m : ℕ) (u : Finset σ → σ → ℝ) (
     ring
   have h₂ : C (a ^ 2) * esymmOn U m ^ 2 * X v = ∑ S ∈ U.powersetCard m, ∑ T ∈ U.powersetCard m,
       C (a ^ 2) * (xS S * xS T * X v) := by
-    rw [pow_two (esymmOn U m), esymmOn, sum_mul_sum, mul_sum, sum_mul]
+    rw [pow_two (esymmOn U m), esymmOn_eq, sum_mul_sum, mul_sum, sum_mul]
     refine sum_congr rfl fun S _ ↦ ?_
     rw [mul_sum, sum_mul]
     refine sum_congr rfl fun T _ ↦ ?_
@@ -137,13 +134,13 @@ variable [Fintype σ] [DecidableEq σ]
 
 /-- The system `A` contains the biclique axioms `B(H)` [BKS23, (eq:biclique-system)] for the
 bipartite graph `H` between `U` and its complement given by `adj`: all variables are Boolean,
-`∑ᵢ xᵢ = k`, and `x_u x_v = 0` for `u ∈ U`, `v ∉ U` not adjacent. -/
-structure Axioms (A : System σ ℝ) (U : Finset σ) (adj : σ → σ → Prop) (k : ℝ) : Prop where
+`∑ᵢ xᵢ = k`, and `x_u x_v = 0` for `u ∈ U`, `v ∉ U` not adjacent, as equalities of `A`. -/
+structure Axioms (A : System σ) (U : Finset σ) (adj : σ → σ → Prop) (k : ℝ) : Prop where
   bool : Boolean A
-  card : HasEq A (∑ i, X i - C k)
-  edge : ∀ u ∈ U, ∀ v ∈ Uᶜ, ¬ adj u v → HasEq A (X u * X v)
+  card : (∑ i, X i - C k : MvPolynomial σ ℝ) ∈ A.eq
+  edge : ∀ u ∈ U, ∀ v ∈ Uᶜ, ¬ adj u v → (X u * X v : MvPolynomial σ ℝ) ∈ A.eq
 
-variable {A : System σ ℝ} {U : Finset σ} {adj : σ → σ → Prop} {k : ℝ}
+variable {A : System σ} {U : Finset σ} {adj : σ → σ → Prop} {k : ℝ} {q : ℕ}
 
 
 /-! ### The key lemma -/
@@ -152,8 +149,9 @@ namespace Axioms
 
 theorem edge_eq (hA : Axioms A U adj k) {w v : σ} (hw : w ∈ U) (hv : v ∈ Uᶜ) (hn : ¬ adj w v) :
     DerivesEq A 2 1 (X w * X v) :=
-  (hA.edge w hw v hv hn).derivesEq
-    ((totalDegree_mul _ _).trans (by rw [totalDegree_X, totalDegree_X])) le_rfl
+  (DerivesEq.of_mem (hA.edge w hw v hv hn)
+    ((totalDegree_mul _ _).trans (by rw [totalDegree_X, totalDegree_X]))).mono_size
+    ((coeffNorm1_mul_le _ _).trans (by rw [coeffNorm1_X, coeffNorm1_X, one_mul]))
 
 /-- A term `c x_S x_T y_v` with a vertex of `S ∪ T` not adjacent to `v` vanishes. -/
 theorem kill (hA : Axioms A U adj k) {m : ℕ} {S T : Finset σ} (hS : S ∈ U.powersetCard m)
@@ -170,10 +168,10 @@ theorem kill (hA : Axioms A U adj k) {m : ℕ} {S T : Finset σ} (hS : S ∈ U.p
       r.totalDegree + 1 ≤ 2 * m → coeffNorm1 r ≤ |c| → r * (X w * X v) = C c * (xS S * xS T * X v) →
       DerivesEq A (4 * m) ((|c| + 1) ^ 2) (C c * (xS S * xS T * X v)) := by
     intro w r hw hn hdeg hnorm he
-    have h := (hA.edge_eq hw hv hn).mul r
+    have h := DerivesEq.mul_left r (hA.edge_eq hw hv hn)
     refine (h.mono (by omega) ?_).congr he
     rw [mul_one]
-    exact pow_le_pow_left₀ (by linarith [coeffNorm1_nonneg r]) (by linarith) 2
+    nlinarith [abs_nonneg c]
   have hdeg : ∀ (R₁ R₂ : Finset σ), (C c * xS R₁ * xS R₂).totalDegree ≤ R₁.card + R₂.card :=
     fun R₁ R₂ ↦ (totalDegree_mul _ _).trans (add_le_add ((totalDegree_mul _ _).trans (by
       rw [totalDegree_C, zero_add]; exact totalDegree_xS_le R₁)) (totalDegree_xS_le R₂))
@@ -208,7 +206,7 @@ theorem stageB_v (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤
     {u : Finset σ → σ → ℝ} {a : ℝ} (ha : |a| ≤ W) {v : σ} (hv : v ∈ Uᶜ)
     (hu : ∀ S ∈ U.powersetCard m, |u S v| ≤ W)
     (hfull : ∀ S ∈ U.powersetCard m, (∀ w ∈ S, adj w v) → u S v = a) :
-    DerivesN A (4 * m + 2) (W ^ (2 * m + 10))
+    Derives A (4 * m + 2) q (W ^ (2 * m + 10))
       (zv U m u v ^ 2 - C (a ^ 2) * esymmOn U m ^ 2 * X v) := by
   set z := zv U m u v with hzdef
   have hz : coeffNorm1 z ≤ W ^ (m + 1) := coeffNorm1_zv_le hW hU hu
@@ -216,7 +214,8 @@ theorem stageB_v (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤
   have hz2d : (z ^ 2).totalDegree ≤ 2 * m := (totalDegree_pow _ 2).trans (by omega)
   have hW1 : (1 : ℝ) ≤ W := by linarith
   -- `∑_v (Z_v (1 - y_v))² ≥ 0`.
-  have h₁ := DerivesN.ofIsSOS A (IsSOS.sq (z * (1 - X v))) (k := 4 * m + 2) (M := W ^ (2 * m + 8))
+  have h₁ := Derives.of_isSumSq A (q := q) (IsSumSq.sq (z * (1 - X v))) (k := 4 * m + 2)
+    (Z := W ^ (2 * m + 8))
     ((totalDegree_pow _ 2).trans (by
       have := (totalDegree_mul z (1 - X v)).trans (add_le_add hzd ((totalDegree_sub _ _).trans
         (max_le (by simp) (by rw [totalDegree_X])) : (1 - X v : MvPolynomial σ ℝ).totalDegree ≤ 1))
@@ -233,7 +232,7 @@ theorem stageB_v (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤
         _ = W ^ (2 * m + 4) := by rw [← pow_succ, ← pow_mul]; ring_nf
         _ ≤ W ^ (2 * m + 8) := pow_le_pow_of_two_le hW (by omega))
   -- `Z_v² (y_v² - y_v) = 0`.
-  have h₂ := ((hA.bool.eq v).mulSOS (IsSOS.sq z)).2
+  have h₂ := (DerivesEq.mul_left (z ^ 2) (hA.bool.eq v)).neg.derives (q := q)
   have hz2 : coeffNorm1 (z ^ 2) ≤ W ^ (2 * m + 2) :=
     (coeffNorm1_pow_le _ 2).trans ((pow_le_pow_left₀ (coeffNorm1_nonneg _) hz 2).trans_eq
       (by rw [← pow_mul]; ring_nf))
@@ -264,9 +263,12 @@ theorem stageB_v (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤
       sum_le_pow hW (U.powersetCard m) (fun T hT ↦ hc S hS T hT) (card_powersetCard_le hU m))
       (card_powersetCard_le hU m)
     exact this.trans (pow_le_pow_of_two_le hW (by omega))
-  have hsum := ((h₁.add (h₂.mono (by omega) (M' := W ^ (2 * m + 8))
-    (by rw [mul_one]; exact hz2.trans (pow_le_pow_of_two_le hW (by omega))))).add
-    (h₃.1.mono (by omega) h₃n))
+  have hsum := ((h₁.add (h₂.mono (by omega) (Z' := W ^ (2 * m + 8))
+    (by
+      have : coeffNorm1 (z ^ 2) * 2 ≤ W ^ (2 * m + 2) * W :=
+        mul_le_mul hz2 hW (by norm_num) (pow_nonneg_of_two_le hW _)
+      exact this.trans (by rw [← pow_succ]; exact pow_le_pow_of_two_le hW (by omega))))).add
+    (h₃.derives.mono (by omega) h₃n))
   refine (hsum.mono le_rfl ?_).congr ?_
   · exact add_le_pow_succ hW (add_le_pow_succ hW le_rfl le_rfl) (pow_le_pow_of_two_le hW (by omega))
   · rw [sum_sum_coeff]
@@ -277,10 +279,10 @@ theorem stageB (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W
     (hV : (Uᶜ.card : ℝ) ≤ W) {m : ℕ} {u : Finset σ → σ → ℝ} {a : ℝ} (ha : |a| ≤ W)
     (hu : ∀ S ∈ U.powersetCard m, ∀ v ∈ Uᶜ, |u S v| ≤ W)
     (hfull : ∀ S ∈ U.powersetCard m, ∀ v ∈ Uᶜ, (∀ w ∈ S, adj w v) → u S v = a) :
-    DerivesN A (4 * m + 2) (W ^ (2 * m + 11))
+    Derives A (4 * m + 2) q (W ^ (2 * m + 11))
       (∑ v ∈ Uᶜ, zv U m u v ^ 2 - C (a ^ 2) * esymmOn U m ^ 2 * ∑ v ∈ Uᶜ, X v) := by
-  have h := DerivesN.sum Uᶜ fun v hv ↦
-    hA.stageB_v hW hU ha hv (fun S hS ↦ hu S hS v hv) (fun S hS ↦ hfull S hS v hv)
+  have h := Derives.sum Uᶜ fun v hv ↦
+    hA.stageB_v (q := q) hW hU ha hv (fun S hS ↦ hu S hS v hv) (fun S hS ↦ hfull S hS v hv)
   refine (h.mono le_rfl ?_).congr ?_
   · have := sum_le_pow hW Uᶜ (a := 2 * m + 10) (c := 1) (fun _ _ ↦ le_rfl) (by simpa using hV)
     simpa using this
@@ -313,7 +315,7 @@ theorem stageA (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W
     (hdiag : ∀ S ∈ U.powersetCard m, ∑ v ∈ Uᶜ, u S v ^ 2 ≤ Γ)
     (hoff : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, S ≠ T →
       ∑ v ∈ Uᶜ, u S v * u T v ≤ Δ) :
-    DerivesN A (4 * m + 2) (W ^ (2 * m + 9))
+    Derives A (4 * m + 2) q (W ^ (2 * m + 9))
       (C Γ * esymmOn U m + C Δ * esymmOn U m ^ 2 - ∑ v ∈ Uᶜ, zv U m u v ^ 2) := by
   set B : Finset σ → Finset σ → ℝ := fun S T ↦ ∑ v ∈ Uᶜ, u S v * u T v
   have hB : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, |B S T| ≤ W ^ 3 := by
@@ -327,7 +329,7 @@ theorem stageA (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W
       _ = W ^ 3 := by ring
   have hW1 : (1 : ℝ) ≤ W := by linarith
   -- Each pair `(S, T)`.
-  have hpair : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, DerivesN A (4 * m + 2) (W ^ 9)
+  have hpair : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, Derives A (4 * m + 2) q (W ^ 9)
       ((if S = T then C Γ * xS S else 0) + C Δ * (xS S * xS T) - C (B S T) * (xS S * xS T)) := by
     intro S hS T hT
     have hSc := (mem_powersetCard.1 hS).2
@@ -340,30 +342,31 @@ theorem stageA (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W
         (coeffNorm1_pow_le _ 2).trans (pow_le_one₀ (coeffNorm1_nonneg _) (coeffNorm1_xS_le S))
       have hxd : (xS S ^ 2).totalDegree ≤ 2 * m :=
         (totalDegree_pow _ 2).trans (by have := totalDegree_xS_le S; omega)
-      have h₁ := DerivesN.ofIsSOS A ((IsSOS.const (sub_nonneg.2 hBΓ)).mul (IsSOS.sq (xS S)))
-        (k := 4 * m + 2) (M := W ^ 7)
+      have h₁ := Derives.of_isSumSq A (q := q)
+        (isSumSq_C_mul (sub_nonneg.2 hBΓ) (IsSumSq.sq (xS S)))
+        (k := 4 * m + 2) (Z := W ^ 7)
         ((totalDegree_mul _ _).trans (by rw [totalDegree_C]; omega))
         (by
           rw [coeffNorm1_C_mul, abs_of_nonneg (sub_nonneg.2 hBΓ)]
           calc (Γ - B S S) * coeffNorm1 (xS S ^ 2) ≤ W * 1 :=
                 mul_le_mul (by linarith) hx2 (coeffNorm1_nonneg _) (by linarith)
             _ ≤ W ^ 7 := by rw [mul_one]; exact le_pow_of_two_le hW (by omega))
-      have h₂ := DerivesN.ofIsSOS A ((IsSOS.const hΔ).mul (IsSOS.sq (xS S)))
-        (k := 4 * m + 2) (M := W ^ 7)
+      have h₂ := Derives.of_isSumSq A (q := q) (isSumSq_C_mul hΔ (IsSumSq.sq (xS S)))
+        (k := 4 * m + 2) (Z := W ^ 7)
         ((totalDegree_mul _ _).trans (by rw [totalDegree_C]; omega))
         (by
           rw [coeffNorm1_C_mul, abs_of_nonneg hΔ]
           calc Δ * coeffNorm1 (xS S ^ 2) ≤ W * 1 :=
                 mul_le_mul hΔW hx2 (coeffNorm1_nonneg _) (by linarith)
             _ ≤ W ^ 7 := by rw [mul_one]; exact le_pow_of_two_le hW (by omega))
-      have h₃ := ((hA.bool.sq_sub S).2.smul hΓ).mono (k' := 4 * m + 2) (by omega)
-        (M' := W ^ 7) (by
-          rw [hSc]
-          have h4 : 4 * (m : ℝ) ≤ W ^ 3 := by
+      have h₃ := (Derives.mul_left (isSumSq_C hΓ) ((hA.bool.sq_sub S).neg.derives (q := q))).mono
+        (k' := 4 * m + 2) (by rw [totalDegree_C]; omega) (Z' := W ^ 7) (by
+          rw [coeffNorm1_C, abs_of_nonneg hΓ, hSc]
+          have h4 : 2 * (m : ℝ) ≤ W ^ 3 := by
             have : (4 : ℝ) ≤ W * W := by nlinarith
-            calc 4 * (m : ℝ) ≤ W * W * W := by nlinarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+            calc 2 * (m : ℝ) ≤ W * W * W := by nlinarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
               _ = W ^ 3 := by ring
-          calc Γ * (4 * (m : ℝ)) ≤ W * W ^ 3 :=
+          calc Γ * (2 * (m : ℝ)) ≤ W * W ^ 3 :=
                 mul_le_mul hΓW h4 (by positivity) (by linarith)
             _ = W ^ 4 := by ring
             _ ≤ W ^ 7 := pow_le_pow_of_two_le hW (by omega))
@@ -373,28 +376,28 @@ theorem stageA (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W
       rw [map_sub]
       ring
     · have hBΔ : 0 ≤ Δ - B S T := sub_nonneg.2 (hoff S hS T hT hST)
-      have h := ((hA.bool.mul_nonneg S T).smul hBΔ).mono (k' := 4 * m + 2) (by omega)
-        (M' := W ^ 9) (by
-          rw [hSc, hTc]
+      have h := (Derives.mul_left (isSumSq_C hBΔ) (hA.bool.mul_nonneg (q := q) S T)).mono
+        (k' := 4 * m + 2) (by rw [totalDegree_C]; omega) (Z' := W ^ 9) (by
+          rw [coeffNorm1_C, abs_of_nonneg hBΔ, hSc, hTc]
           have h1 : Δ - B S T ≤ W ^ 4 := by
             have := (abs_le.1 (hB S hS T hT)).1
             have h3 : W ^ 3 ≤ W ^ 4 := pow_le_pow_of_two_le hW (by omega)
             have h4 : W ≤ W ^ 3 := le_pow_of_two_le hW (by omega)
             nlinarith
-          have h2 : 4 * ((m : ℝ) + m) + 1 ≤ W ^ 5 := by
+          have h2 : 2 * ((m : ℝ) + m) + 1 ≤ W ^ 5 := by
             have h5 : (16 : ℝ) ≤ W ^ 4 := by
               calc (16 : ℝ) = 2 ^ 4 := by norm_num
                 _ ≤ W ^ 4 := pow_le_pow_left₀ (by norm_num) hW 4
-            calc 4 * ((m : ℝ) + m) + 1 ≤ 9 * W := by nlinarith
+            calc 2 * ((m : ℝ) + m) + 1 ≤ 9 * W := by nlinarith
               _ ≤ W ^ 4 * W := by nlinarith
               _ = W ^ 5 := by ring
-          calc (Δ - B S T) * (4 * ((m : ℝ) + m) + 1) ≤ W ^ 4 * W ^ 5 :=
+          calc (Δ - B S T) * (2 * ((m : ℝ) + m) + 1) ≤ W ^ 4 * W ^ 5 :=
                 mul_le_mul h1 h2 (by positivity) (by positivity)
             _ = W ^ 9 := by rw [← pow_add])
       refine h.congr ?_
       rw [map_sub]
       ring
-  have h := DerivesN.sum (U.powersetCard m) fun S hS ↦ DerivesN.sum (U.powersetCard m) fun T hT ↦
+  have h := Derives.sum (U.powersetCard m) fun S hS ↦ Derives.sum (U.powersetCard m) fun T hT ↦
     hpair S hS T hT
   refine (h.mono le_rfl ?_).congr ?_
   · have := sum_le_pow hW (U.powersetCard m) (a := 9 + m)
@@ -404,11 +407,11 @@ theorem stageA (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W
   · rw [sum_zv_sq]
     have e1 : ∑ S ∈ U.powersetCard m, ∑ T ∈ U.powersetCard m,
         (if S = T then C Γ * xS S else 0) = C Γ * esymmOn U m := by
-      rw [esymmOn, mul_sum]
+      rw [esymmOn_eq, mul_sum]
       exact sum_congr rfl fun S hS ↦ by rw [sum_ite_eq]; simp [hS]
     have e2 : ∑ S ∈ U.powersetCard m, ∑ T ∈ U.powersetCard m, C Δ * (xS S * xS T) =
         C Δ * esymmOn U m ^ 2 := by
-      rw [pow_two, esymmOn, sum_mul_sum, mul_sum]
+      rw [pow_two, esymmOn_eq, sum_mul_sum, mul_sum]
       exact sum_congr rfl fun S _ ↦ by rw [mul_sum]
     simp only [sum_add_distrib, sum_sub_distrib]
     rw [e1, e2]
@@ -423,10 +426,10 @@ theorem main (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W)
     (hdiag : ∀ S ∈ U.powersetCard m, ∑ v ∈ Uᶜ, u S v ^ 2 ≤ Γ)
     (hoff : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, S ≠ T →
       ∑ v ∈ Uᶜ, u S v * u T v ≤ Δ) :
-    DerivesN A (4 * m + 2) (W ^ (2 * m + 12))
+    Derives A (4 * m + 2) q (W ^ (2 * m + 12))
       (C Γ * esymmOn U m + C Δ * esymmOn U m ^ 2 -
         C (a ^ 2) * esymmOn U m ^ 2 * ∑ v ∈ Uᶜ, X v) := by
-  have h := (hA.stageA hW hU hV hm hΓ hΓW hΔ hΔW hu hdiag hoff).add
+  have h := (hA.stageA (q := q) hW hU hV hm hΓ hΓW hΔ hΔW hu hdiag hoff).add
     (hA.stageB hW hU hV ha hu hfull)
   refine (h.mono le_rfl (add_le_pow_succ hW (pow_le_pow_of_two_le hW (by omega)) le_rfl)).congr ?_
   ring
@@ -434,16 +437,25 @@ theorem main (hA : Axioms A U adj k) (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W)
 /-- [BKS23, `lem:lower-bound-LHS-trick`]: `y_j |y| ≥ (k - d) y_j` if `j` has at most `d`
 neighbours in `U`, since `y_j |x| = ∑_{u ∼ j} x_u y_j ≤ d y_j` and `|x| + |y| = k`. -/
 theorem lower (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (U.card : ℝ) ≤ W)
+    (hV : (Uᶜ.card : ℝ) ≤ W) (hk : |k| ≤ W)
     {j : σ} (hj : j ∈ Uᶜ) {d : ℝ} (hd : ((U.filter (adj · j)).card : ℝ) ≤ d) (hdW : d ≤ W) :
-    DerivesN A 4 (W ^ 7) (X j * ∑ v ∈ Uᶜ, X v - C (k - d) * X j) := by
+    Derives A 4 q (W ^ 7) (X j * ∑ v ∈ Uᶜ, X v - C (k - d) * X j) := by
   have hX : coeffNorm1 (X j : MvPolynomial σ ℝ) = 1 := coeffNorm1_X j
-  -- `y_j (∑ᵢ xᵢ - k) = 0`.
-  have h₁ := (hA.card.derivesEq (k := 1) (M := 1) ((totalDegree_sub _ _).trans
-    (max_le (totalDegree_finsetSum_le fun i _ ↦ by rw [totalDegree_X]) (by simp))) le_rfl).mul
-      (X j)
-  rw [totalDegree_X, hX] at h₁
+  -- `y_j (∑ᵢ xᵢ - k) = 0`, of size `‖∑ᵢ xᵢ - k‖₁ ≤ |U| + |V| + |k| ≤ 3W`.
+  have hcard : coeffNorm1 (∑ i, X i - C k : MvPolynomial σ ℝ) ≤ 3 * W := by
+    refine (coeffNorm1_sub_le _ _).trans ?_
+    have h1 : coeffNorm1 (∑ i, X i : MvPolynomial σ ℝ) ≤ Fintype.card σ :=
+      (coeffNorm1_sum_le _ _).trans (by simp [coeffNorm1_X])
+    have h2 : (Fintype.card σ : ℝ) = U.card + Uᶜ.card := by
+      rw [← card_add_card_compl U]; push_cast; ring
+    rw [coeffNorm1_C]
+    linarith
+  have h₁ := DerivesEq.mul_left (X j) (DerivesEq.of_mem hA.card (k := 1)
+    ((totalDegree_sub _ _).trans
+      (max_le (totalDegree_finsetSum_le fun i _ ↦ by rw [totalDegree_X]) (by simp))))
+  rw [totalDegree_X, hX, one_mul] at h₁
   -- `x_u y_j ≤ y_j`, and `x_u y_j = 0` for the non-neighbours `u`.
-  have hf : ∀ u ∈ U, DerivesN A 4 12 ((if adj u j then X j else 0) - X j * X u) := by
+  have hf : ∀ u ∈ U, Derives A 4 q 14 ((if adj u j then X j else 0) - X j * X u) := by
     intro u hu
     split_ifs with hadj
     · have hd1 : (X j - X j * X u : MvPolynomial σ ℝ).totalDegree ≤ 2 :=
@@ -455,13 +467,12 @@ theorem lower (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (U
         rw [hX, coeffNorm1_X] at h2
         rw [hX] at h1
         linarith
-      have e₁ := DerivesN.ofIsSOS A (IsSOS.sq (X j - X j * X u)) (k := 4) (M := 4)
+      have e₁ := Derives.of_isSumSq A (q := q) (IsSumSq.sq (X j - X j * X u)) (k := 4) (Z := 4)
         ((totalDegree_pow _ 2).trans (by omega))
         ((coeffNorm1_pow_le _ 2).trans (by
           nlinarith [coeffNorm1_nonneg (X j - X j * X u : MvPolynomial σ ℝ)]))
-      have e₂ := ((hA.bool.eq u).mul (X j)).2
+      have e₂ := (DerivesEq.mul_left (X j) (hA.bool.eq u)).neg.derives (q := q)
       rw [totalDegree_X, hX] at e₂
-      have e₃ := ((hA.bool.eq j).mulSOS (IsSOS.sq (1 - X u))).2
       have hd₃ : ((1 - X u : MvPolynomial σ ℝ) ^ 2).totalDegree ≤ 2 :=
         (totalDegree_pow _ 2).trans (by
           have := (totalDegree_sub (1 : MvPolynomial σ ℝ) (X u)).trans
@@ -471,19 +482,21 @@ theorem lower (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (U
         (coeffNorm1_pow_le _ 2).trans (by
           nlinarith [coeffNorm1_one_sub_X_le (σ := σ) u,
             coeffNorm1_nonneg (1 - X u : MvPolynomial σ ℝ)])
-      refine ((e₁.add (e₂.mono (by omega) le_rfl)).add (e₃.mono (by omega) (M' := 4)
-        (by linarith))).mono le_rfl (by norm_num) |>.congr ?_
+      have e₃ := (DerivesEq.mul_left ((1 - X u) ^ 2) (hA.bool.eq j)).neg.derives (q := q)
+      refine ((e₁.add (e₂.mono (by omega) (Z' := 2) (by norm_num))).add (e₃.mono (by omega)
+        (Z' := 8) (by nlinarith))).mono le_rfl (by norm_num) |>.congr ?_
       ring
-    · have := (hA.edge_eq hu hj hadj).2
+    · have := (hA.edge_eq hu hj hadj).neg.derives (q := q)
       refine (this.mono (by omega) (by norm_num)).congr ?_
       ring
-  have h₂ := DerivesN.sum U hf
+  have h₂ := Derives.sum U hf
   -- `(d - |N(j)|) y_j ≥ 0`.
   have hN : (0 : ℝ) ≤ d - (U.filter (adj · j)).card := sub_nonneg.2 hd
-  have h₃ := (hA.bool.nonneg {j}).smul hN
+  have h₃ := Derives.mul_left (isSumSq_C hN) (hA.bool.nonneg (q := q) {j})
   have hxj : xS {j} = (X j : MvPolynomial σ ℝ) := by simp [xS]
-  rw [hxj, card_singleton] at h₃
-  have hsum := (h₁.1.mono (k' := 4) (by omega) le_rfl).add (h₂.add (h₃.mono (by omega) le_rfl))
+  rw [hxj, card_singleton, totalDegree_C, coeffNorm1_C, abs_of_nonneg hN] at h₃
+  have hsum := (h₁.derives (q := q)).mono (k' := 4) (by omega) le_rfl |>.add
+    (h₂.add (h₃.mono (by omega) le_rfl))
   refine (hsum.mono le_rfl ?_).congr ?_
   · rw [sum_const, nsmul_eq_mul]
     have h6 : (64 : ℝ) ≤ W ^ 6 := le_pow_of_le_two_pow hW (by norm_num)
@@ -569,9 +582,9 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
     (hdiag : ∀ S ∈ U.powersetCard m, ∑ v ∈ Uᶜ, u S v ^ 2 ≤ Γ)
     (hoff : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, S ≠ T →
       ∑ v ∈ Uᶜ, u S v * u T v ≤ Δ)
-    (hlam : 0 < a ^ 2 * (k - d) - Δ) (hlamW : 1 ≤ W * (a ^ 2 * (k - d) - Δ))
+    (hlam : 0 < a ^ 2 * (k - d) - Δ) (hlamW : 1 ≤ W * (a ^ 2 * (k - d) - Δ)) (hk : |k| ≤ W)
     {j : σ} (hj : j ∈ Uᶜ) (hd : ((U.filter (adj · j)).card : ℝ) ≤ d) :
-    DerivesN A (6 * m + 6) (W ^ (6 * m + 24))
+    Derives A (6 * m + 6) q (W ^ (6 * m + 24))
       (C ((Γ / (a ^ 2 * (k - d) - Δ)) ^ 4) - esymmOn U m ^ 4 * X j) := by
   set lam := a ^ 2 * (k - d) - Δ with hlamdef
   set c := Γ / lam with hcdef
@@ -593,42 +606,47 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
     rw [hcdef, div_eq_mul_one_div, pow_two]
     exact mul_le_mul hΓW hinvW (by positivity) hW0
   -- (C1) `y_j g ≥ 0`, from `y_j² g ≥ 0` and `(y_j² - y_j) g = 0`.
-  have hg := hA.main hW hU hV hm ha hΓ hΓW hΔ hΔW hu hfull hdiag hoff
-  have c1a := hg.mulSOS (IsSOS.sq (X j))
-  have c1b := ((hA.bool.eq j).mul g).2
+  have hg := hA.main (q := q) hW hU hV hm ha hΓ hΓW hΔ hΔW hu hfull hdiag hoff
+  have c1a := Derives.mul_left (IsSumSq.sq (X j)) hg
+  have c1b := (DerivesEq.mul_left g (hA.bool.eq j)).neg.derives (q := q)
   have hgd : g.totalDegree ≤ 2 * m + 1 := totalDegree_main_le U m a Γ Δ
   have hgn : coeffNorm1 g ≤ W ^ (2 * m + 5) := coeffNorm1_main_le hW hU hV ha hΓ hΓW hΔ hΔW
-  have c1 := (c1a.mono (k' := 4 * m + 4) (by rw [totalDegree_X_pow]; omega) (M' := W ^ (4 * m + 12))
+  have c1 := (c1a.mono (k' := 4 * m + 4) (by rw [totalDegree_X_pow]; omega) (Z' := W ^ (4 * m + 12))
     (by
       calc coeffNorm1 (X j ^ 2 : MvPolynomial σ ℝ) * W ^ (2 * m + 12) ≤ 1 * W ^ (2 * m + 12) :=
             mul_le_mul_of_nonneg_right hX2 (pow_nonneg_of_two_le hW _)
         _ ≤ _ := by rw [one_mul]; exact pow_le_pow_of_two_le hW (by omega))).add
-    (c1b.mono (by omega) (M' := W ^ (4 * m + 12)) (by
-      rw [mul_one]
-      have := add_one_sq_le_pow hW (coeffNorm1_nonneg g) hgn
-      exact this.trans (pow_le_pow_of_two_le hW (by omega))))
+    (c1b.mono (by omega) (Z' := W ^ (4 * m + 12)) (by
+      have : coeffNorm1 g * 2 ≤ W ^ (2 * m + 5) * W :=
+        mul_le_mul hgn hW (by norm_num) (pow_nonneg_of_two_le hW _)
+      exact this.trans (by rw [← pow_succ]; exact pow_le_pow_of_two_le hW (by omega))))
   -- (C2) `a² e_m² (y_j |y| - (k - d) y_j) ≥ 0`.
-  have hl := hA.lower hW hU hj hd hdW
-  have c2 := (hl.mulSOS (IsSOS.sq e)).smul (sq_nonneg a)
+  have hl := hA.lower (q := q) hW hU hV hk hj hd hdW
+  have c2 := Derives.mul_left (isSumSq_C_mul (sq_nonneg a) (IsSumSq.sq e)) hl
   have ha2 : a ^ 2 ≤ W ^ 2 := by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg a) ha 2
-  have c2' := c2.mono (k' := 4 * m + 4) (by omega) (M' := W ^ (4 * m + 12)) (by
+  have c2' := c2.mono (k' := 4 * m + 4) (by
+      have := (totalDegree_mul (C (a ^ 2)) (e ^ 2)).trans (by rw [totalDegree_C]; omega :
+        (C (a ^ 2)).totalDegree + (e ^ 2).totalDegree ≤ 2 * m)
+      omega) (Z' := W ^ (4 * m + 12)) (by
+    rw [coeffNorm1_C_mul, abs_of_nonneg (sq_nonneg a), mul_assoc]
     calc a ^ 2 * (coeffNorm1 (e ^ 2) * W ^ 7) ≤ W ^ 2 * (W ^ (2 * m) * W ^ 7) :=
           mul_le_mul ha2 (mul_le_mul_of_nonneg_right he2 (pow_nonneg_of_two_le hW _))
             (mul_nonneg (coeffNorm1_nonneg _) (pow_nonneg_of_two_le hW _)) (by positivity)
       _ = W ^ (2 * m + 9) := by ring
       _ ≤ _ := pow_le_pow_of_two_le hW (by omega))
   -- (C3, C4) `c b - b² ≥ 0` for `b = e_m y_j`.
-  have c4 := (c1.add c2').smul (one_div_nonneg.2 hlam.le)
-  have c5 := c4.add (((hA.bool.eq j).mulSOS (IsSOS.sq e)).2.mono (k' := 4 * m + 4) (by omega)
-    le_rfl)
+  have c4 := Derives.mul_left (isSumSq_C (one_div_nonneg.2 hlam.le)) (c1.add c2')
+  rw [totalDegree_C, zero_add, coeffNorm1_C, abs_of_nonneg (one_div_nonneg.2 hlam.le)] at c4
+  have c5 := c4.add ((DerivesEq.mul_left (e ^ 2) (hA.bool.eq j)).neg.derives (q := q)
+    |>.mono (k' := 4 * m + 4) (by omega) le_rfl)
   have hinv : C (1 / lam) * C lam = (1 : MvPolynomial σ ℝ) := by
     rw [← C_mul, one_div_mul_cancel hlam.ne', C_1]
   have hcC : (C c : MvPolynomial σ ℝ) = C (1 / lam) * C Γ := by rw [← C_mul, hcdef]; ring_nf
   have hlamC : (C lam : MvPolynomial σ ℝ) = C (a ^ 2) * C (k - d) - C Δ := by
     rw [hlamdef, map_sub, map_mul]
   set b := e * X j with hbdef
-  have c5' : DerivesN A (4 * m + 4) (W ^ (4 * m + 16)) (C c * b - b ^ 2) := by
-    refine (c5.mono le_rfl (M' := W ^ (4 * m + 16)) ?_).congr ?_
+  have c5' : Derives A (4 * m + 4) q (W ^ (4 * m + 16)) (C c * b - b ^ 2) := by
+    refine (c5.mono le_rfl (Z' := W ^ (4 * m + 16)) ?_).congr ?_
     · have h1 : 1 / lam * (W ^ (4 * m + 12) + W ^ (4 * m + 12) + W ^ (4 * m + 12)) ≤
           W ^ (4 * m + 15) := by
         calc 1 / lam * (W ^ (4 * m + 12) + W ^ (4 * m + 12) + W ^ (4 * m + 12))
@@ -636,8 +654,10 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
               mul_le_mul hinvW (add_le_pow_succ hW (add_le_pow_succ hW le_rfl le_rfl)
                 (pow_le_pow_of_two_le hW (by omega))) (by positivity) hW0
           _ = W ^ (4 * m + 15) := by ring
-      have h2 : coeffNorm1 (e ^ 2) * 1 ≤ W ^ (4 * m + 15) := by
-        rw [mul_one]; exact he2.trans (pow_le_pow_of_two_le hW (by omega))
+      have h2 : coeffNorm1 (e ^ 2) * 2 ≤ W ^ (4 * m + 15) := by
+        have : coeffNorm1 (e ^ 2) * 2 ≤ W ^ (2 * m) * W :=
+          mul_le_mul he2 hW (by norm_num) (pow_nonneg_of_two_le hW _)
+        exact this.trans (by rw [← pow_succ]; exact pow_le_pow_of_two_le hW (by omega))
       exact add_le_pow_succ hW h1 h2
     · rw [hcC, hgdef]
       linear_combination (-(e ^ 2 * X j)) * hinv + (C (1 / lam) * e ^ 2 * X j) * hlamC
@@ -646,7 +666,7 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
     (totalDegree_mul _ _).trans (add_le_add hed (by rw [totalDegree_X]))
   have hbn : coeffNorm1 b ≤ W ^ m :=
     (coeffNorm1_mul_le _ _).trans (by rw [hX, mul_one]; exact he)
-  have hq : IsSOS (C (c ^ 2) + b ^ 2) := (IsSOS.const (sq_nonneg c)).add (IsSOS.sq b)
+  have hq : IsSumSq (C (c ^ 2) + b ^ 2) := (isSumSq_C (sq_nonneg c)).add (IsSumSq.sq b)
   have hqd : (C (c ^ 2) + b ^ 2).totalDegree ≤ 2 * m + 2 :=
     (totalDegree_add _ _).trans (max_le (by rw [totalDegree_C]; omega)
       ((totalDegree_pow _ 2).trans (by omega)))
@@ -663,8 +683,8 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
   have hcbd : (C c - b).totalDegree ≤ m + 1 :=
     (totalDegree_sub _ _).trans (max_le (by rw [totalDegree_C]; omega) hbd)
   have hcb2 : ((C c - b) ^ 2).totalDegree ≤ 2 * m + 2 := (totalDegree_pow _ 2).trans (by omega)
-  have c6a := DerivesN.ofIsSOS A (hq.mul (IsSOS.sq (C c - b))) (k := 6 * m + 6)
-    (M := W ^ (6 * m + 22))
+  have c6a := Derives.of_isSumSq A (q := q) (hq.mul (IsSumSq.sq (C c - b))) (k := 6 * m + 6)
+    (Z := W ^ (6 * m + 22))
     ((totalDegree_mul _ _).trans (by omega))
     (by
       refine (coeffNorm1_mul_le _ _).trans ?_
@@ -683,10 +703,10 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
             mul_le_mul hqn h1 (coeffNorm1_nonneg _) (pow_nonneg_of_two_le hW _)
         _ = W ^ (4 * m + 11) := by ring
         _ ≤ _ := pow_le_pow_of_two_le hW (by omega))
-  have c6b := c5'.mulSOS ((IsSOS.const (by norm_num : (0 : ℝ) ≤ 2)).mul hq)
+  have c6b := Derives.mul_left ((isSumSq_C (by norm_num : (0 : ℝ) ≤ 2)).mul hq) c5'
   have h2q : (C (2 : ℝ) * (C (c ^ 2) + b ^ 2)).totalDegree ≤ 2 * m + 2 :=
     (totalDegree_mul _ _).trans (by rw [totalDegree_C]; omega)
-  have c6b' := c6b.mono (k' := 6 * m + 6) (by omega) (M' := W ^ (6 * m + 22)) (by
+  have c6b' := c6b.mono (k' := 6 * m + 6) (by omega) (Z' := W ^ (6 * m + 22)) (by
       have h2 : coeffNorm1 (C (2 : ℝ) * (C (c ^ 2) + b ^ 2)) ≤ W ^ (2 * m + 6) := by
         rw [coeffNorm1_C_mul, abs_two]
         calc 2 * coeffNorm1 (C (c ^ 2) + b ^ 2) ≤ W * W ^ (2 * m + 5) :=
@@ -697,11 +717,8 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
             mul_le_mul_of_nonneg_right h2 (pow_nonneg_of_two_le hW _)
         _ = W ^ (6 * m + 22) := by ring)
   -- (C7) `b⁴ = e_m⁴ y_j`: `y⁴ - y = ((y + 1/2)² + 3/4)(y² - y)`.
-  have hr : IsSOS (e ^ 4 * ((X j + C (1 / 2 : ℝ)) ^ 2 + C (3 / 4))) := by
-    have : e ^ 4 = (e ^ 2) ^ 2 := by ring
-    rw [this]
-    exact (IsSOS.sq _).mul ((IsSOS.sq _).add (IsSOS.const (by norm_num)))
-  have c7 := ((hA.bool.eq j).mulSOS hr).1
+  have c7 := (DerivesEq.mul_left (e ^ 4 * ((X j + C (1 / 2 : ℝ)) ^ 2 + C (3 / 4))) (hA.bool.eq j)
+    ).derives (q := q)
   have c7' := c7.mono (k' := 6 * m + 6) (by
     have h1 : (e ^ 4).totalDegree ≤ 4 * m := (totalDegree_pow _ 4).trans (by omega)
     have h2 : ((X j + C (1 / 2 : ℝ)) ^ 2 + C (3 / 4) : MvPolynomial σ ℝ).totalDegree ≤ 2 :=
@@ -711,9 +728,8 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
         omega)) (by rw [totalDegree_C]; omega))
     have := (totalDegree_mul (e ^ 4) ((X j + C (1 / 2 : ℝ)) ^ 2 + C (3 / 4))).trans
       (add_le_add h1 h2)
-    omega) (M' := W ^ (6 * m + 22)) (by
-      rw [mul_one]
-      refine (coeffNorm1_mul_le _ _).trans ?_
+    omega) (Z' := W ^ (6 * m + 22)) (by
+      refine (mul_le_mul_of_nonneg_right (coeffNorm1_mul_le _ _) (by norm_num)).trans ?_
       have h1 : coeffNorm1 (e ^ 4) ≤ W ^ (4 * m) :=
         (coeffNorm1_pow_le _ 4).trans ((pow_le_pow_left₀ (coeffNorm1_nonneg _) he 4).trans_eq
           (by rw [← pow_mul, mul_comm]))
@@ -727,10 +743,11 @@ theorem vertex (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (
         have := (coeffNorm1_pow_le (X j + C (1 / 2 : ℝ)) 2).trans
           (pow_le_pow_left₀ (coeffNorm1_nonneg _) this 2)
         nlinarith
-      calc coeffNorm1 (e ^ 4) * coeffNorm1 ((X j + C (1 / 2 : ℝ)) ^ 2 + C (3 / 4))
-          ≤ W ^ (4 * m) * W ^ 2 :=
-            mul_le_mul h1 h2 (coeffNorm1_nonneg _) (pow_nonneg_of_two_le hW _)
-        _ = W ^ (4 * m + 2) := by ring
+      calc coeffNorm1 (e ^ 4) * coeffNorm1 ((X j + C (1 / 2 : ℝ)) ^ 2 + C (3 / 4)) * 2
+          ≤ W ^ (4 * m) * W ^ 2 * W :=
+            mul_le_mul (mul_le_mul h1 h2 (coeffNorm1_nonneg _) (pow_nonneg_of_two_le hW _)) hW
+              (by norm_num) (by positivity)
+        _ = W ^ (4 * m + 3) := by ring
         _ ≤ _ := pow_le_pow_of_two_le hW (by omega))
   refine ((c6a.add c6b').add c7').mono le_rfl
     (add_le_pow_succ hW (add_le_pow_succ hW le_rfl le_rfl)
@@ -757,11 +774,12 @@ theorem level (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W) (hU : (U
     (hoff : ∀ S ∈ U.powersetCard m, ∀ T ∈ U.powersetCard m, S ≠ T →
       ∑ v ∈ Uᶜ, u S v * u T v ≤ Δ)
     (hd : ∀ v ∈ Uᶜ, ((U.filter (adj · v)).card : ℝ) ≤ d)
-    (hlam : 0 < a ^ 2 * (k - d) - Δ) (hlamW : 1 ≤ W * (a ^ 2 * (k - d) - Δ)) :
-    DerivesN A (6 * m + 6) (W ^ (6 * m + 25))
+    (hlam : 0 < a ^ 2 * (k - d) - Δ) (hlamW : 1 ≤ W * (a ^ 2 * (k - d) - Δ)) (hk : |k| ≤ W) :
+    Derives A (6 * m + 6) q (W ^ (6 * m + 25))
       (C (Uᶜ.card * (Γ / (a ^ 2 * (k - d) - Δ)) ^ 4) - esymmOn U m ^ 4 * ∑ v ∈ Uᶜ, X v) := by
-  have h := DerivesN.sum Uᶜ fun j hj ↦
-    hA.vertex hW hU hV hm ha hΓ hΓW hΔ hΔW hdW hu hfull hdiag hoff hlam hlamW hj (hd j hj)
+  have h := Derives.sum Uᶜ fun j hj ↦
+    hA.vertex (q := q) hW hU hV hm ha hΓ hΓW hΔ hΔW hdW hu hfull hdiag hoff hlam hlamW hk hj
+      (hd j hj)
   refine (h.mono le_rfl ?_).congr ?_
   · have := sum_le_pow hW Uᶜ (a := 6 * m + 24) (c := 1) (fun _ _ ↦ le_rfl) (by simpa using hV)
     simpa using this

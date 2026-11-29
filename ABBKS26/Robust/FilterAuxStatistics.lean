@@ -191,7 +191,7 @@ theorem mixed_second_error {ι : Type*} {d : ℕ} (E : (ι → ℝ) →ₗ[ℝ] 
     rw [add_dotProduct, sub_dotProduct]
     ring
   have hp' := congrArg E hp
-  rw [E.map_smul, E.map_sub] at hp'
+  rw [map_smul E, map_sub E] at hp'
   simp only [smul_eq_mul] at hp'
   have hg : 4 * (u ⬝ᵥ (S *ᵥ v)) = qform S (u + v) - qform S (u - v) := by
     simp only [qform, mulVec_add, mulVec_sub, add_dotProduct, sub_dotProduct,
@@ -477,7 +477,7 @@ theorem linear_square_about {ι : Type*} (E : (ι → ℝ) →ₗ[ℝ] ℝ)
     simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.one_apply,
       Pi.pow_apply]
     ring
-  rw [he, E.map_add, E.map_sub, E.map_smul, E.map_smul, hE]
+  rw [he, map_add E, map_sub E, map_smul E, map_smul E, hE]
   simp only [smul_eq_mul, mul_one]
 
 theorem average_change_center {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
@@ -675,14 +675,14 @@ theorem component_moment_estimate {ι : Type*} {d : ℕ} (s : Finset ι)
         rw [hf]
         change (q l + 2 * t l) ^ 2 ≤ 2 * q l ^ 2 + 8 * t l ^ 2
         nlinarith only [sq_nonneg (q l - 2 * t l)]
-      _ = _ := by rw [E.map_add, E.map_smul, E.map_smul]; rfl
+      _ = _ := by rw [map_add E, map_smul E, map_smul E]; rfl
   have hmeanq : |E q| ≤ (8 / 10000 : ℝ) * c := by
     have hh := quadratic_mean_error E x A S hn hsym (2 * (4 * δ * c))
       (by positivity) h₂
     have he : q = (fun l ↦ qform A (x l)) - (A * S).trace • (1 : ι → ℝ) := by
       ext l
       simp [q]
-    rw [he, E.map_sub, E.map_smul, hE]
+    rw [he, map_sub E, map_smul E, hE]
     simp only [smul_eq_mul, mul_one]
     exact hh.trans (by nlinarith only [mul_le_mul_of_nonneg_right hδlin hc])
   have hmeant : (E t) ^ 2 ≤ (4 / 100000000 : ℝ) * c ^ 2 := by
@@ -696,7 +696,7 @@ theorem component_moment_estimate {ι : Type*} {d : ℕ} (s : Finset ι)
   refine ⟨by linarith only [hfsq, hq, ht, sq_nonneg c], ?_⟩
   have hh := pow_le_pow_left₀ (abs_nonneg _) hmeanq 2
   rw [sq_abs, mul_pow] at hh
-  rw [hf, E.map_add, E.map_smul]
+  rw [hf, map_add E, map_smul E]
   simp only [smul_eq_mul]
   nlinarith only [hh, hmeant, sq_nonneg (E q - 2 * E t), sq_nonneg c]
 

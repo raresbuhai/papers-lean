@@ -201,15 +201,18 @@ private theorem solve_correct (I : RoundInput) (hI : I.Concentrated) (B : Points
   let P := objective a Q
   have he : P = objectiveProblem I (matrixOf I.ambient Q) := (objective_agrees a Q).1
   have hP : P.Valid := by rw [he]; exact Reading.objective_valid I hI _
-  have hb := Bounds.sufficient_solver_fuel I B hB (SoS.Correct.numVars_le hI.2.1) (0, 0)
+  have hb := Bounds.sufficient_solver_fuel I B hB
+    (SoS.Solver.Correctness.numVars_le_length hI.2.1) (0, 0)
   change SoS.Solver.Correct (objectiveProblem I _) _ _ _
   rw [← he]
   change SoS.Solver.Correct P (accuracy a P) (accuracy a P) (solve a (roundFuel I) Q)
   unfold solve
   dsimp only
   rw [solverFuel_eq _ _ (0, 0), min_eq_right hb]
-  exact SoS.Correct.core_correct P hP _ _ (by unfold accuracy; positivity)
-    (by unfold accuracy; positivity)
+  have hok := SoS.Solver.Correctness.budgetOK_budget hP (0, 0)
+  generalize SoS.Solver.budget (P, (0, 0)) = L at hok ⊢
+  exact SoS.Solver.Correctness.core_correct_of_budget P hP _ _
+    (by unfold accuracy; positivity) (by unfold accuracy; positivity) hok
 
 private theorem outerStep_prefix (a : RoundArgs) (fuel : ℕ) (s : Bool × Points) :
     s.2 <+: (outerStep a fuel s).2 ∧
@@ -250,6 +253,8 @@ private theorem outer_prefix_between (a : RoundArgs) (fuel i j : ℕ) (hij : i �
   rw [Nat.add_comm i k, Function.iterate_add_apply]
   exact (outer_iterate_prefix a fuel _ k).1
 
+/- `solve` stays folded: unfolding it would evaluate the solver on symbolic input. -/
+attribute [local irreducible] RoundProgram.solve in
 private theorem outer_reading (I : RoundInput) (hI : I.Concentrated)
     (R : Mat I.ambient)
     (hconc : ∀ (Q : Matrix (Fin I.ambient) (Fin I.ambient) ℚ) (out : SoS.Solver.Output),
@@ -394,8 +399,8 @@ private theorem outerStep_decoded (I : RoundInput) (hI : I.Concentrated) (B : Po
   let D := greedy a fuel M B
   have hD : D.length ≠ B.length :=
     decoded_length_ne a B D _ (captureTrace_agrees I B M) hne
-  obtain ⟨R, ε, hR, hr, _, hε, emb, hemb, hsp, hsm, hDer⟩ := hI.2.2.2.2.2.2
-  have hconc := Reading.concentration I hI R ε emb hemb hε hsp hsm hDer
+  obtain ⟨R, ε, hR, hr, _, hε, emb, hemb, hsp, hDer⟩ := hI.2.2.2.2.2.2.2
+  have hconc := Reading.concentration I hI R ε emb hemb hε hsp hDer
   have htr := (outer_reading I hI R hconc B hB).2.1
   have he := outerStep_continue a fuel B htr hstop hD
   exact decoded_transition a _ D _ he (captureTrace_agrees I B M)
@@ -457,19 +462,19 @@ theorem trace_spec (I : RoundInput) : DRTraceSpec I (algorithmTrace I) := by
       output a (((outerStep a fuel)^[packCount I.radius I.rankBound + 1]) (false, [])).2
     congr 1
     have hn : a.1.numVars ≤ (SoS.Solver.encProblem a.1).length :=
-      SoS.Correct.numVars_le hI.2.1
+      SoS.Solver.Correctness.numVars_le_length hI.2.1
     have hc : packCount a.2.2.1 a.2.2.2.1 + 1 ≤ fuel := (Bounds.sufficient_counts I).2
     unfold plan
     rw [ite_eq_left hn, min_eq_right hc]
     rfl
   · intro hI j
-    obtain ⟨R, ε, hR, hr, _, hε, emb, hemb, hsp, hsm, hDer⟩ := hI.2.2.2.2.2.2
-    have hconc := Reading.concentration I hI R ε emb hemb hε hsp hsm hDer
+    obtain ⟨R, ε, hR, hr, _, hε, emb, hemb, hsp, hDer⟩ := hI.2.2.2.2.2.2.2
+    have hconc := Reading.concentration I hI R ε emb hemb hε hsp hDer
     obtain ⟨hPSD, _, htr, hstop, hcont, _⟩ := outer_reading I hI R hconc _ (hsafe j)
     exact ⟨hPSD, htr, hstop, hcont⟩
   · intro hI
-    obtain ⟨R, ε, hR, hr, _, hε, emb, hemb, hsp, hsm, hDer⟩ := hI.2.2.2.2.2.2
-    have hconc := Reading.concentration I hI R ε emb hemb hε hsp hsm hDer
+    obtain ⟨R, ε, hR, hr, _, hε, emb, hemb, hsp, hDer⟩ := hI.2.2.2.2.2.2.2
+    have hconc := Reading.concentration I hI R ε emb hemb hε hsp hDer
     refine ⟨R, hR, hr, ?_⟩
     intro j
     exact (outer_reading I hI R hconc _ (hsafe j)).2.2.2.2.2

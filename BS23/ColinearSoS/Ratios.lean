@@ -3,7 +3,7 @@ module
 public import BS23.ColinearSoS.Defs
 public import BS23.Common.HermiteFacts
 public import BS23.Common.Gaussian
-public import Background.SumOfSquares.Holder
+public import BS23.Common.Holder
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -156,7 +156,7 @@ theorem lineMom_sq_le (hw : ∀ c, 0 ≤ w c) (hσ : 0 ≤ σ2) (l : ℕ) :
 /-- **Lyapunov**: `M_{2l}^s ≤ M_{2s}^l` for `l ≤ s`. -/
 theorem lineMom_pow_le (hw : ∀ c, 0 ≤ w c) (hw1 : ∑ c, w c = 1) (hσ : 0 ≤ σ2) {l s : ℕ}
     (hls : l ≤ s) : lineMom w a σ2 l ^ s ≤ lineMom w a σ2 s ^ l :=
-  SoS.pow_le_pow_of_sq_le_mul_of_le (a := lineMom w a σ2) (t := s) (lineMom_zero hw1)
+  pow_le_pow_of_sq_le_mul_of_le (a := lineMom w a σ2) (t := s) (lineMom_zero hw1)
     (fun r _ ↦ lineMom_nonneg hw hσ r)
     (fun r hr _ ↦ by
       have h := lineMom_sq_le hw hσ (a := a) (r - 1)

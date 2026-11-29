@@ -2,7 +2,7 @@ module
 
 public import BS23.ColinearSoS.Defs
 public import BS23.Common.HermiteFacts
-public import Background.SumOfSquares.PseudoBounds
+public import BS23.Common.PseudoBounds
 
 /-!
 # The directional moments in the Bernstein basis
@@ -155,7 +155,7 @@ theorem lam_nonneg {x y : MvPolynomial σ ℝ} (hx : x.totalDegree ≤ 1) (hy : 
     0 ≤ E (x ^ (2 * l) * y ^ (m - l)) := by
   have hsq : IsSumSq (x ^ (2 * l) * y ^ (m - l)) := by
     rw [pow_mul', sq]
-    exact (IsSumSq.mul_self _).mul (SoS.isSumSq_pow hy _)
+    exact (IsSumSq.mul_self _).mul (hy.pow _)
   refine E.nonneg_of_isSumSq hsq ?_
   have h1 : (x ^ (2 * l)).totalDegree ≤ 2 * l :=
     (totalDegree_pow x _).trans (by simpa using Nat.mul_le_mul_left (2 * l) hx)
@@ -167,7 +167,7 @@ theorem lam_nonneg {x y : MvPolynomial σ ℝ} (hx : x.totalDegree ≤ 1) (hy : 
 theorem apply_add_sq_pow (x y : MvPolynomial σ ℝ) (m : ℕ) :
     E ((x ^ 2 + y) ^ m) =
       ∑ l ∈ range (m + 1), (m.choose l : ℝ) * E (x ^ (2 * l) * y ^ (m - l)) := by
-  rw [add_pow, E.map_sum]
+  rw [add_pow, map_sum]
   refine sum_congr rfl fun l _ ↦ ?_
   rw [← pow_mul, ← map_natCast (C : ℝ →+* MvPolynomial σ ℝ), mul_comm, E.map_C_mul]
 
@@ -176,7 +176,7 @@ theorem apply_mul_add_sq_pow (x y : MvPolynomial σ ℝ) {m : ℕ} (hm : 1 ≤ m
     E (y * (x ^ 2 + y) ^ (m - 1)) =
       ∑ l ∈ range m, ((m - 1).choose l : ℝ) * E (x ^ (2 * l) * y ^ (m - l)) := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  rw [Nat.add_sub_cancel, add_pow, mul_sum, E.map_sum]
+  rw [Nat.add_sub_cancel, add_pow, mul_sum, map_sum]
   refine sum_congr rfl fun l hl ↦ ?_
   have hl : l ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hl)
   rw [← map_natCast (C : ℝ →+* MvPolynomial σ ℝ), ← E.map_C_mul]
@@ -201,7 +201,7 @@ theorem apply_sum_hmom {k : ℕ} (w a : Fin k → ℝ) (σ2 : ℝ) (m : ℕ) (x 
     E (∑ c, C (w c) * hmom (2 * m) (C (a c) * x) (y + C σ2 * x ^ 2)) =
       ∑ l ∈ range (m + 1),
         (m.choose l : ℝ) * nbeta w a σ2 m l * E (x ^ (2 * l) * y ^ (m - l)) := by
-  rw [sum_hmom_eq_bernstein, E.map_sum]
+  rw [sum_hmom_eq_bernstein, map_sum]
   refine sum_congr rfl fun l hl ↦ ?_
   rw [mul_assoc, E.map_C_mul, hermCoeff_mul_lineMom_eq w a σ2 (Nat.lt_succ_iff.1 (mem_range.1 hl))]
 

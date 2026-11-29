@@ -14,7 +14,7 @@ What a reader has to trust is this file and what it imports: the definitions in
 encodings) and in `BGHKLMM26/Boolean.lean` (Fourier coefficients, influences, correlated pairs and
 linear threshold functions on the cube), the encodings in `Background/Encoding.lean`, the Unique
 Games Conjecture in `Background/UniqueGames.lean`, CSLib's multitape Turing machines,
-complexitylib's classes `NP`, `BPP` and `PromiseBPP` and its gap problems, and Mathlib.
+cslib-frontier's classes `NP`, `BPP` and `PromiseBPP` and its gap problems, and Mathlib.
 
 ## Theorem 1.1
 
@@ -57,7 +57,7 @@ Formally (`BGHKLMM26.maxCut_hardness`):
   `UniqueGames.UGC` makes the theorem unconditional.
 * **The conclusion** is the paper's "unless `NP ⊆ BPP`": if the gap problem
   `BGHKLMM26.maxCutGap d c s` can be solved by a polynomial-time algorithm with bounded error
-  (complexitylib's `PromiseBPP`), then `NP ⊆ BPP` for every encoding of instances. So it rules
+  (cslib-frontier's `PromiseBPP`), then `NP ⊆ BPP` for every encoding of instances. So it rules
   out bounded-error randomized polynomial-time algorithms, not only deterministic ones.
 * **Graphs** are simple and unweighted, encoded by their number of vertices and adjacency table
   (`BGHKLMM26.encGraph`). The Max-Cut value is the largest fraction of edges crossing a cut.

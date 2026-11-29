@@ -1,7 +1,7 @@
 module
 
 public import BS23.Common.UniformProof
-public import Background.SumOfSquares.Normed
+public import SumOfSquares.Norms
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 

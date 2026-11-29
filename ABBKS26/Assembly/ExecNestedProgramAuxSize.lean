@@ -49,18 +49,18 @@ private theorem getD_le {e : List ℕ} {E : ℕ} (he : ∀ x ∈ e, x ≤ E) (i 
     omega
 
 private theorem mul_length (v : ℕ) (p q : RawPoly) :
-    (SoS.Coords.mulRaw v p q).length = p.length * q.length := by
-  simp [SoS.Coords.mulRaw, List.length_flatMap, List.map_const', List.sum_replicate]
+    (SoS.Solver.Coords.mulRaw v p q).length = p.length * q.length := by
+  simp [SoS.Solver.Coords.mulRaw, List.length_flatMap, List.map_const', List.sum_replicate]
 
 private theorem Shape.mul_one {p q : RawPoly} {v E F b : ℕ}
     (hp : ∀ t ∈ p, (∀ x ∈ t.1, x ≤ E) ∧ t.2 = 1)
-    (hq : Shape q v F b) : Shape (SoS.Coords.mulRaw v p q) v (E + F) b := by
+    (hq : Shape q v F b) : Shape (SoS.Solver.Coords.mulRaw v p q) v (E + F) b := by
   intro z hz
   obtain ⟨s, hs, hz⟩ := List.mem_flatMap.1 hz
   obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hz
   obtain ⟨he, hc⟩ := hp s hs
   obtain ⟨_, hf, hb⟩ := hq t ht
-  refine ⟨by simp [SoS.Poly.addE], ?_, ?_⟩
+  refine ⟨by simp [SoS.Solver.Poly.addE], ?_, ?_⟩
   · intro x hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hx
     exact Nat.add_le_add (getD_le he i) (getD_le hf i)
@@ -126,13 +126,13 @@ private theorem clean_shape {p : RawPoly} {d K b : ℕ}
     apply getD_le (fun x hx ↦ (List.single_le_sum (fun _ _ ↦ Nat.zero_le _) x hx).trans
       (hp s hs').1)
   · simpa [clean] using List.length_filter_le
-      (fun t ↦ decide (SoS.Poly.coeff d p (SoS.Poly.expo d t.1) ≠ 0)) p
+      (fun t ↦ decide (SoS.Solver.Poly.coeff d p (SoS.Solver.Poly.expo d t.1) ≠ 0)) p
 
 private theorem shape_encoding {p : RawPoly} {v E b : ℕ} (hp : Shape p v E b) :
     (encRawPoly p).length ≤ p.length * (2 * (2 * (v * (2 * E + 1)) + 1 + b) + 1) := by
   apply Rounding.RawAux.length_list_le
   intro t ht
-  rw [Rounding.RawAux.length_pair]
+  rw [solver_encPair, solver_encList, solver_encNat, solver_encRat, Rounding.RawAux.length_pair]
   have he : (encList encNat t.1).length ≤ v * (2 * E + 1) :=
     (Rounding.RawAux.length_list_le encNat t.1 fun x hx ↦
       (Rounding.RawAux.length_nat_le x).trans ((hp t ht).2.1 x hx)).trans
@@ -185,10 +185,10 @@ private theorem plain_basis_bound (I : Rounding.RawInput)
   rw [plainBases, List.getD_eq_getElem _ _ (by simpa using hj'), List.getElem_map,
     bases_uncapped I hfuel _ (by omega)]
   constructor
-  · exact (SoS.Mono.length_all_le _ _).trans
+  · exact (SoS.Solver.Mono.length_all_le _ _).trans
       (Nat.pow_le_pow_right (by omega) (by omega))
   · intro e he
-    obtain ⟨hlen, hsum⟩ := SoS.Mono.mem_all.1 he
+    obtain ⟨hlen, hsum⟩ := SoS.Solver.Mono.mem_all.1 he
     refine ⟨hlen, fun x hx ↦ ?_⟩
     exact (List.single_le_sum (fun _ _ ↦ Nat.zero_le _) x hx).trans (hsum.trans (by omega))
 
@@ -219,11 +219,11 @@ private theorem plain_template_bound (I : Rounding.RawInput) (support bits : ℕ
     · exact ⟨(hp p hp').1.trans (by omega), fun t ht ↦
         ⟨(hp p hp').2 t ht |>.1, ((hp p hp').2 t ht).2.trans (by omega)⟩⟩
   have hblock (p : RawPoly × ℕ) (hp' : p ∈ (constant 1 :: I.family.plain).zipIdx) :
-      Shape (SoS.Coords.mulRaw (I.family.dimension + numVars I)
+      Shape (SoS.Solver.Coords.mulRaw (I.family.dimension + numVars I)
         (gramRaw I (plainStart I p.2) ((plainBases I).getD p.2 []))
         (clean I.family.dimension p.1))
         (I.family.dimension + numVars I) (4 * (I.degree + 1)) (bits + 8) ∧
-      (SoS.Coords.mulRaw (I.family.dimension + numVars I)
+      (SoS.Solver.Coords.mulRaw (I.family.dimension + numVars I)
         (gramRaw I (plainStart I p.2) ((plainBases I).getD p.2 []))
         (clean I.family.dimension p.1)).length ≤
           (support + 1) * ((I.family.dimension + 1) ^ I.degree) ^ 3 := by
@@ -250,7 +250,7 @@ private theorem plain_template_bound (I : Rounding.RawInput) (support bits : ℕ
   · rw [List.length_flatMap]
     have h := List.sum_le_length_nsmul
       (((constant 1 :: I.family.plain).zipIdx).map fun p ↦
-        (SoS.Coords.mulRaw (I.family.dimension + numVars I)
+        (SoS.Solver.Coords.mulRaw (I.family.dimension + numVars I)
           (gramRaw I (plainStart I p.2) ((plainBases I).getD p.2 []))
           (clean I.family.dimension p.1)).length)
       ((support + 1) * ((I.family.dimension + 1) ^ I.degree) ^ 3) (by
@@ -316,7 +316,7 @@ private theorem split_shape {p : RawPoly} {v E b : ℕ} (hp : Shape p v E b)
     exact ⟨(by simp only [List.length_drop]; omega),
       fun x hx ↦ he x (List.mem_of_mem_drop hx), hb⟩
   · simpa only [Rounding.splitCoeffsRaw, List.length_map] using
-      List.length_filter_le (fun t ↦ decide (SoS.Poly.expo d t.1 = μ)) p
+      List.length_filter_le (fun t ↦ decide (SoS.Solver.Poly.expo d t.1 = μ)) p
 
 private theorem constraints_bound (I : Rounding.RawInput) (support bits : ℕ)
     (hS : I.family.slots = [])
@@ -325,8 +325,8 @@ private theorem constraints_bound (I : Rounding.RawInput) (support bits : ℕ)
     (hp : ∀ p ∈ I.family.plain, p.length ≤ support ∧
       ∀ t ∈ p, t.1.sum ≤ I.degree ∧ (encRat t.2).length ≤ bits)
     (hε : (encRat I.epsilon).length ≤ bits) (hB : (encRat I.ball).length ≤ bits) :
-    (constraints I).length ≤ 2 * (I.family.dimension + 1) ^ I.degree + 3 ∧
-    ∀ p ∈ constraints I,
+    (ineqs I).length ≤ 1 ∧ (eqs I).length ≤ (I.family.dimension + 1) ^ I.degree + 1 ∧
+    ∀ p ∈ ineqs I ++ eqs I,
       Shape p (I.family.dimension + numVars I) (4 * (I.degree + 1)) (4 * bits + 8) ∧
       p.length ≤ 2 + numVars I + I.family.dimension ^ 2 +
         (I.family.plain.length + 1) * (support + 1) *
@@ -345,27 +345,18 @@ private theorem constraints_bound (I : Rounding.RawInput) (support bits : ℕ)
     apply Shape.append
     · exact (Shape.constant _ _ _).mono le_rfl le_rfl (by omega)
     · exact (norm_shape _ _).1.neg.mono (by omega) (by omega) (by change 6 ≤ _; omega)
-  constructor
-  · have hl (M : List (List ℕ)) :
-        (M.flatMap fun μ ↦ [Rounding.splitCoeffsRaw I.family.dimension μ (residual I),
-          scale (-1) (Rounding.splitCoeffsRaw I.family.dimension μ (residual I))]).length =
-            2 * M.length := by
-      simp [List.length_flatMap, List.map_const', List.sum_replicate, Nat.mul_comm]
-    simp only [constraints, List.length_append, List.length_cons, List.length_nil, hl]
+  refine ⟨by simp [ineqs], ?_, ?_⟩
+  · simp only [eqs, List.length_cons, List.length_map]
     rw [bases_uncapped I hfuel _ le_rfl]
-    have hm := SoS.Mono.length_all_le I.family.dimension I.degree
+    have hm := SoS.Solver.Mono.length_all_le I.family.dimension I.degree
     omega
   · intro p hp'
-    simp only [constraints, List.mem_append, List.mem_cons, List.not_mem_nil,
-      or_false, List.mem_flatMap] at hp'
-    rcases hp' with ((rfl | rfl) | ⟨μ, _, rfl | rfl⟩) | rfl
-    · exact ⟨hs, by simp [normRaw, constant]; omega⟩
-    · exact ⟨hs.neg, by simp [scale, normRaw, constant]; omega⟩
-    · exact ⟨(split_shape hr _ _).1, ((split_shape hr _ _).2.trans hrl).trans (by omega)⟩
-    · exact ⟨(split_shape hr _ _).1.neg, by
-        simpa only [scale, List.length_map] using
-          ((split_shape hr I.family.dimension μ).2.trans hrl).trans (by omega)⟩
+    simp only [ineqs, eqs, List.mem_append, List.mem_cons, List.not_mem_nil,
+      or_false, List.mem_map] at hp'
+    rcases hp' with rfl | rfl | ⟨μ, _, rfl⟩
     · exact ⟨hb, by simp [constant, scale, normRaw]; omega⟩
+    · exact ⟨hs, by simp [normRaw, constant]; omega⟩
+    · exact ⟨(split_shape hr _ _).1, ((split_shape hr _ _).2.trans hrl).trans (by omega)⟩
 
 private theorem storage_factors (M S B A : ℕ) (hM : 2 ≤ M) (hS : 2 ≤ S)
     (hB : 2 ≤ B) (hA : 2 ≤ A) :
@@ -454,27 +445,36 @@ private theorem storage_margins (W : ℕ) (hW : 16 ≤ W) :
   refine ⟨by nlinarith only [hW], by nlinarith only [hcube], ?_⟩
   nlinarith only [hW, h, hpow]
 
-private theorem problem_storage (n deg v E b W : ℕ) (ps : List RawPoly)
+private theorem problem_storage (n deg v E b W : ℕ) (is es : List RawPoly)
     (hW : 16 ≤ W) (hn : (encNat n).length ≤ W) (hd : (encNat deg).length ≤ W)
-    (hc : ps.length ≤ W)
-    (hp : ∀ p ∈ ps, Shape p v E b ∧ p.length ≤ W)
+    (hci : is.length ≤ 1) (hce : es.length ≤ W)
+    (hp : ∀ p ∈ is ++ es, Shape p v E b ∧ p.length ≤ W)
     (ht : 2 * v * (2 * E + 1) + 1 + b ≤ W) :
-    (encProblem (n, deg, ps, [], [])).length ≤ W ^ 4 := by
+    (encProblem (n, deg, (is, es), [], [])).length ≤ W ^ 4 := by
   obtain ⟨hm1, hm2, hm3⟩ := storage_margins W hW
-  have hpoly : ∀ p ∈ ps, (encRawPoly p).length ≤ 3 * W ^ 2 := by
+  have hpoly : ∀ p ∈ is ++ es, (encRawPoly p).length ≤ 3 * W ^ 2 := by
     intro p hp'
     obtain ⟨hs, hl⟩ := hp p hp'
     have he := shape_encoding hs
     have hrow : 2 * (2 * (v * (2 * E + 1)) + 1 + b) + 1 ≤ 2 * W + 1 := by
       nlinarith only [ht]
     exact he.trans ((Nat.mul_le_mul hl hrow).trans hm1)
-  have hconstraints : (encList encRawPoly ps).length ≤ 7 * W ^ 3 := by
-    have h := Rounding.RawAux.length_list_le encRawPoly ps hpoly
-    exact h.trans ((Nat.mul_le_mul_right _ hc).trans (by
+  have hineqs : (encList encRawPoly is).length ≤ 6 * W ^ 2 + 1 := by
+    have h := Rounding.RawAux.length_list_le encRawPoly is
+      fun p hp' ↦ hpoly p (List.mem_append_left _ hp')
+    exact h.trans ((Nat.mul_le_mul_right _ hci).trans (by omega))
+  have heqs : (encList encRawPoly es).length ≤ 7 * W ^ 3 := by
+    have h := Rounding.RawAux.length_list_le encRawPoly es
+      fun p hp' ↦ hpoly p (List.mem_append_right _ hp')
+    exact h.trans ((Nat.mul_le_mul_right _ hce).trans (by
       simpa only [← Nat.mul_assoc, Nat.reduceMul] using hm2))
-  rw [SoS.Correct.length_encProblem]
+  have hW2 : 16 * W ≤ W ^ 2 := by nlinarith only [hW]
+  have hW3 : 16 * W ^ 2 ≤ W ^ 3 := by nlinarith only [hW, hW2]
+  have hW4 : 16 * W ^ 3 ≤ W ^ 4 := by nlinarith only [hW, hW3]
+  rw [SoS.Solver.Correctness.length_encProblem]
   change 2 * (encNat n).length + 1 + (2 * (encNat deg).length + 1 +
-    (2 * (encList encRawPoly ps).length + 1 + (0 + 1 + 0))) ≤ W ^ 4
+    (2 * (2 * (encList encRawPoly is).length + 1 + (encList encRawPoly es).length) + 1 +
+      (2 * 0 + 1 + 0))) ≤ W ^ 4
   omega
 
 private theorem fourth_bound (d K m support bits : ℕ) :
@@ -484,12 +484,12 @@ private theorem fourth_bound (d K m support bits : ℕ) :
   rw [mul_pow, mul_pow, mul_pow, ← pow_mul, ← pow_mul]
   rw [show (K + 1) * (8 * 4) = 32 * (K + 1) by ring]
 
-private theorem plain_storage_numeric (n deg d K m support bits : ℕ) (ps : List RawPoly)
+private theorem plain_storage_numeric (n deg d K m support bits : ℕ) (is es : List RawPoly)
     (hn : n ≤ (m + 2) * (d + 2) ^ (K + 1)) (hdeg : deg ≤ 2 * K + 4)
-    (hcount : ps.length ≤ 2 * (d + 1) ^ K + 3)
-    (hpolys : ∀ p ∈ ps, Shape p (d + n) (4 * (K + 1)) (4 * bits + 8) ∧
+    (hci : is.length ≤ 1) (hcount : es.length ≤ (d + 1) ^ K + 1)
+    (hpolys : ∀ p ∈ is ++ es, Shape p (d + n) (4 * (K + 1)) (4 * bits + 8) ∧
       p.length ≤ 2 + n + d ^ 2 + (m + 1) * (support + 1) * ((d + 1) ^ K) ^ 3) :
-    (encProblem (n, deg, ps, [], [])).length ≤ sparseBound d K m support bits := by
+    (encProblem (n, deg, (is, es), [], [])).length ≤ sparseBound d K m support bits := by
   let A := (d + 2) ^ (K + 1)
   let M := m + 2
   let S := support + 2
@@ -514,9 +514,9 @@ private theorem plain_storage_numeric (n deg d K m support bits : ℕ) (ps : Lis
     have h1 : 2 * K + 4 ≤ 2 * B := by omega
     exact (Rounding.RawAux.length_nat_le _).trans (hdeg.trans (h1.trans h2B))
   have hnbits := (Rounding.RawAux.length_nat_le (n)).trans (hn.trans hsmall)
-  have hcountW : (ps).length ≤ W := by
+  have hcountW : es.length ≤ W := by
     apply hcount.trans
-    exact (by omega : 2 * (d + 1) ^ K + 3 ≤ 2 * A + 3).trans h2A
+    exact (by omega : (d + 1) ^ K + 1 ≤ 2 * A + 3).trans h2A
   have hterms : 2 + n + d ^ 2 +
       (m + 1) * (support + 1) *
         ((d + 1) ^ K) ^ 3 ≤ W := by
@@ -533,7 +533,7 @@ private theorem plain_storage_numeric (n deg d K m support bits : ℕ) (ps : Lis
     have he : 2 * (4 * (K + 1)) + 1 ≤ 9 * B := by omega
     have hb : 4 * bits + 8 ≤ 4 * B := by omega
     exact (term_storage _ _ _ _ _ _ hM hB' hA hv he hb).trans hhundred
-  have hproblem := problem_storage _ _ _ _ _ W (ps) hW hnbits hdbits hcountW
+  have hproblem := problem_storage _ _ _ _ _ W is es hW hnbits hdbits hci hcountW
     (fun p hp' ↦ ⟨(hpolys p hp').1, (hpolys p hp').2.trans hterms⟩) hterm
   exact hproblem.trans_eq (fourth_bound d K m support bits)
 
@@ -546,10 +546,10 @@ theorem concrete_plain_size (I : Rounding.RawInput) (support bits : ℕ)
     (hp : ∀ p ∈ I.family.plain, p.length ≤ support ∧
       ∀ t ∈ p, t.1.sum ≤ I.degree ∧ (encRat t.2).length ≤ bits)
     (hε : (encRat I.epsilon).length ≤ bits) (hB : (encRat I.ball).length ≤ bits) :
-    (encProblem (numVars I, degree I, constraints I, [], [])).length ≤
+    (encProblem (numVars I, degree I, (ineqs I, eqs I), [], [])).length ≤
       sparseBound I.family.dimension I.degree I.family.plain.length support bits := by
-  obtain ⟨hcount, hpolys⟩ := constraints_bound I support bits hS hfuel hp hε hB
-  apply plain_storage_numeric _ _ _ _ _ _ _ _ ?_ ?_ hcount hpolys
+  obtain ⟨hci, hcount, hpolys⟩ := constraints_bound I support bits hS hfuel hp hε hB
+  apply plain_storage_numeric _ _ _ _ _ _ _ _ _ ?_ ?_ hci hcount hpolys
   · rw [vars_agree I hfuel]
     have h := (Rounding.nested_size I.family.real I.degree I.epsilon I.ball).1
     have hl : I.family.real.plain.length = I.family.plain.length := by

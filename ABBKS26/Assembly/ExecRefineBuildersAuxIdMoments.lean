@@ -124,7 +124,7 @@ theorem certificate_of_center_bound
     let w' := ABBKS26.RefineAux.momentWeight p.w (IdCov.tDegree p.w)
     Robust.Certified
       (ABBKS26.RefineAux.affineReference R T (fun i ↦ (a i : ℝ))).model
-      (fun q ↦ SoS.toReal (momentProc MC
+      (fun q ↦ toReal (momentProc MC
         (ABBKS26.RefineAux.affinePoints x F.transform a) N J w' p.contamination fuel q)) J
       (fun _ ↦ (p.momentError : ℝ)) := by
   classical
@@ -215,9 +215,9 @@ theorem certificate_of_center_bound
     ⟨hη.le, hη100⟩ hηc hmoment
   refine ⟨hhom, ?_⟩
   have hmono := SoS.isSumSq_C_mul (sub_nonneg.mpr hbudget)
-    (SoS.isSumSq_pow (IsSumSq.sum_sq _ _) q : IsSumSq ((nsq : RPoly d) ^ q))
+    ((IsSumSq.sum_sq _ _).pow q : IsSumSq ((nsq : RPoly d) ^ q))
   change IsSumSq (MvPolynomial.C (p.momentError : ℝ) * nsq ^ q -
-    (SoS.toReal (momentProc MC
+    (toReal (momentProc MC
       (ABBKS26.RefineAux.affinePoints x F.transform a) R.block J w' p.contamination fuel q) -
         Robust.populationMoment
           (ABBKS26.RefineAux.affineReference R T (fun i ↦ (a i : ℝ))).model q) ^ 2)
@@ -230,9 +230,9 @@ theorem certificate_of_center_bound
 /-- A single certified even-moment family has precisely the SUB certificate shape. -/
 theorem to_certificate {m : ℕ} (S : IdCov.Data m d) (A : FrameModel m d)
     (hframe : S.frame = A) (Q : ℕ → QPoly d) (t : ℕ) (η : ℝ)
-    (hc : Robust.Certified A (fun q ↦ SoS.toReal (Q q)) (Finset.Icc 1 (4 * t))
+    (hc : Robust.Certified A (fun q ↦ toReal (Q q)) (Finset.Icc 1 (4 * t))
       (fun _ ↦ η)) :
-    IdCov.momentCertificate S (fun q ↦ SoS.toReal (Q q)) t η := by
+    IdCov.momentCertificate S (fun q ↦ toReal (Q q)) t η := by
   have hpop (q : ℕ) : Robust.populationMoment S.frame q = IdCov.moment S q := rfl
   rw [hframe] at hpop
   constructor

@@ -1,18 +1,21 @@
 module
 
 public import ABBKS26.Model
-public import Background.SumOfSquares.NormedLinear
-public import Background.SumOfSquares.Algorithm.RawPoly
-public import Background.SumOfSquares.Algorithm.Monomials
+public import SumOfSquares.Soundness
+public import SumOfSquares.SumSq
+public import SumOfSquares.SumsOfSquares
+public import SumOfSquaresSolver.Algorithm.RawPoly
+public import SumOfSquaresSolver.Algorithm.Monomials
 public import Background.PolyTime.Rat
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
 # Shared definitions
 
-Vectors, matrices and polynomials over `ℝ` and `ℚ`, quadratic forms and projections, the
-frame model of a mixture after a linear change of coordinates, the two kinds of mixtures
-(`Mode`), and dyadic rounding of rationals.
+Vectors, matrices and polynomials over `ℝ` and `ℚ`, the real image `toReal` of a polynomial
+with rational coefficients, quadratic forms and projections, the frame model of a mixture after a
+linear change of coordinates, the two kinds of mixtures (`Mode`), and dyadic rounding of
+rationals.
 -/
 
 @[expose] public section
@@ -30,6 +33,51 @@ abbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℝ
 abbrev RPoly (d : ℕ) := MvPolynomial (Fin d) ℝ
 abbrev QPoly (d : ℕ) := MvPolynomial (Fin d) ℚ
 abbrev BiPoly (d : ℕ) := MvPolynomial (Fin d ⊕ Fin d) ℝ
+
+section toReal
+
+variable {σ K : Type*} [Field K] [Algebra K ℝ]
+
+/-- A polynomial with coefficients in `K` (usually `ℚ`) as a real polynomial. -/
+noncomputable def toReal (p : MvPolynomial σ K) : MvPolynomial σ ℝ :=
+  map (algebraMap K ℝ) p
+
+@[simp] theorem toReal_zero : toReal (0 : MvPolynomial σ K) = 0 := map_zero _
+
+@[simp] theorem toReal_one : toReal (1 : MvPolynomial σ K) = 1 := map_one _
+
+@[simp] theorem toReal_add (p q : MvPolynomial σ K) : toReal (p + q) = toReal p + toReal q :=
+  map_add _ _ _
+
+@[simp] theorem toReal_sub (p q : MvPolynomial σ K) : toReal (p - q) = toReal p - toReal q :=
+  map_sub _ _ _
+
+@[simp] theorem toReal_neg (p : MvPolynomial σ K) : toReal (-p) = -toReal p := map_neg _ _
+
+@[simp] theorem toReal_mul (p q : MvPolynomial σ K) : toReal (p * q) = toReal p * toReal q :=
+  map_mul _ _ _
+
+@[simp] theorem toReal_pow (p : MvPolynomial σ K) (n : ℕ) : toReal (p ^ n) = toReal p ^ n :=
+  map_pow _ _ _
+
+@[simp] theorem toReal_C (c : K) : toReal (C c : MvPolynomial σ K) = C (algebraMap K ℝ c) :=
+  map_C _ _
+
+@[simp] theorem toReal_X (i : σ) : toReal (X i : MvPolynomial σ K) = X i := map_X _ _
+
+@[simp] theorem toReal_sum {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ K) :
+    toReal (∑ i ∈ s, f i) = ∑ i ∈ s, toReal (f i) :=
+  map_sum (map (algebraMap K ℝ)) _ _
+
+@[simp] theorem toReal_prod {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ K) :
+    toReal (∏ i ∈ s, f i) = ∏ i ∈ s, toReal (f i) :=
+  map_prod (map (algebraMap K ℝ)) _ _
+
+@[simp] theorem toReal_real (p : MvPolynomial σ ℝ) : toReal p = p := by
+  simp only [toReal, Algebra.algebraMap_self]
+  exact MvPolynomial.map_id p
+
+end toReal
 
 def nsq {d : ℕ} : RPoly d := ∑ i, X i ^ 2
 

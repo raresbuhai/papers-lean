@@ -117,7 +117,7 @@ in polynomial time.
 The running time must be linear in the number of candidate sets, which can be `n^{2^s}`, so a
 composition of polynomial-time certificates does not suffice. [Machine/Loop.lean](Machine/Loop.lean)
 proves that `a · b^k` rounds of a polynomial-time step run in time `(a b^k + 1) · poly(|x|)`, with
-complexitylib's streaming iteration and a unary round count built by repeated unary
+cslib-frontier's streaming iteration and a unary round count built by repeated unary
 multiplication. Each algorithm is one state machine ([Machine/Flat.lean](Machine/Flat.lean)) of
 `2n · n · (n + 1)^k` rounds, `k = min(2^s, n)`: the empirical proxy is computed from the sample
 patterns rather than all `2ⁿ` configurations ([Machine/EffNu.lean](Machine/EffNu.lean)), and the

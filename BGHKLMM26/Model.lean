@@ -3,8 +3,8 @@ module
 public import Background.Encoding
 public import Background.UniqueGames
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
-public import Complexity.Computability.Complexity.Classes.BPP
-public import Complexity.Computability.Complexity.Classes.Promise.Reduction
+public import CslibFrontier.Computability.Complexity.Classes.BPP
+public import CslibFrontier.Computability.Complexity.Classes.Promise.Reduction
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -16,7 +16,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 # Max 2-LIN(2), Max-Cut, and randomized algorithms
 
 The definitions that the main theorems of [BGHKLMM26] are stated in (`BGHKLMM26/Challenge.lean`).
-Together with what they import (Mathlib, CSLib's multitape Turing machines, complexitylib's
+Together with what they import (Mathlib, CSLib's multitape Turing machines, cslib-frontier's
 complexity classes, and the encodings and Unique Games definitions in `Background/`), they are what
 a reader has to check to know what the theorems say.
 
@@ -177,7 +177,7 @@ def MaxDegreeAtMost (H : Graph) (d : ℕ) : Prop := ∀ v, H.2.degree v ≤ d
 
 open Cslib.Complexity in
 /-- The **gap problem** of Max-Cut on graphs of maximum degree at most `d`: the yes-instances have
-Max-Cut value at least `c`, the no-instances at most `s`, with `s < c` (complexitylib's
+Max-Cut value at least `c`, the no-instances at most `s`, with `s < c` (cslib-frontier's
 `Cslib.Complexity.PromiseProblem.gapMax`), both restricted to maximum degree at most `d`. -/
 noncomputable def maxCutGap (d : ℕ) (c s : ℝ) : PromiseProblem Graph :=
   (PromiseProblem.gapMax maxCutValue (fun _ ↦ c) (fun _ ↦ s)).restrict

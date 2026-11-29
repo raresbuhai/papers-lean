@@ -1,7 +1,7 @@
 module
 
 public import Background.PhiSeries
-public import Background.SumOfSquares.Algorithm.Loop
+public import SumOfSquaresSolver.Algorithm.Loop
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
@@ -11,7 +11,7 @@ Copied from `BGHKLMM26/Numerics.lean` (papers do not import each other). Rationa
 with error bounds, of what a Turing machine needs to draw Gaussians from coins:
 
 * `π`, from Mathlib's bounds by nested square roots `√(2 + √(2 + ⋯))`, computed from below with
-  the integer square root `SoS.Loop.sqrtP` (`BDT24.Num.abs_piQ_sub_le`);
+  the integer square root `SoS.Solver.Loop.sqrtP` (`BDT24.Num.abs_piQ_sub_le`);
 * `Φ`, from its series (`Gaussian.Phi_eq`) and `π` (`BDT24.Num.abs_phiQ_sub_le`);
 * a Gaussian from its cell `⌊2^B Φ(g)⌋`, by bisection on `Φ` (`BDT24.Num.abs_cellInv_sub_le`).
 -/
@@ -20,7 +20,7 @@ with error bounds, of what a Turing machine needs to draw Gaussians from coins:
 
 namespace BDT24.Num
 
-open Real Gaussian SoS.Loop ProbabilityTheory
+open Real Gaussian SoS.Solver.Loop ProbabilityTheory
 
 /-! ### Square roots from below -/
 

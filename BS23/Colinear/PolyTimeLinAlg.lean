@@ -1,7 +1,7 @@
 module
 
 public import BS23.Colinear.PolyTimeBasic
-public import Background.SumOfSquares.Algorithm.PDTestRat
+public import SumOfSquaresSolver.Algorithm.PDTestRat
 
 /-!
 # Polynomial time for the colinear algorithm: linear algebra on lists
@@ -17,7 +17,7 @@ every program represents what it computes:
 * the basis vectors `BS23.Colinear.basisVec`, the adjugate columns of the leading blocks: their
   entries are determinants of integer matrices, the leading blocks scaled by the product `D` of
   the denominators with one row replaced (`BS23.Colinear.PT.adjRows`), divided by a power of `D`,
-  and the determinants are computed by complexitylib's polynomial-time integer determinant.
+  and the determinants are computed by cslib-frontier's polynomial-time integer determinant.
 -/
 
 @[expose] public section
@@ -133,21 +133,21 @@ def adjRows (S : List (List ℤ)) (D : ℤ) (i j : ℕ) : List (List ℤ) :=
 def basisL (d : ℕ) (C : List (List ℚ)) : List (List ℚ) :=
   (List.range d).map fun i ↦ (List.range d).map fun j ↦
     if j ≤ i then
-      (detRows (adjRows (SoS.PDTestRat.scale C) (SoS.PDTestRat.commonDen C) i j) : ℚ) /
-        (SoS.PDTestRat.commonDen C : ℚ) ^ (i + 1)
+      (detRows (adjRows (SoS.Solver.PDTestRat.scale C) (SoS.Solver.PDTestRat.commonDen C) i j) :
+        ℚ) / (SoS.Solver.PDTestRat.commonDen C : ℚ) ^ (i + 1)
     else 0
 
 theorem adjugate_eq {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC : RepT C M)
     (i j : Fin d) (hji : j.val ≤ i.val) :
-    (detRows (adjRows (SoS.PDTestRat.scale C) (SoS.PDTestRat.commonDen C) i j) : ℚ) /
-        (SoS.PDTestRat.commonDen C : ℚ) ^ (i.val + 1) =
+    (detRows (adjRows (SoS.Solver.PDTestRat.scale C) (SoS.Solver.PDTestRat.commonDen C) i j) : ℚ) /
+        (SoS.Solver.PDTestRat.commonDen C : ℚ) ^ (i.val + 1) =
       (lead M i).adjugate ⟨j.val, Nat.lt_succ_of_le hji⟩ (Fin.last i) := by
-  set D := SoS.PDTestRat.commonDen C
-  have hD : (D : ℚ) ≠ 0 := by exact_mod_cast (SoS.PDTestRat.commonDen_pos C).ne'
+  set D := SoS.Solver.PDTestRat.commonDen C
+  have hD : (D : ℚ) ≠ 0 := by exact_mod_cast (SoS.Solver.PDTestRat.commonDen_pos C).ne'
   set N : Matrix (Fin (i.val + 1)) (Fin (i.val + 1)) ℤ := Matrix.of fun r c ↦
     if r.val = i.val then (if c.val = j.val then D else 0)
-    else rowEntry (SoS.PDTestRat.scale C) r c
-  have h1 : detRows (adjRows (SoS.PDTestRat.scale C) D i j) = N.det :=
+    else rowEntry (SoS.Solver.PDTestRat.scale C) r c
+  have h1 : detRows (adjRows (SoS.Solver.PDTestRat.scale C) D i j) = N.det :=
     detRows_eq_det_of_rowEntry N (by simp [adjRows]) fun r c ↦ by
       rw [adjRows, rowEntry_tabulateTable_of_lt _ r.2 c.2]
       rfl
@@ -165,7 +165,7 @@ theorem adjugate_eq {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC :
         simp [hc, hc']
     · have hr' : r.val ≠ i.val := fun h ↦ hr (Fin.ext (by rw [h, Fin.val_last]))
       simp only [hr', hr, ite_false]
-      rw [SoS.PDTestRat.rowEntry_scale]
+      rw [SoS.Solver.PDTestRat.rowEntry_scale]
       congr 1
       exact hC (Fin.castLE i.isLt r) (Fin.castLE i.isLt c)
   rw [adjugate_apply, h1, Int.cast_det, h2, det_smul, Fintype.card_fin,
@@ -324,17 +324,18 @@ theorem covL' {n d : α → ℕ} {cs : α → List (List ℚ)} (hn : ComputableI
 
 theorem adjRows_polytime : ComputableInPolyTime
     (fun p : List (List ℤ) × ℤ × ℕ × ℕ ↦ adjRows p.1 p.2.1 p.2.2.1 p.2.2.2)
-    (encPair SoS.PDTestRows.encRows (encPair encIntBin (encPair encUnary encUnary)))
-    SoS.PDTestRows.encRows := by
+    (encPair SoS.Solver.PDTestRows.encRows (encPair encIntBin (encPair encUnary encUnary)))
+    SoS.Solver.PDTestRows.encRows := by
   unfold adjRows
   fun_prop
 
 @[fun_prop]
 theorem adjRows' {S : α → List (List ℤ)} {D : α → ℤ} {i j : α → ℕ}
-    (hS : ComputableInPolyTime S input SoS.PDTestRows.encRows)
+    (hS : ComputableInPolyTime S input SoS.Solver.PDTestRows.encRows)
     (hD : ComputableInPolyTime D input encIntBin) (hi : ComputableInPolyTime i input encUnary)
     (hj : ComputableInPolyTime j input encUnary) :
-    ComputableInPolyTime (fun x ↦ adjRows (S x) (D x) (i x) (j x)) input SoS.PDTestRows.encRows :=
+    ComputableInPolyTime (fun x ↦ adjRows (S x) (D x) (i x) (j x)) input
+      SoS.Solver.PDTestRows.encRows :=
   adjRows_polytime.comp (g := fun x ↦ (S x, D x, i x, j x)) (hS.prod (hD.prod (hi.prod hj)))
 
 theorem basisL_polytime : ComputableInPolyTime (fun p : ℕ × List (List ℚ) ↦ basisL p.1 p.2)
@@ -346,14 +347,14 @@ theorem basisL_polytime : ComputableInPolyTime (fun p : ℕ × List (List ℚ) �
   have hi : ComputableInPolyTime (fun p : ((ℕ × List (List ℚ)) × ℕ) × ℕ ↦ p.1.2)
       (encPair (encPair E encUnary) encUnary) encUnary := (snd _ _).comp (fst _ _)
   have hD : ComputableInPolyTime (fun p : ((ℕ × List (List ℚ)) × ℕ) × ℕ ↦
-      SoS.PDTestRat.commonDen p.1.1.2) (encPair (encPair E encUnary) encUnary) encIntBin :=
-    SoS.PDTestRat.commonDen_polytime.comp hC
+      SoS.Solver.PDTestRat.commonDen p.1.1.2) (encPair (encPair E encUnary) encUnary) encIntBin :=
+    SoS.Solver.PDTestRat.commonDen_polytime.comp hC
   have hS : ComputableInPolyTime (fun p : ((ℕ × List (List ℚ)) × ℕ) × ℕ ↦
-      SoS.PDTestRat.scale p.1.1.2) (encPair (encPair E encUnary) encUnary)
-      SoS.PDTestRows.encRows := SoS.PDTestRat.scale_polytime.comp hC
+      SoS.Solver.PDTestRat.scale p.1.1.2) (encPair (encPair E encUnary) encUnary)
+      SoS.Solver.PDTestRows.encRows := SoS.Solver.PDTestRat.scale_polytime.comp hC
   exact mapWithInput (range.comp (fst _ _)) (mapWithInput (range.comp ((fst _ _).comp (fst _ _)))
-    (ite_prop (unary_le' (snd _ _) hi)
-      (rat_div' (rat_intCast' (SoS.PDTestRows.detRows' (adjRows' hS hD hi (snd _ _))))
+    (ite_decide (unary_le' (snd _ _) hi)
+      (rat_div' (rat_intCast' (SoS.Solver.PDTestRows.detRows' (adjRows' hS hD hi (snd _ _))))
         (rat_pow' (rat_intCast' hD) (unary_add' hi (const 1))))
       (const 0)))
 

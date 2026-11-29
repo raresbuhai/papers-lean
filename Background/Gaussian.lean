@@ -226,7 +226,6 @@ theorem corrPair_sign_agree {ρ : ℝ} (h1 : -1 ≤ ρ) (h2 : ρ ≤ 1) :
       rw [ae_eq_empty, measure_union_null hX hY]
     filter_upwards [hnull.mem_iff] with q hq
     simp only [mem_union, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_or] at hq
-    simp only [eq_iff_iff]
     constructor
     · rintro ⟨a, b⟩
       exact ⟨a.le, b.le⟩

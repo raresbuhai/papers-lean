@@ -3,7 +3,7 @@ module
 public import ABBKS26.Assembly.ExecFrameAuxLinear
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Algebra.Ring.GeomSum
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
 
 /-! Rational weighted moments and quadratic features for the executable frame filter. -/
 
@@ -370,31 +370,32 @@ theorem quadraticScores_rep {pts : Points} (hlen : pts.length = m)
 /-! Matrix powers can be obtained from one polynomial-size block linear system. -/
 
 def determinant (A : MatrixL) : ℚ :=
-  (Cslib.Circuits.Rational.detRows (SoS.PDTestRat.scale A) : ℚ) /
-    (SoS.PDTestRat.commonDen A : ℚ) ^ A.length
+  (Cslib.Circuits.Rational.detRows (SoS.Solver.PDTestRat.scale A) : ℚ) /
+    (SoS.Solver.PDTestRat.commonDen A : ℚ) ^ A.length
 
 theorem determinant_polytime {A : α → MatrixL}
     (hA : ComputableInPolyTime A input encMatrix) :
     ComputableInPolyTime (fun x ↦ determinant (A x)) input encRat := by
   apply rat_div'
-  · exact rat_intCast' (SoS.PDTestRows.detRows' (SoS.PDTestRat.scale_polytime.comp hA))
-  · exact rat_pow' (rat_intCast' (SoS.PDTestRat.commonDen_polytime.comp hA))
+  · exact rat_intCast'
+      (SoS.Solver.PDTestRows.detRows' (SoS.Solver.PDTestRat.scale_polytime.comp hA))
+  · exact rat_pow' (rat_intCast' (SoS.Solver.PDTestRat.commonDen_polytime.comp hA))
       ((length_list _).comp hA)
 
 theorem determinant_eq {A : MatrixL} (hlen : A.length = d)
     {M : Matrix (Fin d) (Fin d) ℚ} (hA : RepT A M) : determinant A = M.det := by
-  let N : Matrix (Fin d) (Fin d) ℤ := fun i j ↦ Cslib.rowEntry (SoS.PDTestRat.scale A) i j
-  have hdet : Cslib.Circuits.Rational.detRows (SoS.PDTestRat.scale A) = N.det :=
-    Cslib.Circuits.Rational.detRows_eq_det_of_rowEntry N (by simpa [SoS.PDTestRat.scale])
+  let N : Matrix (Fin d) (Fin d) ℤ := fun i j ↦ Cslib.rowEntry (SoS.Solver.PDTestRat.scale A) i j
+  have hdet : Cslib.Circuits.Rational.detRows (SoS.Solver.PDTestRat.scale A) = N.det :=
+    Cslib.Circuits.Rational.detRows_eq_det_of_rowEntry N (by simpa [SoS.Solver.PDTestRat.scale])
       (fun _ _ ↦ rfl)
-  have hN : N.map (Int.cast : ℤ → ℚ) = (SoS.PDTestRat.commonDen A : ℚ) • M := by
+  have hN : N.map (Int.cast : ℤ → ℚ) = (SoS.Solver.PDTestRat.commonDen A : ℚ) • M := by
     ext i j
-    change (Cslib.rowEntry (SoS.PDTestRat.scale A) i j : ℚ) =
-      SoS.PDTestRat.commonDen A * M i j
-    rw [SoS.PDTestRat.rowEntry_scale]
-    exact congrArg ((SoS.PDTestRat.commonDen A : ℚ) * ·) (hA i j)
-  have hD : (SoS.PDTestRat.commonDen A : ℚ) ≠ 0 := by
-    exact_mod_cast (SoS.PDTestRat.commonDen_pos A).ne'
+    change (Cslib.rowEntry (SoS.Solver.PDTestRat.scale A) i j : ℚ) =
+      SoS.Solver.PDTestRat.commonDen A * M i j
+    rw [SoS.Solver.PDTestRat.rowEntry_scale]
+    exact congrArg ((SoS.Solver.PDTestRat.commonDen A : ℚ) * ·) (hA i j)
+  have hD : (SoS.Solver.PDTestRat.commonDen A : ℚ) ≠ 0 := by
+    exact_mod_cast (SoS.Solver.PDTestRat.commonDen_pos A).ne'
   rw [determinant, hdet, Int.cast_det, hN, det_smul, Fintype.card_fin, hlen,
     mul_div_cancel_left₀ _ (pow_ne_zero _ hD)]
 
@@ -414,8 +415,8 @@ theorem replaceRow_polytime {d i j : α → ℕ} {A : α → MatrixL}
       input encMatrix := by
   apply table_polytime hd hd
   have hb := (fst input encUnary).comp (fst _ encUnary)
-  apply ite_prop (unary_eq' ((snd _ _).comp (fst _ _)) (hi.comp hb))
-  · exact ite_prop (unary_eq' (snd _ _) (hj.comp hb)) (const 1) (const 0)
+  apply ite_decide (unary_eq' ((snd _ _).comp (fst _ _)) (hi.comp hb))
+  · exact ite_decide (unary_eq' (snd _ _) (hj.comp hb)) (const 1) (const 0)
   · exact ent' (hA.comp hb) ((snd _ _).comp (fst _ _)) (snd _ _)
 
 theorem inverse_polytime {d : α → ℕ} {A : α → MatrixL}
@@ -528,11 +529,11 @@ theorem blockRows_polytime {d p : α → ℕ} {A : α → MatrixL}
   have hci := unary_mod.comp (hi.prod hdr)
   have hcj := unary_mod.comp (hr.prod hdr)
   apply rat_sub'
-  · apply ite_prop _ (const 1) (const 0)
+  · apply ite_decide _ (const 1) (const 0)
     refine (bool_and.comp ((unary_eq' hri hrj).prod (unary_eq' hci hcj))).of_enc_eq ?_
     intro x
     simp only [Function.comp_apply, Bool.decide_and]
-  · exact ite_prop (unary_eq' hri (unary_add' hrj (const 1)))
+  · exact ite_decide (unary_eq' hri (unary_add' hrj (const 1)))
       (ent' (hA.comp hb) hci hcj) (const 0)
 
 theorem power_polytime {d p : α → ℕ} {A : α → MatrixL}

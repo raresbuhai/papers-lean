@@ -15,16 +15,16 @@ open scoped BigOperators
 noncomputable section
 
 private def liftRaw (d n : ℕ) (p : RawPoly) : Rounding.Template d :=
-  eval₂Hom (C.comp (C.comp (Rat.castHom ℝ)))
+  eval₂Hom (C.comp C)
     (Fin.addCases X (fun i : Fin n ↦ C (X i.val))) (p.toPoly (d + n))
 
 private theorem lift_append (d n : ℕ) (p q : RawPoly) :
     liftRaw d n (p ++ q) = liftRaw d n p + liftRaw d n q := by
-  simp [liftRaw, SoS.Poly.toPoly_append]
+  simp [liftRaw, SoS.Solver.Poly.toPoly_append]
 
 private theorem lift_mul (d n : ℕ) (p q : RawPoly) :
-    liftRaw d n (SoS.Coords.mulRaw (d + n) p q) = liftRaw d n p * liftRaw d n q := by
-  simp [liftRaw, SoS.Coords.toPoly_mulRaw]
+    liftRaw d n (SoS.Solver.Coords.mulRaw (d + n) p q) = liftRaw d n p * liftRaw d n q := by
+  simp [liftRaw, SoS.Solver.Coords.toPoly_mulRaw]
 
 private theorem lift_constant (d n : ℕ) (c : ℚ) :
     liftRaw d n (constant c) = C (C (c : ℝ)) := by
@@ -36,7 +36,7 @@ private theorem lift_scale (d n : ℕ) (c : ℚ) (p : RawPoly) :
 
 private theorem lift_list (d n : ℕ) (p : RawPoly) :
     liftRaw d n p = (p.map fun t ↦
-      monomial (SoS.Mono.toFinsupp d t.1)
+      monomial (SoS.Solver.Mono.toFinsupp d t.1)
         (decode n [(t.1.drop d, t.2)])).sum := by
   unfold liftRaw
   rw [SoS.Solver.RawPoly.toPoly, map_list_sum, List.map_map]
@@ -49,44 +49,44 @@ private theorem lift_list (d n : ℕ) (p : RawPoly) :
   rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ by simp)]
   have hd : decode n [(t.1.drop d, t.2)] =
       C (t.2 : ℝ) * ∏ i : Fin n, X i.val ^ t.1.getD (d + i.val) 0 := by
-    simp [decode, SoS.Solver.RawPoly.toPoly, SoS.toReal, List.getD_eq_getElem?_getD,
+    simp [decode, SoS.Solver.RawPoly.toPoly, List.getD_eq_getElem?_getD,
       List.getElem?_drop]
   rw [hd, map_mul, map_prod]
-  simp only [SoS.Mono.toFinsupp_apply, Fin.val_castAdd, Fin.val_natAdd,
-    ← map_pow, Rat.coe_castHom]
+  simp only [SoS.Solver.Mono.toFinsupp_apply, Fin.val_castAdd, Fin.val_natAdd,
+    ← map_pow]
   ring
 
 private theorem lift_split (d n : ℕ) (p : RawPoly) (μ : List ℕ) (hμ : μ.length = d) :
-    (liftRaw d n p).coeff (SoS.Mono.toFinsupp d μ) =
+    (liftRaw d n p).coeff (SoS.Solver.Mono.toFinsupp d μ) =
       decode n (Rounding.splitCoeffsRaw d μ p) := by
   rw [lift_list]
   induction p with
-  | nil => simp [decode, Rounding.splitCoeffsRaw, SoS.Solver.RawPoly.toPoly, SoS.toReal]
+  | nil => simp [decode, Rounding.splitCoeffsRaw, SoS.Solver.RawPoly.toPoly]
   | cons t p ih =>
     simp only [List.map_cons, List.sum_cons, AddMonoidAlgebra.coeff_add,
       Finsupp.add_apply, ih]
-    by_cases he : SoS.Poly.expo d t.1 = μ
-    · have hf : SoS.Mono.toFinsupp d t.1 = SoS.Mono.toFinsupp d μ := by
-        rw [← SoS.Poly.toFinsupp_expo d t.1, he]
+    by_cases he : SoS.Solver.Poly.expo d t.1 = μ
+    · have hf : SoS.Solver.Mono.toFinsupp d t.1 = SoS.Solver.Mono.toFinsupp d μ := by
+        rw [← SoS.Solver.Poly.toFinsupp_expo d t.1, he]
       have hs : Rounding.splitCoeffsRaw d μ (t :: p) =
           [(t.1.drop d, t.2)] ++ Rounding.splitCoeffsRaw d μ p := by
         simp [Rounding.splitCoeffsRaw, he]
       rw [hs, decode_append]
       simp only [coeff_monomial, hf, ↓reduceIte]
-    · have hf : SoS.Mono.toFinsupp d t.1 ≠ SoS.Mono.toFinsupp d μ := by
+    · have hf : SoS.Solver.Mono.toFinsupp d t.1 ≠ SoS.Solver.Mono.toFinsupp d μ := by
         intro h
         apply he
-        apply SoS.Mono.toFinsupp_inj (SoS.Poly.length_expo _ _) hμ
-        simpa only [SoS.Poly.toFinsupp_expo] using h
+        apply SoS.Solver.Mono.toFinsupp_inj (SoS.Solver.Poly.length_expo _ _) hμ
+        simpa only [SoS.Solver.Poly.toFinsupp_expo] using h
       simp [coeff_monomial, hf, Rounding.splitCoeffsRaw, he]
 
 private theorem lift_single_append (d n : ℕ) (e f : List ℕ) (c : ℚ)
     (he : e.length = d) :
     liftRaw d n [(e ++ f, c)] =
-      C (decode n [(f, c)]) * monomial (SoS.Mono.toFinsupp d e) 1 := by
+      C (decode n [(f, c)]) * monomial (SoS.Solver.Mono.toFinsupp d e) 1 := by
   rw [lift_list]
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
-  have hpre : SoS.Mono.toFinsupp d (e ++ f) = SoS.Mono.toFinsupp d e := by
+  have hpre : SoS.Solver.Mono.toFinsupp d (e ++ f) = SoS.Solver.Mono.toFinsupp d e := by
     ext i
     exact List.getD_append _ _ _ _ (by omega)
   rw [hpre, ← he, List.drop_left, C_mul_monomial, mul_one]
@@ -107,17 +107,17 @@ private theorem lift_flatMap {α : Type} (d n : ℕ) (l : List α) (f : α → R
 
 private theorem lift_embed (d n : ℕ) (p : RawPoly)
     (hp : ∀ t ∈ p, t.1.length ≤ d) :
-    liftRaw d n p = Rounding.embedCoeff (SoS.toReal (p.toPoly d)) := by
-  rw [lift_list, Rounding.embedCoeff, SoS.Poly.toPoly_eq_sum']
-  simp only [SoS.toReal, map_list_sum, List.map_map]
+    liftRaw d n p = Rounding.embedCoeff ((p.toPoly d)) := by
+  rw [lift_list, Rounding.embedCoeff, SoS.Solver.Poly.toPoly_eq_sum']
+  simp only [map_list_sum, List.map_map]
   apply congrArg List.sum
   apply List.map_congr_left
   intro t ht
   have he : t.1.drop d = [] := List.drop_eq_nil_iff.2 (hp t ht)
-  simp [he, decode, SoS.Solver.RawPoly.toPoly, SoS.toReal, SoS.Poly.termPoly]
+  simp [he, decode, SoS.Solver.RawPoly.toPoly, SoS.Solver.Poly.termPoly]
 
 private theorem lift_clean (d n : ℕ) (p : RawPoly) :
-    liftRaw d n (clean d p) = Rounding.embedCoeff (SoS.toReal (p.toPoly d)) := by
+    liftRaw d n (clean d p) = Rounding.embedCoeff ((p.toPoly d)) := by
   rw [lift_embed, clean_toPoly]
   intro t ht
   obtain ⟨s, _, rfl⟩ := List.mem_map.1 ht
@@ -125,24 +125,24 @@ private theorem lift_clean (d n : ℕ) (p : RawPoly) :
 
 private theorem lift_unit (n i e : ℕ) (hi : i < n) :
     decode n [(unitExp n i e, (1 : ℚ))] = (X i : Rounding.NPoly) ^ e := by
-  simp [decode, unit_toPoly n i e 1 hi, SoS.toReal]
+  simp [decode, unit_toPoly n i e 1 hi]
 
 private theorem lift_gram (I : Rounding.RawInput) (s : ℕ) (M : List (List ℕ))
     (hM : ∀ e ∈ M, e.length = I.family.dimension)
     (hs : s + M.length ^ 2 ≤ numVars I) :
     liftRaw I.family.dimension (numVars I) (gramRaw I s M) =
-      Rounding.gram s (M.map (SoS.Mono.toFinsupp I.family.dimension)) := by
+      Rounding.gram s (M.map (SoS.Solver.Mono.toFinsupp I.family.dimension)) := by
   unfold gramRaw
-  rw [lift_flatMap, SoS.Coords.sum_range_map]
+  rw [lift_flatMap, SoS.Solver.Coords.sum_range_map]
   unfold Rounding.gram
-  have hlen : (M.map (SoS.Mono.toFinsupp I.family.dimension)).length = M.length := by simp
+  have hlen : (M.map (SoS.Solver.Mono.toFinsupp I.family.dimension)).length = M.length := by simp
   conv_rhs => rw [← Fin.sum_congr' _ hlen.symm]
   apply Finset.sum_congr rfl
   intro c _
   rw [lift_mul, ← pow_two]
   congr 1
   conv_rhs => rw [← Fin.sum_congr' _ hlen.symm]
-  rw [lift_terms, List.map_map, SoS.Coords.sum_map_getElem]
+  rw [lift_terms, List.map_map, SoS.Solver.Coords.sum_map_getElem]
   have hz : M.zipIdx.length = M.length := by simp
   conv_lhs => rw [← Fin.sum_congr' _ hz.symm]
   apply Finset.sum_congr rfl
@@ -155,7 +155,7 @@ private theorem lift_gram (I : Rounding.RawInput) (s : ℕ) (M : List (List ℕ)
 private theorem prefix_sum {α : Type} (l : List α) (f : α → ℕ) (z : α)
     (j : ℕ) (hj : j ≤ l.length) :
     ((l.take j).map f).sum = ((List.range j).map fun i ↦ f (l.getD i z)).sum := by
-  rw [SoS.Coords.sum_map_getElem, SoS.Coords.sum_range_map]
+  rw [SoS.Solver.Coords.sum_map_getElem, SoS.Solver.Coords.sum_range_map]
   rw [← Fin.sum_congr' _ (List.length_take_of_le hj).symm]
   apply Finset.sum_congr rfl
   intro i _
@@ -218,7 +218,7 @@ private theorem lift_replacement (I : Rounding.RawInput) (a : ℕ)
     liftRaw I.family.dimension (numVars I) (replacement I a i.val) = replacePoly I a i := by
   by_cases hi : i.val < I.family.dimension
   · simp only [replacement, hi, ↓reduceIte, replacePoly]
-    rw [lift_terms, List.map_map, SoS.Coords.sum_range_map]
+    rw [lift_terms, List.map_map, SoS.Solver.Coords.sum_range_map]
     apply Finset.sum_congr rfl
     intro j _
     dsimp only [Function.comp_apply]
@@ -230,23 +230,23 @@ private theorem lift_replacement (I : Rounding.RawInput) (a : ℕ)
     have hj : i.val - I.family.dimension < I.family.dimension := by omega
     rw [lift_embed]
     · rw [unit_toPoly _ _ _ _ hj]
-      simp [Rounding.embedCoeff, SoS.toReal]
+      simp [Rounding.embedCoeff]
     · intro t ht
       obtain rfl := List.mem_singleton.1 ht
       simp [unitExp]
 
 private theorem clean_term_degree (v : ℕ) (p : RawPoly) (t : List ℕ × ℚ)
-    (ht : t ∈ clean v p) : t.1.length = v ∧ t.1.sum ≤ SoS.Poly.degree v p := by
+    (ht : t ∈ clean v p) : t.1.length = v ∧ t.1.sum ≤ SoS.Solver.Poly.degree v p := by
   obtain ⟨s, hs, rfl⟩ := List.mem_map.1 ht
   refine ⟨by simp, ?_⟩
-  exact SoS.Poly.le_foldl_max (List.mem_map_of_mem
-    (f := fun s : List ℕ × ℚ ↦ (SoS.Poly.expo v s.1).sum) hs) 0
+  exact SoS.Solver.Poly.le_foldl_max (List.mem_map_of_mem
+    (f := fun s : List ℕ × ℚ ↦ (SoS.Solver.Poly.expo v s.1).sum) hs) 0
 
 private theorem expo_eq (v : ℕ) (e : List ℕ) (he : e.length = v) :
-    SoS.Poly.expo v e = e := by
+    SoS.Solver.Poly.expo v e = e := by
   apply List.ext_getElem (by simp [he])
   intro i hi hi'
-  simp only [SoS.Poly.expo, List.getElem_map, List.getElem_range]
+  simp only [SoS.Solver.Poly.expo, List.getElem_map, List.getElem_range]
   exact List.getD_eq_getElem _ _ hi'
 
 private theorem getD_le_sum (e : List ℕ) (i : ℕ) : e.getD i 0 ≤ e.sum := by
@@ -296,14 +296,14 @@ private theorem prod_flatMap {α M : Type} [CommMonoid M] (l : List α) (f : α 
   | cons a l ih => simp [ih]
 
 private theorem lift_substitute (I : Rounding.RawInput) (a : ℕ) (p : RawPoly)
-    (hdeg : SoS.Poly.degree (2 * I.family.dimension) p ≤ I.degree)
+    (hdeg : SoS.Solver.Poly.degree (2 * I.family.dimension) p ≤ I.degree)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel)
     (hs : slotStart I a +
       ((familyBases I).getD ((slots I).getD a 0) []).length ^ 2 +
         I.family.dimension ^ 2 ≤ numVars I) :
     liftRaw I.family.dimension (numVars I) (substitute I a p) =
-      eval₂Hom (C.comp (C.comp (Rat.castHom ℝ))) (replacePoly I a)
+      eval₂Hom (C.comp C) (replacePoly I a)
         (p.toPoly (2 * I.family.dimension)) := by
   rw [← clean_toPoly (2 * I.family.dimension) p]
   unfold substitute
@@ -341,9 +341,9 @@ private theorem lift_substitute (I : Rounding.RawInput) (a : ℕ) (p : RawPoly)
         simp only [List.length_map, hlength]
         exact Nat.pow_le_pow_right (by omega) hsum'
   rw [lift_scale]
-  change C (C (t.2 : ℝ)) * liftRaw _ _ (SoS.Poly.prodRaw _ _ fs) = _
+  change C (C (t.2 : ℝ)) * liftRaw _ _ (SoS.Solver.Poly.prodRaw _ _ fs) = _
   unfold liftRaw
-  rw [SoS.Poly.toPoly_prodRaw hne hbound, map_list_prod]
+  rw [SoS.Solver.Poly.toPoly_prodRaw hne hbound, map_list_prod]
   simp only [fs, List.map_flatMap, List.map_replicate, prod_flatMap,
     List.prod_replicate, Function.comp_apply, map_mul, map_prod, map_pow,
     eval₂Hom_C, RingHom.comp_apply, eval₂Hom_X']
@@ -357,14 +357,14 @@ private theorem lift_substitute (I : Rounding.RawInput) (a : ℕ) (p : RawPoly)
 private theorem plain_basis_monos (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (j : ℕ) (hj : j < I.family.plain.length + 1) :
-    ((plainBases I).getD j []).map (SoS.Mono.toFinsupp I.family.dimension) =
+    ((plainBases I).getD j []).map (SoS.Solver.Mono.toFinsupp I.family.dimension) =
       Rounding.monos I.family.dimension
         ((I.degree - ((Rounding.constraintsWithOne I.family.real).getD j 0).totalDegree) / 2) := by
   have hj' : j < (constant 1 :: I.family.plain).length := by simpa using hj
   rw [plainBases, List.getD_eq_getElem _ _ (by simpa using hj'), List.getElem_map,
     bases_uncapped I hfuel _ (by omega)]
   rw [show ((Rounding.constraintsWithOne I.family.real).getD j 0).totalDegree =
-    SoS.Poly.degree I.family.dimension ((constant 1 :: I.family.plain)[j]) by
+    SoS.Solver.Poly.degree I.family.dimension ((constant 1 :: I.family.plain)[j]) by
       simpa only [List.getD_eq_getElem _ _ hj', List.getD_eq_getElem?_getD]
         using plain_degree I j]
   rfl
@@ -372,7 +372,7 @@ private theorem plain_basis_monos (I : Rounding.RawInput)
 private theorem family_basis_monos (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (s : ℕ) (hs : s < I.family.families.length) :
-    ((familyBases I).getD s []).map (SoS.Mono.toFinsupp I.family.dimension) =
+    ((familyBases I).getD s []).map (SoS.Solver.Mono.toFinsupp I.family.dimension) =
       Rounding.monos I.family.dimension
         ((I.degree - (I.family.real.families.getD s 0).totalDegree) / 2) := by
   rw [familyBases, List.getD_eq_getElem _ _ (by simpa using hs), List.getElem_map,
@@ -389,7 +389,7 @@ private theorem plain_basis_lengths (I : Rounding.RawInput)
   have hj' : j < (constant 1 :: I.family.plain).length := by simpa using hj
   rw [plainBases, List.getD_eq_getElem _ _ (by simpa using hj'), List.getElem_map,
     bases_uncapped I hfuel _ (by omega)]
-  exact fun e he ↦ (SoS.Mono.mem_all.1 he).1
+  exact fun e he ↦ (SoS.Solver.Mono.mem_all.1 he).1
 
 private theorem family_basis_lengths (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
@@ -397,7 +397,7 @@ private theorem family_basis_lengths (I : Rounding.RawInput)
     ∀ e ∈ (familyBases I).getD s [], e.length = I.family.dimension := by
   rw [familyBases, List.getD_eq_getElem _ _ (by simpa using hs), List.getElem_map,
     bases_uncapped I hfuel _ (by omega)]
-  exact fun e he ↦ (SoS.Mono.mem_all.1 he).1
+  exact fun e he ↦ (SoS.Solver.Mono.mem_all.1 he).1
 
 private theorem slot_label (I : Rounding.RawInput) (a : ℕ) :
     (I.family.real.slots[a]?.map Fin.val |>.getD 0) = (slots I).getD a 0 := by
@@ -425,7 +425,7 @@ private theorem lift_plain_block (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (j : ℕ) (hj : j < I.family.plain.length + 1) :
     liftRaw I.family.dimension (numVars I)
-      (SoS.Coords.mulRaw (I.family.dimension + numVars I)
+      (SoS.Solver.Coords.mulRaw (I.family.dimension + numVars I)
         (gramRaw I (plainStart I j) ((plainBases I).getD j []))
         (clean I.family.dimension ((constant 1 :: I.family.plain).getD j []))) =
       Rounding.gram (Rounding.plainOffset I.family.real I.degree j)
@@ -435,11 +435,11 @@ private theorem lift_plain_block (I : Rounding.RawInput)
   rw [lift_mul, lift_gram I _ _ (plain_basis_lengths I hfuel j hj),
     plain_basis_monos I hfuel j hj, plain_offset I hfuel j hj.le, lift_clean]
   · congr 2
-    change SoS.toReal (((constant 1 :: I.family.plain).getD j []).toPoly I.family.dimension) = _
+    change (((constant 1 :: I.family.plain).getD j []).toPoly I.family.dimension) = _
     rw [← plain_decode I]
     have hj' : j < (constant 1 :: I.family.plain).length := by simpa using hj
     have hj'' : j < ((constant 1 :: I.family.plain).map fun p ↦
-        SoS.toReal (p.toPoly I.family.dimension)).length := by simpa using hj'
+        (p.toPoly I.family.dimension)).length := by simpa using hj'
     rw [List.getD_eq_getElem _ _ hj'', List.getElem_map,
       List.getD_eq_getElem _ _ hj']
   · rw [plain_offset I hfuel j hj.le, plain_rows I hfuel j hj, vars_agree I hfuel]
@@ -447,20 +447,20 @@ private theorem lift_plain_block (I : Rounding.RawInput)
     simpa [Rounding.RawFamily.real] using hj
 
 private theorem family_eval (d : ℕ)
-    (ψ : Fin d ⊕ Fin d → Rounding.Template d) (p : MvPolynomial (Fin (d + d)) ℚ) :
-    eval₂Hom (C.comp (C.comp (Rat.castHom ℝ))) (fun i ↦ ψ (Rounding.sumIndex d i)) p =
-      aeval ψ ((rename (Rounding.sumIndex d) (SoS.toReal p)).map
+    (ψ : Fin d ⊕ Fin d → Rounding.Template d) (p : MvPolynomial (Fin (d + d)) ℝ) :
+    eval₂Hom (C.comp C) (fun i ↦ ψ (Rounding.sumIndex d i)) p =
+      aeval ψ ((rename (Rounding.sumIndex d) p).map
         (C : ℝ →+* Rounding.NPoly)) := by
-  have he : eval₂Hom (C.comp (C.comp (Rat.castHom ℝ)))
+  have he : eval₂Hom (C.comp C)
       (fun i ↦ ψ (Rounding.sumIndex d i)) =
       (aeval ψ).toRingHom.comp ((map (C : ℝ →+* Rounding.NPoly)).comp
-        ((rename (Rounding.sumIndex d)).toRingHom.comp (map (algebraMap ℚ ℝ)))) := by
+        (rename (Rounding.sumIndex d)).toRingHom) := by
     apply MvPolynomial.ringHom_ext
     · intro r
       simp [algebraMap_eq]
     · intro i
       simp
-  exact congrArg (fun f : MvPolynomial (Fin (d + d)) ℚ →+* Rounding.Template d ↦ f p) he
+  exact congrArg (fun f : MvPolynomial (Fin (d + d)) ℝ →+* Rounding.Template d ↦ f p) he
 
 private theorem replacement_agrees (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
@@ -481,20 +481,20 @@ private theorem family_value (I : Rounding.RawInput) (s : ℕ)
     (hs : s < I.family.families.length) :
     I.family.real.families.getD s 0 =
       rename (Rounding.sumIndex I.family.dimension)
-        (SoS.toReal ((I.family.families.getD s []).toPoly
+        (((I.family.families.getD s []).toPoly
           (I.family.dimension + I.family.dimension))) := by
   have hs' : s < I.family.real.families.length := by simpa [Rounding.RawFamily.real] using hs
   rw [List.getD_eq_getElem _ _ hs', List.getD_eq_getElem _ _ hs]
   simp only [Rounding.RawFamily.real, List.getElem_map]
 
 private theorem raw_eval_cast {R : Type} [CommSemiring R] (v w : ℕ) (h : v = w)
-    (p : RawPoly) (f : ℚ →+* R) (g : Fin w → R) :
+    (p : RawPoly) (f : ℝ →+* R) (g : Fin w → R) :
     eval₂Hom f (fun i ↦ g (i.cast h)) (p.toPoly v) = eval₂Hom f g (p.toPoly w) := by
   subst w
   rfl
 
 private theorem cast_family_eval (I : Rounding.RawInput) (a : ℕ) (p : RawPoly) :
-    eval₂Hom (C.comp (C.comp (Rat.castHom ℝ)))
+    eval₂Hom (C.comp C)
       (fun i : Fin (2 * I.family.dimension) ↦
         Sum.elim (fun j : Fin I.family.dimension ↦ Rounding.xiLin I.family.real I.degree a j.val)
           X (Rounding.sumIndex I.family.dimension ⟨i.val, by omega⟩))
@@ -502,20 +502,20 @@ private theorem cast_family_eval (I : Rounding.RawInput) (a : ℕ) (p : RawPoly)
       aeval (Sum.elim
         (fun j : Fin I.family.dimension ↦ Rounding.xiLin I.family.real I.degree a j.val) X)
         ((rename (Rounding.sumIndex I.family.dimension)
-          (SoS.toReal (p.toPoly (I.family.dimension + I.family.dimension)))).map
+          ((p.toPoly (I.family.dimension + I.family.dimension)))).map
             (C : ℝ →+* Rounding.NPoly)) := by
   let ψ : Fin I.family.dimension ⊕ Fin I.family.dimension →
       Rounding.Template I.family.dimension :=
     Sum.elim (fun j ↦ Rounding.xiLin I.family.real I.degree a j.val) X
   have hcast := raw_eval_cast (2 * I.family.dimension)
     (I.family.dimension + I.family.dimension) (two_mul I.family.dimension) p
-    (C.comp (C.comp (Rat.castHom ℝ))) (fun i ↦ ψ (Rounding.sumIndex I.family.dimension i))
+    (C.comp C) (fun i ↦ ψ (Rounding.sumIndex I.family.dimension i))
   exact hcast.trans (family_eval I.family.dimension ψ
     (p.toPoly (I.family.dimension + I.family.dimension)))
 
 private theorem family_raw_degree (I : Rounding.RawInput)
     (hI : I.family.real.Valid I.degree) (s : ℕ) (hs : s < I.family.families.length) :
-    SoS.Poly.degree (2 * I.family.dimension) (I.family.families.getD s []) ≤ I.degree := by
+    SoS.Solver.Poly.degree (2 * I.family.dimension) (I.family.families.getD s []) ≤ I.degree := by
   rw [← family_degree, ← family_value I s hs]
   apply hI.2.2
   rw [List.getD_eq_getElem _ _ (by simpa [Rounding.RawFamily.real] using hs)]
@@ -547,7 +547,7 @@ private theorem lift_family_block (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (a : ℕ) (ha : a < (slots I).length) :
     liftRaw I.family.dimension (numVars I)
-      (SoS.Coords.mulRaw (I.family.dimension + numVars I)
+      (SoS.Solver.Coords.mulRaw (I.family.dimension + numVars I)
         (gramRaw I (slotStart I a) ((familyBases I).getD ((slots I).getD a 0) []))
         (substitute I a (I.family.families.getD ((slots I).getD a 0) []))) =
       Rounding.gram (Rounding.slotOffset I.family.real I.degree a)
@@ -565,7 +565,7 @@ private theorem lift_family_block (I : Rounding.RawInput)
 
 private theorem sum_zipIdx {α M : Type} [AddCommMonoid M] (l : List α) (f : α × ℕ → M) :
     (l.zipIdx.map f).sum = ∑ i : Fin l.length, f (l[i], i.val) := by
-  rw [SoS.Coords.sum_map_getElem]
+  rw [SoS.Solver.Coords.sum_map_getElem]
   have hz : l.zipIdx.length = l.length := by simp
   conv_lhs => rw [← Fin.sum_congr' _ hz.symm]
   apply Finset.sum_congr rfl
@@ -615,7 +615,7 @@ private theorem lift_target (I : Rounding.RawInput)
       (2 * I.degree + 2) ≤ I.fuel) :
     liftRaw I.family.dimension (numVars I)
       (constant (4 * I.epsilon) ++ scale (-1)
-        (SoS.Coords.mulRaw (I.family.dimension + numVars I)
+        (SoS.Solver.Coords.mulRaw (I.family.dimension + numVars I)
           ((List.range I.family.dimension).map fun i ↦
             (unitExp I.family.dimension i 1 ++ unitExp (numVars I) i 1, (1 : ℚ)))
           ((List.range I.family.dimension).map fun i ↦
@@ -629,7 +629,7 @@ private theorem lift_target (I : Rounding.RawInput)
       ((List.range I.family.dimension).map fun i ↦
         (unitExp I.family.dimension i 1 ++ unitExp (numVars I) i 1, (1 : ℚ))) =
       ∑ i : Fin I.family.dimension, C (X i.val : Rounding.NPoly) * X i := by
-    rw [lift_terms, List.map_map, SoS.Coords.sum_range_map]
+    rw [lift_terms, List.map_map, SoS.Solver.Coords.sum_range_map]
     apply Finset.sum_congr rfl
     intro i _
     dsimp only [Function.comp_apply]
@@ -644,11 +644,11 @@ theorem concrete_coefficient_agrees (I : Rounding.RawInput)
     (hI : I.family.real.Valid I.degree)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (μ : List ℕ)
-    (hμ : μ ∈ SoS.Mono.all I.family.dimension I.degree) :
+    (hμ : μ ∈ SoS.Solver.Mono.all I.family.dimension I.degree) :
     decode (numVars I) (Rounding.splitCoeffsRaw I.family.dimension μ (residual I)) =
       Rounding.coefficient I.family.real I.degree I.epsilon
-        (SoS.Mono.toFinsupp I.family.dimension μ) := by
-  rw [← lift_split _ _ _ _ (SoS.Mono.mem_all.1 hμ).1]
+        (SoS.Solver.Mono.toFinsupp I.family.dimension μ) := by
+  rw [← lift_split _ _ _ _ (SoS.Solver.Mono.mem_all.1 hμ).1]
   unfold residual
   rw [lift_append, lift_target I hfuel, lift_scale, lift_template I hI hfuel]
   simp [Rounding.coefficient, sub_eq_add_neg]

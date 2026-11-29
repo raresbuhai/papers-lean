@@ -50,10 +50,13 @@ theorem sparse (d t B : ℕ) (hB : 100 ≤ B) (ht : 3 ≤ t ∧ t ≤ B) :
 
 theorem zeroObjective_length (P : SoS.Solver.Problem) :
     (encProblem (SpecSolver.zeroObjective P)).length ≤ (encProblem P).length := by
-  have hnil : (encRawPoly []).length = 0 := rfl
-  have hnil' : (Encoding.encList encRawPoly []).length = 0 := rfl
-  simp only [SpecSolver.zeroObjective, SoS.Solver.Problem.numVars,
-    SoS.Solver.Problem.degree, encProblem, RawAux.length_pair, hnil, hnil']
+  have hnil : (SoS.Solver.Poly.encRaw []).length = 0 := rfl
+  have hnil' : (Turing.MultiTapeTM.encList SoS.Solver.Poly.encRaw []).length = 0 := rfl
+  rw [SoS.Solver.Correctness.length_encProblem, SoS.Solver.Correctness.length_encProblem]
+  dsimp only [SpecSolver.zeroObjective, SoS.Solver.Problem.numVars, SoS.Solver.Problem.degree,
+    SoS.Solver.Problem.ineqs, SoS.Solver.Problem.eqs, SoS.Solver.Problem.linearTerm,
+    SoS.Solver.Problem.squaredTerms]
+  rw [hnil, hnil']
   omega
 
 theorem round_bound (I : RoundInput) (B t : ℕ) (hB : 100 ≤ B) (ht : 3 ≤ t)
@@ -213,7 +216,7 @@ theorem prepared (MC : MomentCode) (hMC : MomentSpec MC)
     M ε w η Δ D ω r I hI hx hp hf hh hl hP
   have hfamily := IdReify.prepared_family MC hMC ps x fuel h P M ε w η Δ D ω r I hI
     hx hp hf hh hl hP
-  have hvalid : (plainSystem (A.map fun p ↦ SoS.toReal (p.toPoly d))).Valid (8 * t) := by
+  have hvalid : (plainSystem (A.map fun p ↦ (p.toPoly d))).Valid (8 * t) := by
     rw [hfamily, htfield]
     exact hJ.1
   have hplain : ∀ p ∈ A, p.length ≤ support ∧ ∀ q ∈ p,
@@ -236,7 +239,7 @@ theorem prepared (MC : MomentCode) (hMC : MomentSpec MC)
     ps x fuel h P M ε w η Δ D ω r I hI hx hp hf hh hl hP
   have hdegree : P₀.degree ≤ 25 * t := by
     have he : P₀.degree = solverDegree
-        (plainSystem (A.map fun p ↦ SoS.toReal (p.toPoly d))) (8 * t) := hrep.2.1
+        (plainSystem (A.map fun p ↦ (p.toPoly d))) (8 * t) := hrep.2.1
     rw [he]
     simp only [solverDegree, outerDegree, plainSystem, List.map_nil, List.foldl_nil]
     omega

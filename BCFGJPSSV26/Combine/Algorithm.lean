@@ -1,7 +1,7 @@
 module
 
 public import BCFGJPSSV26.Model
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 public import Mathlib.Data.Nat.Size
 
 /-!

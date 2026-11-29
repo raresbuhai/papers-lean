@@ -104,7 +104,7 @@ theorem prepared_cover (F : FrameCode) (hF : FrameSpec F)
       rw [hinput]
       exact SpecSolver.roundFuel_le 26 (SpecProgram.roundArgs F MC NC a, a.2) hdegree hcap)
   have hresult := Centered.thmZ (SpecInput.weight a) (SpecFuel.deviation a)
-    (SpecInput.accuracy a) ((SpecMoments.run F MC a).toPoly d) J (run E.roundInput)
+    (SpecInput.accuracy a) (ratPoly d (SpecMoments.run F MC a)) J (run E.roundInput)
       hZinput (roundComplement_spec run hrun J E)
   have hdata := SpecFrame.prepared_data F hF ps x fuel h P M ε w η Δ D ω r I hI
     hx hp hf hh hl hP hnf

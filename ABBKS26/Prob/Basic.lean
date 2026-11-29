@@ -179,7 +179,7 @@ theorem measurableSet_corrupted_one :
 theorem Mixture.isProbabilityMeasure_law {M : Mixture k d} (hM : M.Valid) :
     IsProbabilityMeasure M.law := by
   constructor
-  simp only [Mixture.law, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
+  simp only [Mixture.law, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul]
   have h1 : ∀ i : Fin k, ((multivariateGaussian (WithLp.toLp 2 (M.μ i)) (M.S i)).map
       (fun y ↦ (i, y))) Set.univ = 1 := fun i ↦ by
@@ -208,7 +208,7 @@ theorem IsCorruption.isProbabilityMeasure_pi (hM : M.Valid) (hP : IsCorruption M
 /-- Under the mixture, the label `i` has probability `wᵢ`. -/
 theorem Mixture.law_label (M : Mixture k d) (i : Fin k) :
     M.law {p | p.1 = i} = ENNReal.ofReal (M.w i) := by
-  simp only [Mixture.law, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
+  simp only [Mixture.law, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul]
   have h1 : ∀ c : Fin k, ((multivariateGaussian (WithLp.toLp 2 (M.μ c)) (M.S c)).map
       (fun y ↦ (c, y))) {p | p.1 = i} = if c = i then 1 else 0 := fun c ↦ by
@@ -259,14 +259,14 @@ variable {w : Fin k → ℝ}
 theorem isProbabilityMeasure_labelLaw (hw1 : ∑ i, w i = 1) (hw : ∀ i, 0 ≤ w i) :
     IsProbabilityMeasure (labelLaw w) := by
   constructor
-  simp only [labelLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul,
+  simp only [labelLaw, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
     measure_univ, mul_one]
   rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hw i), hw1, ENNReal.ofReal_one]
 
 theorem isProbabilityMeasure_noiseLaw (hw1 : ∑ i, w i = 1) (hw : ∀ i, 0 ≤ w i) :
     IsProbabilityMeasure (noiseLaw w d) := by
   constructor
-  simp only [noiseLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul]
+  simp only [noiseLaw, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
   have h1 : ∀ i : Fin k, ((stdGaussian (EuclideanSpace ℝ (Fin d))).map
       (fun x ↦ (i, x))) Set.univ = 1 := fun i ↦ by
     rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]
@@ -278,7 +278,7 @@ theorem noiseLaw_eq_prod (hw1 : ∑ i, w i = 1) (hw : ∀ i, 0 ≤ w i) :
     noiseLaw w d = (labelLaw w).prod (stdGaussian (EuclideanSpace ℝ (Fin d))) := by
   have := isProbabilityMeasure_labelLaw hw1 hw
   refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
-  simp only [noiseLaw, labelLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
+  simp only [noiseLaw, labelLaw, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Measure.map_apply (by fun_prop) (hs.prod ht), Measure.dirac_apply' _ hs, mul_assoc]

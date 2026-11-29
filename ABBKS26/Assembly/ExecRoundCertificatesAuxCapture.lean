@@ -288,9 +288,9 @@ theorem pd_spec (a : RoundArgs) (B : Points) (M : MatrixL)
     let P := (output a B).proj
     let N := (matrixOf a.2.1 M).map (algebraMap ℚ ℝ)
     let θ : ℝ := greedyThreshold a.2.2.1 a.2.2.2.1
-    (SoS.PDTestRat.test (pdTable a B M) = none →
+    (SoS.Solver.PDTestRat.test (pdTable a B M) = none →
       Common.LE ((1 - P) * N * (1 - P)) (θ • (1 : Mat a.2.1))) ∧
-    ∀ y, SoS.PDTestRat.test (pdTable a B M) = some y →
+    ∀ y, SoS.Solver.PDTestRat.test (pdTable a B M) = some y →
       ∃ w : Fin a.2.1 → ℤ, y = List.ofFn w ∧ w ≠ 0 ∧
         θ * sqnorm (fun i ↦ (w i : ℝ)) ≤
           qform N ((1 - P) *ᵥ (fun i ↦ (w i : ℝ))) := by
@@ -305,10 +305,10 @@ theorem pd_spec (a : RoundArgs) (B : Points) (M : MatrixL)
   have hA : Aᵀ = A := by
     simp only [A, transpose_sub, transpose_smul, transpose_one, transpose_mul, hC.1, hN]
     rw [Matrix.mul_assoc]
-  have hrep : ∀ i j : Fin a.2.1, A i j = SoS.PDTestRat.entry (pdTable a B M) i j := by
+  have hrep : ∀ i j : Fin a.2.1, A i j = SoS.Solver.PDTestRat.entry (pdTable a B M) i j := by
     intro i j
     exact congrArg (fun T ↦ T i j) (test_matrix a B M).symm
-  obtain ⟨hnone, hsome⟩ := SoS.PDTestRat.test_spec (pdTable a B M)
+  obtain ⟨hnone, hsome⟩ := SoS.Solver.PDTestRat.test_spec (pdTable a B M)
     (by simp [pdTable, table]) A hrep hA
   have he (v : Vec a.2.1) : qform A v = θ * sqnorm v - qform N ((1 - P) *ᵥ v) := by
     rw [qform, show A = θ • 1 - (1 - P) * N * (1 - P) from rfl,
@@ -385,7 +385,7 @@ theorem rounding_vector {d p : ℕ} (l : Vector) (hl : l.length = d)
   · intro i
     have he : vectorOf d (l.map (roundRat p)) i = roundRat p (vectorOf d l i) := by
       change (l.map (roundRat p)).getD i.val 0 = roundRat p (l.getD i.val 0)
-      rw [SoS.PDTestRat.getD_map_of_eq _ _ _ (d' := 0) (by simp [roundRat])]
+      rw [SoS.Solver.PDTestRat.getD_map_of_eq _ _ _ (d' := 0) (by simp [roundRat])]
     rw [he]
     have h : 0 ≤ vectorOf d l i - roundRat p (vectorOf d l i) ∧
         vectorOf d l i - roundRat p (vectorOf d l i) < 1 / (2 : ℚ) ^ p := by
@@ -411,7 +411,7 @@ theorem rounding_vector {d p : ℕ} (l : Vector) (hl : l.length = d)
 
 theorem candidate_normalization (a : RoundArgs) (B : Points) (M : MatrixL) (y : List ℤ)
     (hB : GoodBasis a B) (hM : ((matrixOf a.2.1 M).map (algebraMap ℚ ℝ)).PosSemidef)
-    (hy : SoS.PDTestRat.test (pdTable a B M) = some y) :
+    (hy : SoS.Solver.PDTestRat.test (pdTable a B M) = some y) :
     ∃ l : Vector, l.length = a.2.1 ∧
       (1 / 4 ≤ sqnorm (fun i ↦ (vectorOf a.2.1 l i : ℝ)) ∧
         sqnorm (fun i ↦ (vectorOf a.2.1 l i : ℝ)) < 1) ∧
@@ -472,7 +472,7 @@ theorem candidate_normalization (a : RoundArgs) (B : Points) (M : MatrixL) (y : 
   have hu : u = (s : ℝ) • xr := by
     funext i
     change ((x.map (s * ·)).getD i.val 0 : ℝ) = (s : ℝ) * _
-    rw [SoS.PDTestRat.getD_map_of_eq _ _ _ (d' := 0) (by simp)]
+    rw [SoS.Solver.PDTestRat.getD_map_of_eq _ _ _ (d' := 0) (by simp)]
     push_cast
     rfl
   have hs := scaleL_spec hxrat
@@ -510,7 +510,7 @@ theorem candidate_normalization (a : RoundArgs) (B : Points) (M : MatrixL) (y : 
 theorem candidate_spec (a : RoundArgs) (B : Points) (M : MatrixL) (y : List ℤ)
     (hB : GoodBasis a B) (hM : ((matrixOf a.2.1 M).map (algebraMap ℚ ℝ)).PosSemidef)
     (ht : ((matrixOf a.2.1 M).map (algebraMap ℚ ℝ)).trace ≤ 5 / 4)
-    (hy : SoS.PDTestRat.test (pdTable a B M) = some y) :
+    (hy : SoS.Solver.PDTestRat.test (pdTable a B M) = some y) :
     acceptable a B (candidate a B y) ∧
       let P := (output a B).proj
       let z := (1 - P) *ᵥ (fun i ↦ (vectorOf a.2.1 (candidate a B y) i : ℝ))
@@ -703,7 +703,7 @@ theorem greedy_step_progress (I : RoundInput) (B : Points) (M : MatrixL)
   let N := (matrixOf (roundArgs I).2.1 M).map (algebraMap ℚ ℝ)
   let θ : ℝ := greedyThreshold I.radius I.rankBound
   have hθ : 0 < θ := (precision_error a).1
-  cases hy : SoS.PDTestRat.test (pdTable a B M) with
+  cases hy : SoS.Solver.PDTestRat.test (pdTable a B M) with
   | none =>
     have hc := (pd_spec a B M hB hM).1 hy
     left
@@ -721,7 +721,7 @@ theorem greedy_step_progress (I : RoundInput) (B : Points) (M : MatrixL)
         (false, B ++ [candidate a B y]) := by
       simp only [greedyStep, Bool.false_eq_true, ↓reduceIte,
         show ¬B.length ≥ rankCap a.2.2.1 a.2.2.2.1 from by exact Nat.not_le.2 hlen]
-      change (match SoS.PDTestRat.test (pdTable a B M) with
+      change (match SoS.Solver.PDTestRat.test (pdTable a B M) with
         | none => (true, B)
         | some y => if acceptable a B (candidate a B y) ∧
             (encPoints (B ++ [candidate a B y])).length ≤ roundFuel I

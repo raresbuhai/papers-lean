@@ -116,7 +116,7 @@ theorem point_eq (d m : ℕ) (B : Points) (j : ℕ) :
       ∑ i : Fin B.length, (coefficient m j i : ℝ) • row d B i := by
   ext c
   simp [point, vectorOf, row, List.getD_eq_getElem?_getD, c.isLt,
-    SoS.Coords.sum_range_map]
+    SoS.Solver.Coords.sum_range_map]
 
 /-- Rational approximations to an orthonormal basis give a covering grid with the
 advertised dimension cap. This separates grid enumeration from basis normalization. -/

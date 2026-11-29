@@ -58,7 +58,7 @@ noncomputable section
 /-- The decoded input has no family slots and exactly the supplied plain system. -/
 theorem family_real (d K : ℕ) (A : List RawPoly) (ε Bd : ℚ) (fuel : ℕ) :
     (nestedInput (query d K A ε Bd fuel)).family.real =
-      plainSystem (A.map fun p ↦ SoS.toReal (p.toPoly d)) := by
+      plainSystem (A.map fun p ↦ (p.toPoly d)) := by
   simp [query, nestedInput, RawFamily.real, plainSystem]
 
 theorem layout_bound (d K : ℕ) (A : List RawPoly) (ε Bd : ℚ) (fuel : ℕ) :
@@ -78,7 +78,7 @@ theorem layout_bound (d K : ℕ) (A : List RawPoly) (ε Bd : ℚ) (fuel : ℕ) :
 /-- Representation holds once the locally computed cap fits the external unary allowance. -/
 theorem represents (N : NestedCode) (hN : NestedSpec N)
     (d K : ℕ) (A : List RawPoly) (ε Bd : ℚ) (fuel : ℕ)
-    (hA : (plainSystem (A.map fun p ↦ SoS.toReal (p.toPoly d))).Valid K)
+    (hA : (plainSystem (A.map fun p ↦ (p.toPoly d))).Valid K)
     (hf : layoutFuel d K A ≤ fuel) :
     RawRep (nestedInput (query d K A ε Bd fuel))
       (SpecSolver.zeroObjective (N.build (query d K A ε Bd fuel))) := by
@@ -93,7 +93,7 @@ theorem represents (N : NestedCode) (hN : NestedSpec N)
 /-- The high-degree problem's encoded size is independent of the external sample allowance. -/
 theorem sparse_bound (N : NestedCode) (hN : NestedSpec N)
     (d K : ℕ) (A : List RawPoly) (ε Bd : ℚ) (fuel support bits : ℕ)
-    (hA : (plainSystem (A.map fun p ↦ SoS.toReal (p.toPoly d))).Valid K)
+    (hA : (plainSystem (A.map fun p ↦ (p.toPoly d))).Valid K)
     (hf : layoutFuel d K A ≤ fuel)
     (hs : ∀ p ∈ A, p.length ≤ support ∧ ∀ t ∈ p,
       t.1.length ≤ d ∧ t.1.sum ≤ K ∧ (encRat t.2).length ≤ bits)

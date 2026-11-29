@@ -2,9 +2,9 @@ module
 
 public import BHSV25.Model
 public import Background.PolyTime.Lists
-public import Complexity.Tactic.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Tactic.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 public import Mathlib.Data.List.GetD
 
 /-!
@@ -13,7 +13,7 @@ public import Mathlib.Data.List.GetD
 The algorithms of [BHSV25] read a graph as the pair `(n, a)` of its number of vertices, in binary,
 and its adjacency table `a` (`BHSV25.encGraph`). This file provides what they share to read such
 inputs and to handle sets of vertices, with polynomial-time certificates in the style of
-complexitylib (`Turing.MultiTapeTM.ComputableInPolyTime`, registered with `fun_prop`).
+cslib-frontier (`Turing.MultiTapeTM.ComputableInPolyTime`, registered with `fun_prop`).
 
 * **The number of vertices in unary** (`BHSV25.Alg.numV`): `n`, capped at `|a| + 1`, so that a
   machine may loop over the vertices on every input, also on pairs `(n, a)` that are not graphs.

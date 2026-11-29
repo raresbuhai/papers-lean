@@ -2,7 +2,8 @@
 Copied from OpenAI's `openai/math` (Apache-2.0, see `Imported/OAI/LICENSE`), commit `4eaee87548250b2682affda7d05d947c05554bae`,
 file `lean/OAI/Computability/MaxCut/Estimates/Density.lean`.
 Changes: in `kernel_deriv_x`, two binders `hp` are given their type, for our Mathlib's
-`ContinuousOn.comp`.
+`ContinuousOn.comp`; in `compact_cubic_taylor_bound`, the argument `a ≤ b` of
+`taylor_mean_remainder_bound` is dropped, as our Mathlib derives it.
 -/
 module
 
@@ -616,7 +617,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     simpa using (iteratedFDeriv ℝ 3 F (p + u • d)).le_of_opNorm_le
       (hC _ (hpath u hu)) (fun _ => d)
   have hb := taylor_mean_remainder_bound (n := 2) (a := (0 : ℝ)) (b := 1)
-    (x := 1) (by norm_num) (fun u hu => (hg u hu).contDiffWithinAt)
+    (x := 1) (fun u hu => (hg u hu).contDiffWithinAt)
     (by constructor <;> norm_num) hthird
   have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := by constructor <;> norm_num
   have hg0 : ContDiffAt ℝ 3 g 0 := hg 0 h0

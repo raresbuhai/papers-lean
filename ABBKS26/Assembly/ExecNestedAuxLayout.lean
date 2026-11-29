@@ -12,12 +12,6 @@ open Common MvPolynomial
 open SoS.Solver (RawPoly)
 open scoped BigOperators
 
-/-- The semantic rational embedding preserves total degree exactly. -/
-theorem totalDegree_real {n : ℕ} (p : MvPolynomial (Fin n) ℚ) :
-    (SoS.toReal p).totalDegree = p.totalDegree := by
-  unfold SoS.toReal totalDegree
-  rw [support_map_of_injective p Rat.cast_injective]
-
 /-- The two blocks of family variables use the standard finite sum equivalence. -/
 theorem sumIndex_eq (d : ℕ) : Rounding.sumIndex d =
     (finSumFinEquiv : Fin d ⊕ Fin d ≃ Fin (d + d)).symm := by
@@ -34,16 +28,17 @@ theorem sumIndex_eq (d : ℕ) : Rounding.sumIndex d =
 
 /-- Renaming the two family blocks preserves degree. -/
 theorem family_degree (d : ℕ) (p : SoS.Solver.RawPoly) :
-    (rename (Rounding.sumIndex d) (SoS.toReal (p.toPoly (d + d)))).totalDegree =
-      SoS.Poly.degree (2 * d) p := by
-  rw [sumIndex_eq, ← renameEquiv_apply, totalDegree_renameEquiv, totalDegree_real,
-    ← SoS.Poly.degree_eq_totalDegree, two_mul]
+    (rename (Rounding.sumIndex d) ((p.toPoly (d + d)))).totalDegree =
+      SoS.Solver.Poly.degree (2 * d) p := by
+  rw [sumIndex_eq, ← renameEquiv_apply, totalDegree_renameEquiv,
+    ← SoS.Solver.Poly.degree_eq_totalDegree, two_mul]
 
 /-- The stated fuel makes every required auxiliary monomial enumeration exact. -/
 theorem bases_uncapped (I : Rounding.RawInput)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (r : ℕ) (hr : r ≤ I.degree) :
-    SoS.Mono.allB I.fuel I.family.dimension r = SoS.Mono.all I.family.dimension r := by
+    SoS.Solver.Mono.allB I.fuel I.family.dimension r =
+      SoS.Solver.Mono.all I.family.dimension r := by
   have hd := Rounding.RawAux.dimension_le_vars I.family.real I.degree
   have hbase : 2 ≤ Rounding.nestedVars I.family.real I.degree + 2 := by omega
   have hpow : (I.family.dimension + 1) ^ r ≤ I.fuel := by
@@ -54,7 +49,7 @@ theorem bases_uncapped (I : Rounding.RawInput)
   have hrL : r ≤ I.fuel :=
     (hrpow.trans (Nat.pow_le_pow_left hbase r)).trans
       ((Nat.pow_le_pow_right (by omega) (by omega)).trans hfuel)
-  exact SoS.Mono.allB_eq hrL hpow
+  exact SoS.Solver.Mono.allB_eq hrL hpow
 
 /-- The executable slot labels are the values of the analytic finite labels. -/
 theorem slots_agree (I : Rounding.RawInput) :
@@ -70,18 +65,18 @@ theorem slots_agree (I : Rounding.RawInput) :
 /-- The constant multiplier is included at the head of both constraint lists. -/
 theorem plain_decode (I : Rounding.RawInput) :
     (constant 1 :: I.family.plain).map (fun p ↦
-      SoS.toReal (p.toPoly I.family.dimension)) = Rounding.constraintsWithOne I.family.real := by
-  simp [Rounding.constraintsWithOne, Rounding.RawFamily.real, constant_toPoly, SoS.toReal]
+      (p.toPoly I.family.dimension)) = Rounding.constraintsWithOne I.family.real := by
+  simp [Rounding.constraintsWithOne, Rounding.RawFamily.real, constant_toPoly]
 
 /-- Raw and analytic plain constraints have the same degree at every index. -/
 theorem plain_degree (I : Rounding.RawInput) (j : ℕ) :
     ((Rounding.constraintsWithOne I.family.real)[j]?.getD 0).totalDegree =
-      SoS.Poly.degree I.family.dimension ((constant 1 :: I.family.plain).getD j []) := by
+      SoS.Solver.Poly.degree I.family.dimension ((constant 1 :: I.family.plain).getD j []) := by
   change ((Rounding.constraintsWithOne I.family.real).getD j 0).totalDegree = _
   rw [← plain_decode I]
-  have hz : SoS.toReal (SoS.Solver.RawPoly.toPoly I.family.dimension []) = 0 := by
-    simp [SoS.Solver.RawPoly.toPoly, SoS.toReal]
-  rw [← hz, List.getD_map, totalDegree_real, ← SoS.Poly.degree_eq_totalDegree]
+  have hz : (SoS.Solver.RawPoly.toPoly I.family.dimension []) = 0 := by
+    simp [SoS.Solver.RawPoly.toPoly]
+  rw [← hz, List.getD_map, ← SoS.Solver.Poly.degree_eq_totalDegree]
 
 /-- Each in-range plain Gram block has the same number of rows in both layouts. -/
 theorem plain_rows (I : Rounding.RawInput)
@@ -107,7 +102,7 @@ theorem family_rows (I : Rounding.RawInput)
 
 private theorem sum_range_getD {α : Type} (l : List α) (f : α → ℕ) (z : α) :
     ((List.range l.length).map fun i ↦ f (l.getD i z)).sum = (l.map f).sum := by
-  rw [SoS.Coords.sum_range_map, SoS.Coords.sum_map_getElem]
+  rw [SoS.Solver.Coords.sum_range_map, SoS.Solver.Coords.sum_map_getElem]
   apply Finset.sum_congr rfl
   intro i _
   rw [List.getD_eq_getElem _ _ i.isLt]
@@ -175,7 +170,7 @@ theorem vars_agree (I : Rounding.RawInput)
 theorem degree_agrees (I : Rounding.RawInput) :
     degree I = Rounding.solverDegree I.family.real I.degree := by
   have hf : I.family.real.families.map totalDegree =
-      I.family.families.map (SoS.Poly.degree (2 * I.family.dimension)) := by
+      I.family.families.map (SoS.Solver.Poly.degree (2 * I.family.dimension)) := by
     simp only [Rounding.RawFamily.real, List.map_map, Function.comp_def]
     apply List.map_congr_left
     intro p _

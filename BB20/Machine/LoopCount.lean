@@ -1,8 +1,8 @@
 module
 
 public import BB20.Machine.LoopUnary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
 
 /-!
 # The unary round count of a loop
@@ -10,7 +10,7 @@ public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO
 A loop of `a · b^k` rounds is driven by the count `a · b^k` written in unary. When `a`, `b` and `k`
 are polynomial-time computable in binary and polynomially bounded, the count is computed within
 time and space `O(poly(|x|) + (k + 1)(a b^k + a + 1)(b + 1))`: `a`, `b` and `k` are converted to
-unary (`Turing.MultiTapeTM.ComputableInO.natToUnary`, quadratic in their values) and then
+unary (`Turing.MultiTapeTM.ComputableInO.natToUnary`, linear in their values) and then
 `BB20.Machine.Loop.unaryPow` writes the power.
 -/
 
@@ -31,7 +31,7 @@ theorem unary_of_polyTime {α : Type} {encIn : α ↪ List Bool} {f B : α → �
   refine ⟨fun x => T x + S x + (f x + 1) ^ 2, ?_, ?_⟩
   · exact (hT.add hS).add (((hB.add (.const 1)).pow 2).mono fun x =>
       Nat.pow_le_pow_left (Nat.add_le_add_right (hfB x) 1) 2)
-  · exact h₂.mono_le (fun x => by omega) (fun x => by nlinarith)
+  · exact h₂.mono_le (fun x => by nlinarith) (fun x => by nlinarith)
 
 /-- **The unary count `a · b^k`** within time and space `O(T + (k + 1)(a b^k + a + 1)(b + 1))` for
 a polynomially bounded `T`. -/

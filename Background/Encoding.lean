@@ -17,7 +17,7 @@ machines (CSLib's `Turing.MultiTapeTM.ComputableInTimeAndSpace` takes encodings 
   `Encoding.encBool`, `Encoding.encBits`: numbers (in binary and in unary), bits and bit
   strings.
 
-The definitions of frames, pairs, lists, natural numbers and bits are adapted from complexitylib's
+The definitions of frames, pairs, lists, natural numbers and bits are adapted from cslib-frontier's
 independent comparator statements, `ComplexityComparator.SAT.Statements` (Apache-2.0; authors
 Christian Reitwiessner, Samuel Schlesinger).
 -/

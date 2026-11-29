@@ -15,8 +15,9 @@ the dimension exponent. Neither the sample size nor global sample fuel occurs in
 Moment rounding is an upstream operation: the fixed-grid lemmas give an error bound and a
 bit bound only after a magnitude bound has been supplied. `solver_valid` explicitly requires
 feasibility; validity of the outer family alone does not imply feasibility of the nested SDP.
-Agreement here is with `Rounding.nestedSystem`. Selecting the centered/SUB inputs and running
-the deterministic subspace procedure are obligations of the callers, including `ExecRound`.
+Agreement here is with `Rounding.nestedIneqs` and `Rounding.nestedEqs`. Selecting the
+centered/SUB inputs and running the deterministic subspace procedure are obligations of the
+callers, including `ExecRound`.
 -/
 
 @[expose] public section
@@ -44,7 +45,7 @@ theorem rounded_coefficient (p b : ℕ) (q : ℚ) (hq : |q| ≤ 2 ^ b) :
     rw [roundRat, he, abs_div, abs_of_pos hpow]
     exact (div_le_div_iff_of_pos_right hpow).2
       (abs_le.2 ⟨by linarith, by linarith⟩)
-  refine ⟨?_, SoS.PolyTime.length_encRat_le_of_small ?_⟩
+  refine ⟨?_, SoS.Solver.PolyTime.length_encRat_le_of_small ?_⟩
   · have hh : ((|roundRat p q - q| : ℚ) : ℝ) ≤ ((1 / (2 : ℚ) ^ p : ℚ) : ℝ) :=
       Rat.cast_le.2 herr
     simpa only [Rat.cast_abs, Rat.cast_sub, Rat.cast_div, Rat.cast_one,
@@ -77,22 +78,32 @@ theorem coefficient_agrees (I : Rounding.RawInput)
     (hI : I.family.real.Valid I.degree)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) (μ : List ℕ)
-    (hμ : μ ∈ SoS.Mono.all I.family.dimension I.degree) :
+    (hμ : μ ∈ SoS.Solver.Mono.all I.family.dimension I.degree) :
     decode (numVars I) (Rounding.splitCoeffsRaw I.family.dimension μ (residual I)) =
       Rounding.coefficient I.family.real I.degree I.epsilon
-        (SoS.Mono.toFinsupp I.family.dimension μ) := by
+        (SoS.Solver.Mono.toFinsupp I.family.dimension μ) := by
   exact concrete_coefficient_agrees I hI hfuel μ hμ
+
+/-- The ball is the only inequality of the reified problem. -/
+theorem ineqs_agree (I : Rounding.RawInput)
+    (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
+      (2 * I.degree + 2) ≤ I.fuel) :
+    (ineqs I).map (fun p ↦ rename Fin.val (p.toPoly (numVars I))) =
+      Rounding.nestedIneqs I.family.real I.degree I.ball := by
+  change (ineqs I).map (decode (numVars I)) = _
+  simp only [ineqs, List.map_cons, List.map_nil]
+  rw [decode_ball, vars_agree I hfuel]
+  rfl
 
 /-- Sparse Gram expansion and capped family substitution reify every coefficient equation.
 No dense enumeration of monomials in the solver variables is used. This covers the centered
 family slots and specializes to SUB when both family and slot lists are empty. -/
-theorem constraints_agree (I : Rounding.RawInput)
+theorem eqs_agree (I : Rounding.RawInput)
     (hI : I.family.real.Valid I.degree)
     (hfuel : (Rounding.nestedVars I.family.real I.degree + 2) ^
       (2 * I.degree + 2) ≤ I.fuel) :
-    (constraints I).map (fun p ↦
-      rename Fin.val (SoS.toReal (p.toPoly (numVars I)))) =
-        Rounding.nestedSystem I.family.real I.degree I.epsilon I.ball := by
+    (eqs I).map (fun p ↦ rename Fin.val (p.toPoly (numVars I))) =
+      Rounding.nestedEqs I.family.real I.degree I.epsilon := by
   have hd : I.family.dimension ≤ numVars I := by
     rw [vars_agree I hfuel]
     exact Rounding.RawAux.dimension_le_vars I.family.real I.degree
@@ -101,24 +112,19 @@ theorem constraints_agree (I : Rounding.RawInput)
         (∑ i : Fin I.family.dimension, (X i.val : Rounding.NPoly) ^ 2) - 1 := by
     rw [decode_append, decode_norm _ _ hd, decode_constant]
     simp [sub_eq_add_neg]
-  have hc : ((SoS.Mono.allB I.fuel I.family.dimension I.degree).flatMap fun μ ↦
-      let c := Rounding.splitCoeffsRaw I.family.dimension μ (residual I)
-      [c, scale (-1) c]).map (decode (numVars I)) =
-      (Rounding.monos I.family.dimension I.degree).flatMap (fun μ ↦
-        [Rounding.coefficient I.family.real I.degree I.epsilon μ,
-          -Rounding.coefficient I.family.real I.degree I.epsilon μ]) := by
+  have hc : ((SoS.Solver.Mono.allB I.fuel I.family.dimension I.degree).map fun μ ↦
+      Rounding.splitCoeffsRaw I.family.dimension μ (residual I)).map (decode (numVars I)) =
+      (Rounding.monos I.family.dimension I.degree).map
+        (Rounding.coefficient I.family.real I.degree I.epsilon) := by
     rw [bases_uncapped I hfuel _ le_rfl]
-    simp only [List.map_flatMap, Rounding.monos, List.flatMap_map]
-    apply List.flatMap_congr
+    simp only [List.map_map, Rounding.monos]
+    apply List.map_congr_left
     intro μ hμ
-    simp only [List.map_cons, List.map_nil, decode_scale, Rat.cast_neg, Rat.cast_one,
-      C_neg, C_1, neg_one_mul]
-    rw [coefficient_agrees I hI hfuel μ hμ]
-    rfl
-  change (constraints I).map (decode (numVars I)) = _
-  simp only [constraints, List.map_append, List.map_cons, List.map_nil]
-  rw [hc, decode_scale, hs, decode_ball, vars_agree I hfuel]
-  simp [Rounding.nestedSystem]
+    exact coefficient_agrees I hI hfuel μ hμ
+  change (eqs I).map (decode (numVars I)) = _
+  simp only [eqs, List.map_cons]
+  rw [hc, hs]
+  rfl
 
 /-- The SUB problem has a sparse size bound with a linear degree exponent on dimension.
 Coefficient bits, support, and plain constraint count have absolute exponents. -/
@@ -131,7 +137,7 @@ theorem plain_size (I : Rounding.RawInput) (support bits : ℕ)
       ∀ t ∈ p, t.1.length ≤ I.family.dimension ∧ t.1.sum ≤ I.degree ∧
         (encRat t.2).length ≤ bits)
     (hε : (encRat I.epsilon).length ≤ bits) (hB : (encRat I.ball).length ≤ bits) :
-    (encProblem (numVars I, degree I, constraints I, [], [])).length ≤
+    (encProblem (numVars I, degree I, (ineqs I, eqs I), [], [])).length ≤
       sparseBound I.family.dimension I.degree I.family.plain.length support bits := by
   exact concrete_plain_size I support bits hF hS hI hfuel
     (fun p hp' ↦ ⟨(hp p hp').1, fun t ht ↦
@@ -150,10 +156,13 @@ theorem build_represents (q : NestedArgs × ℕ)
       (2 * (nestedInput q).degree + 2) ≤ q.2) :
     Rounding.RawRep (nestedInput q) (code.build q) := by
   obtain ⟨hn, hd⟩ := layout_agrees (nestedInput q) hI hfuel
-  refine ⟨hn, hd, ?_⟩
-  dsimp only [code, build, Problem.system, Problem.numVars]
-  rw [List.map_map]
-  exact constraints_agree (nestedInput q) hI hfuel
+  refine ⟨hn, hd, ?_, ?_⟩
+  · dsimp only [code, build, Problem.ineqList, Problem.ineqs, Problem.numVars]
+    rw [List.map_map]
+    exact ineqs_agree (nestedInput q) hfuel
+  · dsimp only [code, build, Problem.eqList, Problem.eqs, Problem.numVars]
+    rw [List.map_map]
+    exact eqs_agree (nestedInput q) hI hfuel
 
 /-- Translate the raw plain-system certificate to the unchanged public interface. -/
 theorem build_sparse_plain (q : NestedArgs × ℕ) (support bits : ℕ)

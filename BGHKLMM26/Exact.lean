@@ -20,7 +20,7 @@ Over `ℚ`, the algorithm computes exactly the quantities of the analysis for th
 
 namespace BGHKLMM26.Alg
 
-open Matrix SoS SoS.PDTest Factor
+open Matrix SoS SoS.Solver SoS.Solver.PDTest Factor
 open scoped RealInnerProductSpace
 
 /-! ### Scaling and changing the ring in the positive definiteness test -/
@@ -34,7 +34,7 @@ theorem cof_smul (B : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) (s : ℝ) :
   rcases k with _ | k
   · funext i; exact i.elim0
   · have hlead : lead (s • B) = s • lead B := rfl
-    have hcol : SoS.PDTest.col (s • B) = s • SoS.PDTest.col B := rfl
+    have hcol : SoS.Solver.PDTest.col (s • B) = s • SoS.Solver.PDTest.col B := rfl
     rw [cof, cof, hlead, hcol, adjugate_smul, Fintype.card_fin, Nat.add_sub_cancel,
       smul_mulVec, mulVec_smul, smul_smul, ← pow_succ]
 
@@ -45,7 +45,7 @@ theorem det_lead_smul (B : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) (s : ℝ) :
 
 theorem schur_smul (B : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) (s : ℝ) :
     schur (s • B) = s ^ (k + 1) * schur B := by
-  have hcol : SoS.PDTest.col (s • B) = s • SoS.PDTest.col B := rfl
+  have hcol : SoS.Solver.PDTest.col (s • B) = s • SoS.Solver.PDTest.col B := rfl
   rw [schur, schur, cof_smul, det_lead_smul, hcol, Matrix.smul_apply, smul_dotProduct,
     dotProduct_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
   ring
@@ -56,8 +56,8 @@ theorem cof_map (B : Matrix (Fin (k + 1)) (Fin (k + 1)) ℤ) (l : Fin k) :
       (lead B).adjugate.map (Int.castRingHom ℝ) :=
     (RingHom.map_adjugate (Int.castRingHom ℝ) (lead B)).symm
   have hlead : lead (B.map (Int.castRingHom ℝ)) = (lead B).map (Int.castRingHom ℝ) := rfl
-  have hcol : SoS.PDTest.col (B.map (Int.castRingHom ℝ)) =
-      (Int.castRingHom ℝ) ∘ SoS.PDTest.col B := rfl
+  have hcol : SoS.Solver.PDTest.col (B.map (Int.castRingHom ℝ)) =
+      (Int.castRingHom ℝ) ∘ SoS.Solver.PDTest.col B := rfl
   simp only [cof, hlead, hcol, hadj, mulVec, dotProduct, map_apply, Function.comp_apply]
   push_cast
   rfl
@@ -224,10 +224,23 @@ theorem tauS_le (hQ : 10 ≤ Q₀) : tauS Q₀ I ≤ 1 / 1000 := by
   rw [div_le_div_iff₀ (by positivity) (by norm_num)]
   linarith
 
-/-- The solver's output is correct. -/
+/-- **The solver's output is correct**: the solver reports a solution when there are variables,
+since the all-ones point satisfies the constraints; without variables the output is `Ẽ[1] = 1`. -/
 theorem solver_correct (hI : Valid I) :
-    SoS.Solver.Correct (problem I) (etaS Q₀ I) (gammaS Q₀ I) (solverOut Q₀ I) :=
-  SoS.Correct.core_correct _ (problem_valid I) _ _ etaS_pos (gammaS_pos hI)
+    SoS.Solver.Correct (problem I) (etaS Q₀ I) (gammaS Q₀ I) (some (solverOut Q₀ I)) := by
+  by_cases hn : I.1 = 0
+  · rw [solverOut, outOf, ite_eq_left hn]
+    exact correct_zero hn etaS_pos.le (gammaS_pos hI).le
+  · set o := SoS.Solver.Core.core (solverInput Q₀ I, budget (solverInput Q₀ I)) with ho
+    have hc : SoS.Solver.Correct (problem I) (etaS Q₀ I) (gammaS Q₀ I) o :=
+      SoS.Solver.Correctness.core_correct _ (problem_valid (Nat.pos_of_ne_zero hn)) _ _ etaS_pos
+        (gammaS_pos hI)
+    obtain ⟨out, hout⟩ := Option.isSome_iff_exists.1
+      (hc.isSome (ones_approxSatisfies I (by exact_mod_cast etaS_pos.le)))
+    have heq : solverOut Q₀ I = out := by
+      rw [solverOut, outOf, ite_eq_right hn, ← ho, hout, Option.getD_some]
+    rw [heq, ← hout]
+    exact hc
 
 /-- The properties of the vectors of the analysis. -/
 theorem vAlg_spec (hI : Valid I) (hQ : 10 ≤ Q₀) :

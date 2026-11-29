@@ -40,8 +40,8 @@ private theorem pairExponent_time {n i j : α → ℕ}
   unfold pairExponent
   apply mapWithInput (range.comp hn)
   apply binary_add'
-  · exact ite_prop (by fun_prop) (const 1) (const 0)
-  · exact ite_prop (by fun_prop) (const 1) (const 0)
+  · exact ite_decide (by fun_prop) (const 1) (const 0)
+  · exact ite_decide (by fun_prop) (const 1) (const 0)
 
 private theorem objective_time {a : α → RoundArgs} {Q : α → MatrixL}
     (ha : ComputableInPolyTime a enc encRoundArgs)
@@ -58,7 +58,8 @@ private theorem objective_time {a : α → RoundArgs} {Q : α → MatrixL}
     exact (pairExponent_time (hn.comp ((fst _ _).comp (fst _ _)))
       ((snd _ _).comp (fst _ _)) (snd _ _)).prod (by fun_prop)
   change ComputableInPolyTime _ _ (encPair encNat
-    (encPair encNat (encPair (encList SoS.Solver.encRawPoly)
+    (encPair encNat (encPair (encPair (encList SoS.Solver.encRawPoly)
+        (encList SoS.Solver.encRawPoly))
       (encPair SoS.Solver.encRawPoly (encList SoS.Solver.encRawPoly)))))
   apply ComputableInPolyTime.prod (by fun_prop)
   apply ComputableInPolyTime.prod (by fun_prop)
@@ -99,7 +100,7 @@ private theorem solve_time {a : α → RoundArgs} {fuel : α → ℕ} {Q : α �
       enc SoS.Solver.encOutput := by
   have hP := objective_time ha hn hQ
   have hη := accuracy_time ha hP
-  exact SoS.PolyTime.core_polytime.comp
+  exact SoS.Solver.PolyTime.core_polytime.comp
     ((hP.prod (hη.prod hη)).prod (solverFuel_time hP hf))
 
 private theorem moments_time {a : α → RoundArgs} {out : α → SoS.Solver.Output}
@@ -107,9 +108,11 @@ private theorem moments_time {a : α → RoundArgs} {out : α → SoS.Solver.Out
     (hn : ComputableInPolyTime (fun x ↦ (a x).1.numVars) enc encUnary)
     (ho : ComputableInPolyTime out enc SoS.Solver.encOutput) :
     ComputableInPolyTime (fun x ↦ moments (a x) (out x)) enc encMatrix := by
+  have hget : ComputableInPolyTime (fun x ↦ (out x).getD []) enc SoS.Solver.encRawPoly :=
+    .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput ho.tidy (const []).tidy)
   unfold moments
   apply table_polytime (by fun_prop)
-  exact SoS.Poly.coeff' (hn.comp (fst _ _)) (ho.comp (fst _ _))
+  exact SoS.Solver.Poly.coeff' (hn.comp (fst _ _)) (hget.comp (fst _ _))
     (pairExponent_time (hn.comp (fst _ _))
       ((fst _ _).comp (snd _ _)) ((snd _ _).comp (snd _ _)))
 
@@ -139,7 +142,7 @@ private theorem greedyMatrix_time {a : α → RoundArgs} {M B : α → MatrixL}
   unfold greedyMatrix
   apply table_polytime hd
   apply rat_sub'
-  · exact ite_prop (by fun_prop) (ht.comp (fst _ _)) (const 0)
+  · exact ite_decide (by fun_prop) (ht.comp (fst _ _)) (const 0)
   · exact ent' (hCMC.comp (fst _ _))
       ((fst _ _).comp (snd _ _)) ((snd _ _).comp (snd _ _))
 
@@ -172,7 +175,7 @@ private theorem greedyStep_time : ComputableInPolyTime
   have hM : ComputableInPolyTime (fun p : (RoundArgs × ℕ × MatrixL) × (Bool × Points) ↦
       p.1.2.2) (encPair encP RoundAux.encState) encMatrix := by fun_prop
   have hA := greedyMatrix_time ha hM hB
-  have hy := SoS.PDTestRat.test_polytime.comp hA
+  have hy := SoS.Solver.PDTestRat.test_polytime.comp hA
   have hv := candidate_polytime ha hB ((optionGetD (encList encIntBin)).comp
     (hy.prod (const [])))
   have hnext := listAppend' hB (cons' hv (const []))
@@ -195,7 +198,7 @@ private theorem greedyStep_time : ComputableInPolyTime
     · rfl
     · dsimp only
       simp only [decide_eq_true_eq]
-      exact option_guard_eq (SoS.PDTestRat.test (greedyMatrix p.1.1 p.1.2.2 p.2.2))
+      exact option_guard_eq (SoS.Solver.PDTestRat.test (greedyMatrix p.1.1 p.1.2.2 p.2.2))
         (true, p.2.2) (fun y ↦ (false, p.2.2 ++ [candidate p.1.1 p.2.2 y]))
         (fun y ↦ acceptable p.1.1 p.2.2 (candidate p.1.1 p.2.2 y))
         (fun y ↦ (encPoints (p.2.2 ++ [candidate p.1.1 p.2.2 y])).length ≤ p.1.2.1)

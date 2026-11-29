@@ -69,7 +69,7 @@ theorem chunkVal' {b e : α → ℕ} {l : α → List Bool} (hb : ComputableInPo
       if (l a).getD (e a * b a + t) false then 2 ^ t else 0) input (encList encNat) :=
     mapWithInput (f := fun a t ↦ if (l a).getD (e a * b a + t) false then 2 ^ t else 0)
       (unary_range' hb) (ite' hbit (binary_two_pow.comp (snd _ _)) (const 0))
-  exact .of_tidy (ComputableTidilyInPolyTime.binary_sum.comp hmap.tidy)
+  exact ComputableInPolyTime.binary_sum.comp hmap
 
 /-- An accessor of chunks, certified with a binary index. -/
 abbrev ChAcc (input : α ↪ List Bool) (ch : α → ℕ → ℕ) : Prop :=

@@ -253,7 +253,7 @@ theorem selectBestL_polytime : ComputableInPolyTime
     have hcs' := hcs.comp h1
     have hC' := hC.comp h1
     have hB' := hB.comp h1
-    exact ite_prop (rat_lt' (scoreL' hn' hd' hcs' hC' hB' ((snd _ _).comp (fst _ _)))
+    exact ite_decide (rat_lt' (scoreL' hn' hd' hcs' hC' hB' ((snd _ _).comp (fst _ _)))
       (scoreL' hn' hd' hcs' hC' hB' (snd _ _))) (snd _ _) ((snd _ _).comp (fst _ _))
   have hfold : ComputableInPolyTime (fun p : SelT ↦
       ((candidatesL p.1 p.2.2.1).tail).foldl

@@ -389,7 +389,7 @@ theorem pseudoHyp {M : Mixture k d} (hM : M.Valid) {base u0 : Fin d → ℝ} (hu
       quad (diagonal (kappa (empCov (ptsR Y)))) v ≤
         (1 + δc) * quad (covW M (Separating.W (empCov (ptsR Y)))) v)
     {m : ℕ} (hm : 1 ≤ m) (hδm : δc ≤ 1 / (8 * m)) {η₀ : ℝ} (hη₀ : 0 ≤ η₀)
-    {out : SoS.Solver.Output} {E : PseudoExpectation (Fin d) (2 * m)} (hE : SolPE m Y η₀ out E)
+    {out : SoS.Solver.RawPoly} {E : PseudoExpectation (Fin d) (2 * m)} (hE : SolPE m Y η₀ out E)
     {e : ℝ}
     (hΦ : coeffNorm1 (empPoly (whiten (ptsR Y)) (2 * m) -
       popPoly M.w (acoef M u0 t) (uhat M (Separating.W (empCov (ptsR Y))) u0)
@@ -545,8 +545,8 @@ theorem exists_good_dir (hk : 2 ≤ k) (hd : 0 < d) {M : Mixture k d} (hM : M.Va
     exact_mod_cast (Separating.acc_pos _).le
   obtain ⟨hNU, heU, hDU1, hDU2, hδU, hγU1⟩ := hsmall _ (one_le_sCol wmin) (sCol_le_tCol wmin) _
     hγU0 (acc_progUY_le hLb Y)
-  have hPU := pseudoHyp hM hu0 hμ hC hδc0 hcmp (one_le_sCol wmin) hδU (by positivity)
-    hU.toSolPE (hΦ _ (sCol_le_tCol wmin))
+  have hPU := pseudoHyp hM hu0 hμ hC hδc0 hcmp (one_le_sCol wmin) hδU
+    (mul_nonneg zero_le_two hγU0) hU.toSolPE (hΦ _ (sCol_le_tCol wmin))
   by_cases hT : (5 * (sCol wmin : ℝ)) ^ sCol wmin ≤
     EU (empPoly (whiten (ptsR Y)) (2 * sCol wmin))
   · -- case U: the upper program is used

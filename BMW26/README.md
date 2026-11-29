@@ -18,7 +18,7 @@ different route (see [below](#how-the-proof-is-implemented)).
 | Result | Lean name | Content |
 | --- | --- | --- |
 | Theorem 1.2 | `hypercube_recovery` | For every `c` there are `C` and a polynomial-time algorithm that, given a sample of `Q_d(p)` with `p ≥ C log d / d` whose vertices have been renamed, recovers the hidden vectors of all but `2^d / d^c` vertices, up to an automorphism of `Q_d`, with probability `1 - o_d(1)`. |
-| Theorem 4.1 | `sos_fkn` | The constraints `∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - δ`, `f(x)² = 1`, `δ ≥ 0` prove `∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - Kδ` in degree `4`, by a proof in which `δ` appears only as the monomial `δ` and whose coefficients are at most `2^(K (d + 1))` in absolute value; also with `δ` replaced by any polynomial of degree at most `2`. |
+| Theorem 4.1 | `sos_fkn` | For every polynomial `q` of degree at most `2` in place of `δ`, the constraints `∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - q`, `q ≥ 0`, `f(x)² = 1` prove `∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - K q` in degree `4` and width `1`, by a proof of size at most `K^(d + 1) (1 + ‖q‖₁)`. |
 | Lemma 5.1 | `spectral_concentration` | For every `ε > 0` and `C₁, C₂`, if `p ≥ C log d / d`, then with probability at least `1 - 1/d^C₁` some set `R` of at most `2^d / d^C₂` vertices has `\|gᵀ(L' - pL)g\| ≤ ε p gᵀLg + d² ∑_{x ∈ R} (g x - ḡ)²` for every `g`. |
 
 * **The model** ([Model.lean](Model.lean)): `Q_d(p)` keeps each edge of the hypercube
@@ -32,17 +32,16 @@ different route (see [below](#how-the-proof-is-implemented)).
   coordinates and a sign flip of each), and `1/d^O(1)` is `d^(-c)` for every `c`, with `C` and the
   algorithm depending on `c`.
 * **Theorem 4.1** is stated with the sum-of-squares proofs of
-  `Background/SumOfSquares/Proof.lean`, in the variables `f(x)` and `δ`, in two parts. The first
-  is the paper's statement with its "`δ` only appears in degree-1 monomials", literally: in every
-  term `p_S ∏_{i ∈ S} fᵢ` of the proof, every monomial containing `δ` is `δ`. The second is what
-  the clause is used for: `δ` can be replaced by any polynomial of degree at most `2` (Lemma 6.3
-  substitutes `δ = (⟨f, Lf⟩ - 2)/2`). The statement also bounds the coefficients of the proof, which the
-  paper does not: every coefficient of the constraints, the goal and the multipliers is at most
-  `2^(b + K (d + 1))` in absolute value (`b = 0` for `δ`), that is `2^b · poly(n)` with `n = 2^d`.
-  This is `SoS.DerivesWithin`, which the background calls bit complexity, but only magnitudes are
-  bounded: the coefficients are real, with no bound on the length of an encoding. Such a bound is
-  what lets the theorem apply to pseudo-expectations that satisfy the constraints only
-  approximately, as those of a solver do.
+  [sos-lean](https://github.com/raresbuhai/sos-lean) (`SoS.Derives`), in the variables `f(x)` and
+  `δ`. The paper's "`δ` only appears in degree-1 monomials" is stated as what it is used for: `δ`
+  can be replaced by any polynomial `q` of degree at most `2` (Lemma 6.3 substitutes
+  `δ = (⟨f, Lf⟩ - 2)/2`), and `q = δ` is the theorem itself; the literal reading, about the
+  monomials of the terms of the proof, is not stated. The proof has width `1` (every term uses at
+  most one inequality), and the statement bounds its size, which the paper does not: at most
+  `K^(d + 1) (1 + ‖q‖₁)`, that is `poly(n) (1 + ‖q‖₁)` with `n = 2^d`, where `‖·‖₁` is the sum of
+  the absolute values of the coefficients. The size is what approximate soundness pays for
+  (`SoS.Derives.neg_le_apply`), so the theorem applies to pseudo-expectations that satisfy the
+  constraints only approximately, as those of a solver do.
 * **Lemma 5.1** is stated with quadratic forms (`BMW26.lapForm`), for every `ε > 0` and all real
   `C₁, C₂`.
 
@@ -55,7 +54,7 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
 The algorithm ([Alg/Algorithm.lean](Alg/Algorithm.lean)) solves the degree-`4` sum-of-squares
 program of Section 6 (Boolean, balance and cut constraints, with the edge density estimated from
 the number of edges and the slack `δ = d^-(c+7)`) with the solver of
-[../Background/SumOfSquares](../Background/SumOfSquares/README.md), and rounds its second moments
+[sos-lean](https://github.com/raresbuhai/sos-lean), and rounds its second moments
 `M_{uv} = Ẽ[f_u f_v]` without the Ma–Shi–Steurer rounding:
 
 * the program minimizes `∑_{u,v} Ẽ[f_u f_v]²`; the uniform mixture of the coordinate cuts has value
@@ -65,7 +64,7 @@ the number of edges and the slack `δ = d^-(c+7)`) with the solver of
   `±χ̂ᵢ`; a greedy clustering of these vectors keeps one per direction
   ([Round/Function.lean](Round/Function.lean), [Round/Correct.lean](Round/Correct.lean)).
 
-The algorithm does not use its coins. Its running time is proved with complexitylib's polynomial
+The algorithm does not use its coins. Its running time is proved with cslib-frontier's polynomial
 time calculus ([Alg/PolyTime.lean](Alg/PolyTime.lean)).
 
 ### The sum-of-squares certificate
@@ -77,9 +76,13 @@ constant on `±1`-valued `g`; a nonnegative quadratic form is a sum of squares (
 semidefinite matrices factor as `BᵀB`). Polynomial identities are checked at every real point
 (`MvPolynomial.funext`). [SoS/FKN.lean](SoS/FKN.lean) proves Theorem 4.1 as one sum-of-squares
 identity, with the constant `6`; it uses that `ℓ² - 1` has no Fourier mass on level `1`, in place
-of a separate bound on `f̂(∅)`. Its multipliers have coefficients summing to at most `2^(40(d + 4))`
-in absolute value; [Paper/FKN.lean](Paper/FKN.lean) carries this bound to the statement, with
-`K = 200`, and tracks where `δ` appears: only in `10 (∑ᵢ ⟨f, χᵢ⟩² - (1 - δ))` and `190 δ`.
+of a separate bound on `f̂(∅)`. The proof has size at most `2^(40(d + 4))`;
+[Paper/FKN.lean](Paper/FKN.lean) renames its variables to those of the statement
+(`SoS.Derives.subst`) and adds `10 (∑ᵢ ⟨f, χᵢ⟩² - (1 - q))` and `(K - 10) q`, with `K = 2^200`, the
+one constant of the statement, which also bounds the size. The certificate of
+[SoS/Main.lean](SoS/Main.lean) has size at most `2^(200(d + 4))`, and the solver's accuracy
+`2^-(n² + 10)` makes the error of approximate soundness negligible
+([Assembly.lean](Assembly.lean)).
 
 ### Spectral concentration
 
@@ -97,7 +100,7 @@ in absolute value; [Paper/FKN.lean](Paper/FKN.lean) carries this bound to the st
 * the low- and high-degree parts are put together by Cauchy–Schwarz (in place of a Schur
   complement), on `g` minus its mean for the paper's form.
 
-Bernstein's inequality is TauCeti's (`Imported/TauCeti/Probability/Moments/Bernstein.lean`);
+Bernstein's inequality is Tau Ceti's (`TauCeti.Probability.Moments.Bernstein`);
 independent coins on a probability space are in [Prob/Coins.lean](Prob/Coins.lean), and
 [Prob/Percolation.lean](Prob/Percolation.lean) reads `Q_d(p)`, its half-cubes and its edge counts
 on them.

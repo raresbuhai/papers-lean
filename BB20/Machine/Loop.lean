@@ -1,8 +1,8 @@
 module
 
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Streaming
-public import Complexity.Computability.Machines.Turing.MultiTape.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Streaming
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial
 public import Background.Encoding
 public import BB20.Machine.LoopCount
 
@@ -17,7 +17,7 @@ polynomial-time certificates, the bound is linear in the number of rounds, which
 exponential in the input.
 
 The rounds are driven by a unary count produced in linear time (repeated multiplication of a
-unary number by `b`), and iterated with complexitylib's streaming loop
+unary number by `b`), and iterated with cslib-frontier's streaming loop
 (`Turing.MultiTapeTM.ComputableTidilyInTimeAndSpace.iterate_unary_stream_sum`), which charges each
 round only its own cost. The loop is `BB20.Machine.Loop.iterate_finish`, the unary count is
 `BB20.Machine.Loop.count_inO` (built on `BB20.Machine.Loop.unaryPow`), and the bounds of the pieces

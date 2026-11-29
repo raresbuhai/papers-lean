@@ -129,20 +129,20 @@ theorem roundPoly_homogeneous (p : QPoly d) (prec r : ℕ)
   exact hp (mem_support_iff.mp ha)
 
 theorem rounding_norm (p : QPoly d) (prec r : ℕ) (hp : p.IsHomogeneous r) :
-    SoS.coeffNorm1 (SoS.toReal (roundPoly prec p - p)) ≤
+    SoS.coeffNorm1 (toReal (roundPoly prec p - p)) ≤
       (d + 1 : ℝ) ^ r / (2 : ℝ) ^ prec := by
-  have hhom : (SoS.toReal (roundPoly prec p - p)).IsHomogeneous r :=
+  have hhom : (toReal (roundPoly prec p - p)).IsHomogeneous r :=
     ((roundPoly_homogeneous p prec r hp).sub hp).map (algebraMap ℚ ℝ)
   have hc (a : Fin d →₀ ℕ) :
-      |(SoS.toReal (roundPoly prec p - p)).coeff a| ≤ 1 / (2 : ℝ) ^ prec := by
-    simpa [SoS.toReal, coeff_map, roundPoly_coeff] using roundRat_error prec (p.coeff a)
-  have hcard : ((SoS.toReal (roundPoly prec p - p)).support.card : ℝ) ≤
+      |(toReal (roundPoly prec p - p)).coeff a| ≤ 1 / (2 : ℝ) ^ prec := by
+    simpa [toReal, coeff_map, roundPoly_coeff] using roundRat_error prec (p.coeff a)
+  have hcard : ((toReal (roundPoly prec p - p)).support.card : ℝ) ≤
       (d + 1 : ℝ) ^ r := by
-    have hs := SoS.card_support_le (SoS.toReal (roundPoly prec p - p))
+    have hs := MvPolynomial.card_support_le (toReal (roundPoly prec p - p))
     rw [Fintype.card_fin] at hs
     have ht := hs.trans (Nat.pow_le_pow_right (Nat.succ_pos d) hhom.totalDegree_le)
     exact_mod_cast ht
-  simpa only [div_eq_mul_inv, one_mul] using (SoS.coeffNorm1_le hc).trans
+  simpa only [div_eq_mul_inv, one_mul] using (SoSKit.coeffNorm1_le_card_mul hc).trans
     (mul_le_mul_of_nonneg_right hcard (by positivity))
 
 theorem subst_lin (P : Mat d) (a : Vec d) : subst P (lin a) = lin (Pᵀ *ᵥ a) := by
@@ -223,7 +223,7 @@ theorem dev_norm {M : ℕ → RPoly d} {s : ℕ} {W : ℝ} (hW : 2 ≤ W)
     calc _ ≤ W ^ s * (W ^ 2) ^ s := mul_le_mul ha (IdentAux.norm_pow h₂ s)
           (SoS.coeffNorm1_nonneg _) (by positivity)
       _ = W ^ (3 * s) := by rw [← pow_mul, ← pow_add]; congr 1; omega
-      _ ≤ _ := SoS.pow_le_pow_of_two_le hW (by omega)
+      _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW (by omega)
   exact (SoS.coeffNorm1_sub_le _ _).trans (by linarith)
 
 end

@@ -30,7 +30,7 @@ def IdCovResultSpec (cap : ℕ) (w β : ℚ) (M : ℕ → QPoly d)
     ∀ {m : ℕ} (D : Data m d) γ, m ≤ cap →
       0 < w → w ≤ 1 / 2 → 0 < β → β ≤ 1 / 4 →
       D.Valid (w / 2) γ → γ ≤ gammaStar β →
-      momentCertificate D (fun r ↦ SoS.toReal (M r)) (tDegree w) (etaStar w β / 4) →
+      momentCertificate D (fun r ↦ toReal (M r)) (tDegree w) (etaStar w β / 4) →
       Covers Y.proj {u | sqnorm u = 1 ∧ qform D.cov u ≤ tauStar β} β
 
 

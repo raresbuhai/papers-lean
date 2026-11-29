@@ -1,7 +1,7 @@
 module
 
 public import Background.Encoding
-public import Complexity.Computability.Complexity.Classes.Promise.Reduction
+public import CslibFrontier.Computability.Complexity.Classes.Promise.Reduction
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
@@ -26,7 +26,7 @@ bipartite instances (`UniqueGames.UGC`).
 * **The Unique Games Conjecture on graphs** (`UniqueGames.KhotUGC`): there is `ε₀ > 0` such that
   for every `ε ∈ (0, ε₀]` there is a number `R` of labels for which telling simple instances on
   graphs with `R` labels and value at least `1 - ε` from those of value at most `ε` is NP-hard
-  (complexitylib's `Cslib.Complexity.PromiseProblem.NPHard`, under deterministic polynomial-time
+  (cslib-frontier's `Cslib.Complexity.PromiseProblem.NPHard`, under deterministic polynomial-time
   reductions from every problem in `NP`). Khot states the conjecture with completeness `1 - η` and
   soundness `ζ` for all small `η, ζ > 0`; this is the case `η = ζ = ε`, which that form implies.
   A bipartite instance is an instance on a graph, so the conjecture for bipartite instances (Khot's

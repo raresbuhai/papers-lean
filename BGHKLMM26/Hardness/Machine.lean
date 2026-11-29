@@ -12,7 +12,7 @@ Certificates (`Turing.MultiTapeTM.ComputableInPolyTime`) for the number of coins
 
 The pieces are in `BGHKLMM26/Hardness/MachineList.lean`: the decoder of an edge and the adjacency
 table of the output are rewritten as functions on lists (the points of the cube as lists of bits,
-`π x` by looking up `x[π(j)]`), and each is certified with complexitylib's list and number rules.
+`π x` by looking up `x[π(j)]`), and each is certified with cslib-frontier's list and number rules.
 The greedy simplification is a fold whose state, the kept edges, is a sublist of the sampled edges,
 so its encoding is never longer than theirs. Every length is polynomial since `R`, `b`, `D` and `Δ`
 are constants: `nVert ≤ |cs| 2^R`, `samples = nVert D` and `blockLen = 2t + R + R b` with

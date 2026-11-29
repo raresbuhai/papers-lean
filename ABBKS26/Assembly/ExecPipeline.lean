@@ -149,9 +149,9 @@ theorem run_polytime (S : ScheduleCode) (hS : ScheduleSpec S)
       encPadded encBool := (bool_not.comp (optionIsSome hs)).of_enc_eq fun q ↦ by
     dsimp only [Function.comp_apply]
     cases frontL S B L mode q <;> rfl
-  exact SoS.PolyTime.ite_prop (.of_tidy
+  exact ite_decide (.of_tidy
       (ComputableTidilyInPolyTime.binary_le' hk.tidy (ComputableTidilyInPolyTime.const 1))) hz
-    (SoS.PolyTime.ite_prop (valid_polytime.comp hx)
+    (ite_decide (valid_polytime.comp hx)
       (ite' hnone hz hout) hz)
 
 theorem run_zero (S : ScheduleCode) (B : RefineCode) (L : LearnCode) (T : TestCode)

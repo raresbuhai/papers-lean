@@ -278,7 +278,7 @@ theorem coefficient_bound
   have hB : 0 ≤ 2 + 3.63 / w := by positivity
   have hb (v : Vec d) : 0 ≤ eval v (p + nsq ^ 2) ∧
       eval v (p + nsq ^ 2) ≤ (2 + 3.63 / w) * sqnorm v ^ 2 := by
-    have hc := SoS.Correct.eval_nonneg_of_isSumSq h v
+    have hc := (h.map (eval v)).nonneg
     simp only [map_sub, map_mul, map_pow, eval_C, eval_nsq] at hc
     have hs := Rounding.DetRoundAux.sqnorm_nonneg v
     have hdiff : |eval v p - eval v (phi4 F)| ≤ sqnorm v ^ 2 := by

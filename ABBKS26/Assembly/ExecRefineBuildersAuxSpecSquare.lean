@@ -101,7 +101,8 @@ theorem encoding_envelope (d p b z : ℕ) (v : Vector)
     (hz : 2 ≤ z) (hd : d ≤ z) (hpb : b + p + 1 ≤ z ^ 4) :
     (encStatistic (run d p b v)).length ≤ 200 * z ^ 6 := by
   have hzero : (encRat 0).length ≤ 6 := by
-    simpa using SoS.PolyTime.length_encRat_le_of_small (SoS.PolyTime.small_zero 0 0)
+    simpa [solver_encRat] using
+      SoS.Solver.PolyTime.length_encRat_le_of_small (SoS.Solver.PolyTime.small_zero 0 0)
   have hZ : 1 ≤ z ^ 4 := one_le_pow₀ (by omega)
   have hcoeff : 24 * (b + p) + 37 ≤ 37 * z ^ 4 := by omega
   have hsimple : (encStatistic (run d p b v)).length ≤

@@ -1,7 +1,7 @@
 module
 
 public import BGHKLMM26.IntGap.Instance
-public import Complexity.Foundations.BooleanAnalysis.Hypercontractivity
+public import CslibFrontier.Foundations.BooleanAnalysis.Hypercontractivity
 public import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -21,7 +21,7 @@ the functions `rep Q + χ_s` of the left vertices `(Q, Z)` are distinct for each
 (`BGHKLMM26.IntGap.Snd.cubeEquiv`), `Σ_g c_Z(g)² = 2^{2^k} 4^z Σ_{S ∩ Z = ∅} 1̂_A(S)²`
 (`BGHKLMM26.IntGap.Snd.sum_sq_count`), and a uniform `z`-set `Z` avoids `S` with probability
 `C(N - |S|, z) / C(N, z) ≤ ρ^{|S|}`, `ρ = 1 - η`. So the second moment is at most
-`Stab_ρ(1_A) ≤ ‖1_A‖²_{1+ρ} = μ^{2/(1+ρ)}` (complexitylib's `noiseStability_le_lpNorm_sq`), and
+`Stab_ρ(1_A) ≤ ‖1_A‖²_{1+ρ} = μ^{2/(1+ρ)}` (cslib-frontier's `noiseStability_le_lpNorm_sq`), and
 `value² ≤ μ^{2/(1+ρ) - 1} = μ^{η/(2-η)} ≤ N^{-η/4}`, so `value ≤ N^{-η/8}`. The hypothesis
 `1 ≤ k` is not needed.
 -/

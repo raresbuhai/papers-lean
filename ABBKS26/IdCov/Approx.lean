@@ -93,7 +93,7 @@ theorem closeness
   let B : ℝ := (s : ℝ) ^ 2 * 2 ^ (2 * s - 2)
   let T : RPoly d := C B * nsq ^ (2 * s - 2)
   have hT : IsSumSq T :=
-    SoS.isSumSq_C_mul (by dsimp [B]; positivity) (SoS.isSumSq_pow hN _)
+    SoS.isSumSq_C_mul (by dsimp [B]; positivity) (hN.pow _)
   have hp : IsSumSq (C (η * B) * nsq ^ (2 * s) -
       (M 2 ^ s - moment D 2 ^ s) ^ 2) := by
     have hh := SoSKit.telescoping (M 2) (moment D 2) 2 (by norm_num)
@@ -121,7 +121,7 @@ theorem closeness
     ring
   have hpad := SoS.isSumSq_C_mul
     (mul_nonneg hη (sub_nonneg.mpr (error_constant_bound hs)))
-    (SoS.isSumSq_pow hN (2 * s))
+    (hN.pow (2 * s))
   convert hlocal.add hpad using 1
   simp only [B, gammaD, C_mul, C_sub, C_add]
   ring
@@ -133,7 +133,7 @@ theorem transfer
     (he : 0 < ε) (hM : momentCertificate D M t η)
     (hW : NormLedger D M t π ε W) :
     ∀ f ∈ system (moment D) t (2 * ε + 2 * η * gammaD t),
-      SoS.DerivesNq (system M t ε) f.totalDegree (W ^ (16 * t + 1)) 1 f := by
+      LinDerives (system M t ε) f.totalDegree (W ^ (16 * t + 1)) f := by
   have hWpos : 0 < W := (one_div_pos.mpr he).trans_le hW.2.2.1
   have hW1 : 1 ≤ W := by
     have hp : π ≤ 1 := IdentAux.pi_le_one D hD
@@ -143,7 +143,7 @@ theorem transfer
   simp only [system, List.mem_append, List.mem_singleton, List.mem_filter,
     List.mem_map, List.mem_range, ne_eq, decide_eq_true_eq] at hf
   rcases hf with rfl | ⟨⟨j, hj, rfl⟩, hz⟩
-  · apply SoS.DerivesNq.of_mem _ le_rfl (one_le_pow₀ hW1)
+  · apply LinDerives.of_mem _ le_rfl (one_le_pow₀ hW1)
     simp [system]
   · let s := j + 2
     have hs : 2 ≤ s ∧ s ≤ 2 * t := by dsimp [s]; omega
@@ -165,13 +165,13 @@ theorem transfer
       have hn := IdentAux.quadratic_norms D π γ hD
       have hQ := hn.2.trans hb.2.2.1
       have hS := hn.1.trans hb.2.2.1
-      have hh := SoS.add_le_pow_succ (c := 1) hW2
+      have hh := SoSKit.add_le_pow_succ (c := 1) hW2
         (by simpa using hQ) (by simpa using hS)
       exact (SoS.coeffNorm1_add_le _ _).trans (by simpa using hh)
     have hm : SoS.coeffNorm1 (dev M s) ≤ 2 * W ^ (4 * s) := by
       apply ApproxAux.dev_norm hW2 ha hm₂
       exact (hW.2.2.2.1 s (by omega) hs.2).trans
-        (SoS.pow_le_pow_of_two_le hW2 (by omega))
+        (SoSKit.pow_le_pow_of_two_le hW2 (by omega))
     have hp : SoS.coeffNorm1 (dev (moment D) s) ≤ 2 * W ^ (4 * s) := by
       apply ApproxAux.dev_norm hW2 ha hp₂
       simpa only [show 4 * s = 2 * (2 * s) by omega] using
@@ -184,7 +184,7 @@ theorem transfer
     have hG : IsSumSq G := by
       have hc := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 2)
         (closeness D M t s π γ η hD hη hsmall hs hM)
-      convert hc.add (SoS.isSumSq_sq (2 * dev M s - dev (moment D) s)) using 1
+      convert hc.add (IsSumSq.sq (2 * dev M s - dev (moment D) s)) using 1
       simp only [G, C_mul, map_ofNat]
       ring
     have hmh := dev_homogeneous M s (hM.1 1 (by omega) (by omega))
@@ -214,7 +214,7 @@ theorem transfer
               (SoS.coeffNorm1_nonneg _) (by positivity)
           _ = 2 * W ^ (4 * t + 2 + 2 * s) := by rw [pow_add]; ring
           _ ≤ _ := mul_le_mul_of_nonneg_left
-              (SoS.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
+              (SoSKit.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
       have hsq {p : RPoly d} (hn : SoS.coeffNorm1 p ≤ 2 * W ^ (4 * s)) :
           SoS.coeffNorm1 (p ^ 2) ≤ 4 * W ^ (16 * t) := by
         calc _ ≤ (2 * W ^ (4 * s)) ^ 2 := IdentAux.norm_pow hn _
@@ -222,7 +222,7 @@ theorem transfer
             rw [mul_pow, ← pow_mul, show 4 * s * 2 = 8 * s by omega]
             norm_num
           _ ≤ _ := mul_le_mul_of_nonneg_left
-              (SoS.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
+              (SoSKit.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
       have hm' : SoS.coeffNorm1 (2 * dev M s ^ 2) ≤ 8 * W ^ (16 * t) := by
         have hh := SoS.coeffNorm1_C_mul (2 : ℝ) (dev M s ^ 2)
         norm_num only [map_ofNat, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at hh
@@ -235,8 +235,8 @@ theorem transfer
         (hM.1 s (by omega) hs.2)).totalDegree_le
     have hA := (IdentAux.constraint_derives M t s ε hs hd).smul
       (by norm_num : (0 : ℝ) ≤ 2)
-    have hB := SoS.DerivesNq.ofIsSOS (q := 1) (system M t ε)
-      (by simpa only [SoS.IsSOS, SoS.toReal_real] using hG) hGd hGn
+    have hB := LinDerives.of_isSumSq (system M t ε)
+      hG hGd hGn
     have hsum := (hA.add hB).congr
       (show C (2 : ℝ) * constraint M ε s + G =
         constraint (moment D) (2 * ε + 2 * η * gammaD t) s by
@@ -246,7 +246,7 @@ theorem transfer
       IsHomogeneous.totalDegree
         (constraint_homogeneous _ _ _ (homogeneity D 2 0).1 (homogeneity D (2 * s) 0).1)
         hz
-    change SoS.DerivesNq _ (constraint (moment D) _ s).totalDegree _ _ _
+    change LinDerives _ (constraint (moment D) _ s).totalDegree _ _
     rw [hdegree]
     apply hsum.mono le_rfl
     have hP : 1 ≤ W ^ (16 * t) := one_le_pow₀ hW1
@@ -264,10 +264,10 @@ theorem feasibility
   let φ : RPoly d →ₐ[ℝ] RPoly d := aeval (fun i ↦ lin ((1 - R) i))
   have hC (c : ℝ) : φ (C c) = C c := aeval_C _ _
   have hz : φ (dev (moment D) s) = 0 := subst_dev_zero D hD.1.2.2.1 R hR hm s
-  have he := SoS.isSumSq_map φ (closeness D M t s π γ η hD hη hsmall ⟨hs, ht⟩ hM)
-  have hN : IsSumSq (φ nsq) := SoS.isSumSq_map φ (IsSumSq.sum_sq _ _)
+  have he := (closeness D M t s π γ η hD hη hsmall ⟨hs, ht⟩ hM).map φ
+  have hN : IsSumSq (φ nsq) := (IsSumSq.sum_sq _ _).map φ
   have hpad := SoS.isSumSq_C_mul (sub_nonneg.mpr hε)
-    (SoS.isSumSq_pow hN (2 * s))
+    (hN.pow (2 * s))
   simp only [map_sub, map_mul, map_pow, hC, hz, sub_zero] at he
   change IsSumSq (φ (constraint M ε s))
   convert hpad.add he using 1
@@ -277,9 +277,9 @@ theorem feasibility
 /-- Rounding moments before nested solving makes precision independent of sample size. -/
 theorem rounding
     (D : Data k d) (M : ℕ → QPoly d) (t p : ℕ) (η : ℝ)
-    (hη : 0 < η) (hM : momentCertificate D (fun r ↦ SoS.toReal (M r)) t η)
+    (hη : 0 < η) (hM : momentCertificate D (fun r ↦ toReal (M r)) t η)
     (hp : (d + 1 : ℝ) ^ (4 * t) / Real.sqrt η ≤ (2 : ℝ) ^ p) :
-    momentCertificate D (fun r ↦ SoS.toReal (roundPoly p (M r))) t (4 * η) := by
+    momentCertificate D (fun r ↦ toReal (roundPoly p (M r))) t (4 * η) := by
   have hq (s : ℕ) (hs : 1 ≤ s) (ht : s ≤ 2 * t) :
       (M (2 * s)).IsHomogeneous (2 * s) :=
     IsHomogeneous.of_map (algebraMap ℚ ℝ).injective (hM.1 s hs ht)
@@ -287,7 +287,7 @@ theorem rounding
   · intro s hs ht
     exact (roundPoly_homogeneous _ _ _ (hq s hs ht)).map (algebraMap ℚ ℝ)
   · intro s hs ht
-    let E : RPoly d := SoS.toReal (roundPoly p (M (2 * s)) - M (2 * s))
+    let E : RPoly d := toReal (roundPoly p (M (2 * s)) - M (2 * s))
     have hhom : E.IsHomogeneous (2 * s) :=
       ((roundPoly_homogeneous _ _ _ (hq s hs ht)).sub (hq s hs ht)).map
         (algebraMap ℚ ℝ)
@@ -302,16 +302,16 @@ theorem rounding
       simpa only [Real.sq_sqrt hη.le] using
         pow_le_pow_left₀ (SoS.coeffNorm1_nonneg _) hnorm 2
     have hN : IsSumSq ((nsq : RPoly d) ^ (2 * s)) :=
-      SoS.isSumSq_pow (IsSumSq.sum_sq _ _) _
+      (IsSumSq.sum_sq _ _).pow _
     have he : IsSumSq (C η * nsq ^ (2 * s) - E ^ 2) := by
       convert (SoS.isSumSq_C_mul (sub_nonneg.mpr hnorm2) hN).add
         (SoSKit.l1_square E (2 * s) hhom) using 1
       rw [C_sub]
       ring
     have ho := hM.2 s hs ht
-    have htri := SoSKit.two_squares E (-(SoS.toReal (M (2 * s)) - moment D (2 * s)))
+    have htri := SoSKit.two_squares E (-(toReal (M (2 * s)) - moment D (2 * s)))
     convert (SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 2) (he.add ho)).add htri using 1
-    simp only [E, SoS.toReal, map_sub, C_mul, map_ofNat]
+    simp only [E, toReal, map_sub, C_mul, map_ofNat]
     ring
 
 end

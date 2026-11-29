@@ -106,7 +106,7 @@ variable {w : Fin k → ℝ}
 theorem isProbabilityMeasure_noiseLaw (hw1 : ∑ i, w i = 1) (hw : ∀ i, 0 ≤ w i) :
     IsProbabilityMeasure (noiseLaw w d) := by
   constructor
-  simp only [noiseLaw, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply, smul_eq_mul]
+  simp only [noiseLaw, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
   have h1 : ∀ i : Fin k, ((gaussPi d).map (fun x ↦ (i, x))) Set.univ = 1 := fun i ↦ by
     rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]
   simp only [h1, mul_one]
@@ -397,7 +397,7 @@ open scoped MatrixOrder
 theorem Mixture.isProbabilityMeasure_law {M : Mixture k d} (hM : M.Valid)
     (hw : ∀ i, 0 ≤ M.w i) : IsProbabilityMeasure M.law := by
   constructor
-  simp only [Mixture.law, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
+  simp only [Mixture.law, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul]
   have h1 : ∀ i : Fin k, ((multivariateGaussian (WithLp.toLp 2 (M.μ i)) M.S).map
       (fun y ↦ (i, y))) Set.univ = 1 := fun i ↦ by

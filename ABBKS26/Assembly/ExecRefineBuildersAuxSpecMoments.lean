@@ -94,7 +94,7 @@ theorem input_agrees (F : FrameCode) (ps : ℕ → StepParams)
 
 theorem run_agrees (F : FrameCode) (M : MomentCode) (ps : ℕ → StepParams)
     (x : Fin n → Fin d → ℚ) (fuel h : ℕ) (P : Finset (Fin n)) (hh : h < k) :
-    (run F M (args k ps x h P, fuel)).toPoly d =
+    ratPoly d (run F M (args k ps x h P, fuel)) =
       momentProc M (ABBKS26.RefineAux.affinePoints x
         (SpecFrame.frame F (ps h) x fuel P).transform 0) P {4}
         ((ps h).w / 2) (ps h).contamination fuel 4 := by
@@ -160,10 +160,10 @@ theorem prepared_certificate (F : FrameCode) (hF : FrameSpec F)
     let A := ABBKS26.RefineAux.affineReference
       (ABBKS26.RefineAux.roundedReference M ω r P I hI)
       ((SpecFrame.frame F (ps h) x fuel P).transform.map (algebraMap ℚ ℝ)) 0
-    let Q := (run F MC (args k ps x h P, fuel)).toPoly d
-    (SoS.toReal Q).IsHomogeneous 4 ∧
+    let Q := ratPoly d (run F MC (args k ps x h P, fuel))
+    (toReal Q).IsHomogeneous 4 ∧
       IsSumSq (MvPolynomial.C ((ps h).momentError : ℝ) * nsq ^ 4 -
-        (SoS.toReal Q - Robust.populationMoment A.model 4) ^ 2) := by
+        (toReal Q - Robust.populationMoment A.model 4) ^ 2) := by
   classical
   have hc := SpecFrame.prepared_close F hF ps x fuel h P M ε w η Δ D ω r I hI
     hx hp hf hh hl hP hnf
@@ -224,7 +224,7 @@ theorem prepared_certificate (F : FrameCode) (hF : FrameSpec F)
   rw [← run_agrees (k := k) F MC ps x fuel h P (by omega)] at hhom hsos
   refine ⟨hhom, ?_⟩
   have hmono := SoS.isSumSq_C_mul (sub_nonneg.mpr hb)
-    (SoS.isSumSq_pow (IsSumSq.sum_sq _ _) 4 : IsSumSq ((nsq : RPoly d) ^ 4))
+    ((IsSumSq.sum_sq _ _).pow 4 : IsSumSq ((nsq : RPoly d) ^ 4))
   convert hmono.add hsos using 1
   simp only [nsq, MvPolynomial.C_sub, sub_mul]
   ring
@@ -272,11 +272,11 @@ theorem prepared_quartic (F : FrameCode) (hF : FrameSpec F)
     let A := ABBKS26.RefineAux.affineReference
       (ABBKS26.RefineAux.roundedReference M ω r P I hI)
       ((SpecFrame.frame F (ps h) x fuel P).transform.map (algebraMap ℚ ℝ)) 0
-    let Q := (run F MC (args k ps x h P, fuel)).toPoly d
+    let Q := ratPoly d (run F MC (args k ps x h P, fuel))
     Q.IsHomogeneous 4 ∧
       IsSumSq (MvPolynomial.C
         (Centered.etaStar ((ps h).w / 2) (ps h).subspaceAccuracy : ℝ) * nsq ^ 4 -
-          (SoS.toReal Q - Centered.phi4 A.model) ^ 2) ∧
+          (toReal Q - Centered.phi4 A.model) ^ 2) ∧
       ∀ α, |Q.coeff α| ≤ 20 / ((ps h).w / 2) ^ 2 := by
   have hc := prepared_certificate F hF MC hMC ps x fuel h P M ε w η Δ D ω r I hI
     hx hp hf hh hl hP hnf
@@ -303,8 +303,8 @@ theorem prepared_quartic (F : FrameCode) (hF : FrameSpec F)
     hc.2, ?_⟩
   intro α
   have hb := Centered.coefficient_bound _ _ _ _ _ _ hd hπR heR hc.1 hc.2 α
-  rw [SoS.toReal, MvPolynomial.coeff_map] at hb
-  change |(((run F MC (args k ps x h P, fuel)).toPoly d).coeff α : ℝ)| ≤
+  rw [toReal, MvPolynomial.coeff_map] at hb
+  change |((ratPoly d (run F MC (args k ps x h P, fuel))).coeff α : ℝ)| ≤
     20 / (((ps h).w / 2 : ℚ) : ℝ) ^ 2 at hb
   exact_mod_cast hb
 

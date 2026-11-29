@@ -70,7 +70,7 @@ theorem ksRad_inj {N s : ℕ} (hN : 1 ≤ N) {r₀ : ℚ} (hr : 0 < r₀) {x x' 
     linarith
   · have h' : r₀ * t / ((N : ℚ) ^ 4 * (2 * s + 2)) = r₀ * t' / ((N : ℚ) ^ 4 * (2 * s + 2)) := by
       linarith
-    rw [div_left_inj' hc.ne', mul_right_inj' hr.ne'] at h'
+    rw [div_left_inj₀ hc.ne', mul_right_inj' hr.ne'] at h'
     exact_mod_cast h'
   · have := grid_sub_ge hN hr.le hx
     have := hsh ht' ht

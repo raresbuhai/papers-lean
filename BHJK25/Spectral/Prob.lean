@@ -21,7 +21,7 @@ namespace ProbAux
 /-- `μ_γ` is a finite measure for every `γ`. -/
 theorem isFiniteMeasure_eigLaw (γ : ℝ) : IsFiniteMeasure (eigLaw γ) := by
   constructor
-  rw [eigLaw, Measure.add_apply, Measure.smul_apply, Measure.smul_apply, smul_eq_mul, smul_eq_mul,
+  rw [eigLaw, add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
     Measure.restrict_apply MeasurableSet.univ, Set.univ_inter, Real.volume_Icc]
   exact ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _),
     ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top⟩

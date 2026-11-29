@@ -88,10 +88,10 @@ theorem planted_singleton (h : 2 * (k - 1) * ell k T n < n) (M : Tensor k n) :
       ∑ ω : Sample k T n, ∑ σ : Equiv.Perm (Fin n),
         if relabel σ (encode h ω) = M then 1 else 0 := by
   unfold planted
-  rw [dite_eq_left h, Measure.smul_apply, Measure.finsetSum_apply, smul_eq_mul]
+  rw [dite_eq_left h, smul_apply, sum_apply, smul_eq_mul]
   congr 1
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  rw [Measure.finsetSum_apply]
+  rw [sum_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [Measure.dirac_apply, Set.indicator_apply]
   simp only [Set.mem_singleton_iff, Pi.one_apply]

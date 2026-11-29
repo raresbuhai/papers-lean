@@ -9,7 +9,8 @@ The algorithm of [BKS23, Theorem 5.6 (1)], as a function on the encoded input
 (`BKS23.Algorithm.run1`), with a budget `L`:
 
 1. Read `n`, `k` and the non-edges, as in `BKS23.Algorithm.run`.
-2. Run the sum-of-squares solver on the clique program of degree `6` (`solverInput x 0`).
+2. Run the sum-of-squares solver on the clique program of degree `6` (`solverInput x 0`), and
+   read its moments (`BKS23.Algorithm.moments`).
 3. For every vertex `i`, form `S_i = {j | Ẽ[wᵢ] ≤ 2 Ẽ[wᵢ wⱼ]}` (`BKS23.Algorithm.roundSet` with the
    tuple `[i]`), and for every threshold `τ ≤ n` the refinement
    `{v | v has at least τ neighbours in S_i}` (`BKS23.Algorithm.refineSet`).
@@ -51,8 +52,7 @@ def delta1 (n k : ℕ) : ℕ := k * k / (n * (Nat.log 2 n + 1)) + 1
 /-- **The algorithm of Theorem 5.6 (1)** with budget `L`. -/
 def run1 (p : Input × ℕ) : Output :=
   cleanupL p.1.2.1 (delta1 (numV p.1) p.1.2.1) (nonEdges (numV p.1) p.1.2.2)
-    (candidates1 (numV p.1) (nonEdges (numV p.1) p.1.2.2)
-      (SoS.Core.core (solverInput p.1 0, p.2)))
+    (candidates1 (numV p.1) (nonEdges (numV p.1) p.1.2.2) (moments p.1 0 p.2))
 
 /-- **The algorithm of Theorem 5.6 (1)**, with the solver's budget. It does not use its coins. -/
 def alg1 (xr : Input × List Bool) : Output :=
@@ -142,11 +142,11 @@ than `Δ` vertices, and has at most `(n/k)(1 + 2nΔ/k²)` entries. -/
 theorem alg1_spec {n k : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (hS : G.IsNClique k S)
     (r : List Bool) :
     ∃ E : PseudoExpectation (Fin n) (deg 0),
-      E.ApproxSatisfies (Clique.problem n k (deg 0) (nonEdges n (adjBits G))).system
-        ((accη n 0 : ℝ) + (accγ n 0 : ℝ)) 0 ∧
+      E.ApproxSatisfies (Clique.realSystem n k (deg 0) (nonEdges n (adjBits G)))
+        ((accη n 0 : ℝ) + (accγ n 0 : ℝ)) ∧
       (∀ E' : PseudoExpectation (Fin n) (deg 0),
-        E'.ApproxSatisfies (Clique.problem n k (deg 0) (nonEdges n (adjBits G))).system
-          (accη n 0 : ℝ) 0 →
+        E'.ApproxSatisfies (Clique.realSystem n k (deg 0) (nonEdges n (adjBits G)))
+          (accη n 0 : ℝ) →
         (Clique.problem n k (deg 0) (nonEdges n (adjBits G))).objective E ≤
           (Clique.problem n k (deg 0) (nonEdges n (adjBits G))).objective E' + (accγ n 0 : ℝ)) ∧
       (∀ l ∈ alg1 (input G k, r), G.IsNClique k (vertexSet n l)) ∧
@@ -159,21 +159,16 @@ theorem alg1_spec {n k : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (hS
         ((alg1 (input G k, r)).length : ℝ) ≤ n / k * (1 + 2 * n * delta1 n k / (k : ℝ) ^ 2)) := by
   classical
   set L := nonEdges n (adjBits G)
-  have hP := Clique.valid (k := k) (ℓ := deg 0) (L := L) ⟨3, by simp [deg]⟩ (by simp [deg]) hS
-    (onlyNonEdges G)
-  have hη : (0 : ℚ) < accη n 0 := by unfold accη; positivity
-  have hγ : (0 : ℚ) < accγ n 0 := by unfold accγ; positivity
-  have hc := SoS.Correct.core_correct _ hP _ _ hη hγ
   have hsi : solverInput (input G k) 0 = (Clique.problem n k (deg 0) L, accη n 0, accγ n 0) := by
     simp only [solverInput, numV_input, problemN_eq]
     rfl
-  set B := budget (Clique.problem n k (deg 0) L, accη n 0, accγ n 0) with hB
-  set out := SoS.Core.core ((Clique.problem n k (deg 0) L, accη n 0, accγ n 0), B) with hout
-  obtain ⟨E, hM, hA, hopt⟩ := hc
+  obtain ⟨B, hB⟩ : ∃ B, budget (Clique.problem n k (deg 0) L, accη n 0, accγ n 0) = B := ⟨_, rfl⟩
+  obtain ⟨E, hM, hA, hopt⟩ := exists_solver_pe G hS hB
+  set out := (Core.core ((Clique.problem n k (deg 0) L, accη n 0, accγ n 0), B)).getD [] with hout
   -- The output.
   set C := candidates1 n L out with hC
   have halg : alg1 (input G k, r) = cleanupL k (delta1 n k) L C := by
-    simp only [alg1, hsi, run1, numV_input]
+    simp only [alg1, run1, moments, hsi, numV_input, hB]
     rfl
   have hmap : (alg1 (input G k, r)).map (vertexSet n) =
       Cleanup.cleanup G k (delta1 n k) (C.map (vertexSet n)) := by
@@ -185,7 +180,7 @@ theorem alg1_spec {n k : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (hS
     exact Cleanup.isNClique_of_mem_cleanup this
   · rw [hmap]
     refine Cleanup.mem_cleanup (List.mem_map.2 ⟨_, mem_candidates1 L out i.2 hτ, ?_⟩) hUc hother
-    have hround := roundSet_single (n := n) (E := E) hM i
+    have hround := roundSet_single (n := n) (E := E) (hM i.pos) i
     rw [← hU, vertexSet_refineSet G (good_roundSet n out _), hround]
   · have := Cleanup.length_cleanup_le (G := G) (C := C.map (vertexSet n)) hk hΔk h2
     rwa [← hmap, List.length_map] at this

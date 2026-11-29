@@ -1,7 +1,8 @@
 module
 
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Streaming
-public import Complexity.Computability.Machines.Turing.MultiTape.Combinators.TidyZeroSpace
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Streaming
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.TidyZeroSpace
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 
 /-!
 # Iterating a state map a unary number of times
@@ -9,7 +10,7 @@ public import Complexity.Computability.Machines.Turing.MultiTape.Combinators.Tid
 From a state `s` and a unary count `n`, a tidy machine computes `finish (step^[n] s)` within time
 and space `O((n + 1) · (U + 1))`, where `U` bounds, for every state `step^[i] s` with `i ≤ n`, the
 time and space of `step` and `finish` on it and its encoded length. Each round is charged only its
-own cost: this is complexitylib's streaming loop
+own cost: this is cslib-frontier's streaming loop
 (`Turing.MultiTapeTM.ComputableTidilyInTimeAndSpace.iterate_unary_stream_sum`), which reads the
 count from the input one bit per round, with nothing emitted during the rounds.
 -/

@@ -1,7 +1,7 @@
 module
 
 public import ABBKS26.Rounding.Family
-public import Background.SumOfSquares.GridMoments
+public import SumOfSquaresSolver.GridMoments
 public import Mathlib.Analysis.Matrix.PosDef
 
 /-! Helpers for the bounded Gram encoding. -/
@@ -57,8 +57,8 @@ theorem boundedGram {d e : ℕ} (L : List (Fin d →₀ ℕ)) (hL : L.Nodup)
     ∃ G : Matrix (Fin L.length) (Fin L.length) ℝ,
       p = ∑ c, (∑ a, C (G a c) * monomial L[a] 1) ^ 2 ∧
       (∑ a, ∑ c, G a c ^ 2) ≤
-        ((d + 1 : ℝ) ^ e * (SoS.interpBound e : ℝ) ^ (2 * d) * (e + 1 : ℝ) ^ d) *
-          ∑ x : Fin d → Fin (e + 1), eval (SoS.gridPoint x) p := by
+        ((d + 1 : ℝ) ^ e * (SoS.Solver.interpBound e : ℝ) ^ (2 * d) * (e + 1 : ℝ) ^ d) *
+          ∑ x : Fin d → Fin (e + 1), eval (SoS.Solver.gridPoint x) p := by
   classical
   obtain ⟨H, hH, hHd⟩ := SoS.IsSumSq.exists_list_of_totalDegree_le hp hd
   have hdeg : ∀ q ∈ H, q.totalDegree ≤ e := fun q hq ↦ by
@@ -128,9 +128,9 @@ theorem boundedGram {d e : ℕ} (L : List (Fin d →₀ ℕ)) (hL : L.Nodup)
         have he : ∀ K : List (Common.RPoly d),
             (∀ q ∈ K, q.totalDegree ≤ e) →
             (K.map fun q ↦ SoS.coeffNorm q ^ 2).sum ≤
-              ((d + 1 : ℝ) ^ e * (SoS.interpBound e : ℝ) ^ (2 * d) * (e + 1 : ℝ) ^ d) *
+              ((d + 1 : ℝ) ^ e * (SoS.Solver.interpBound e : ℝ) ^ (2 * d) * (e + 1 : ℝ) ^ d) *
                 ∑ x : Fin d → Fin (e + 1),
-                  eval (SoS.gridPoint x) (K.map fun q ↦ q * q).sum := by
+                  eval (SoS.Solver.gridPoint x) (K.map fun q ↦ q * q).sum := by
           intro K
           induction K with
           | nil => simp
@@ -141,7 +141,7 @@ theorem boundedGram {d e : ℕ} (L : List (Fin d →₀ ℕ)) (hL : L.Nodup)
             refine add_le_add ?_ (ih fun q hq ↦ hK q (List.mem_cons_of_mem _ hq))
             simpa only [map_mul, pow_two, Fintype.card_fin, Nat.cast_mul, Nat.cast_pow,
               Nat.cast_add, Nat.cast_one] using
-                SoS.coeffNorm_sq_le_sum_grid (hK q List.mem_cons_self)
+                SoS.Solver.coeffNorm_sq_le_sum_grid (hK q List.mem_cons_self)
         rw [hH]
         exact he H hdeg
 
@@ -300,34 +300,11 @@ theorem sos_budget {d b : ℕ} {p : Common.RPoly d} (hp : IsSumSq p)
   have := hL r hr
   exact (totalDegree_mul _ _).trans (by omega)
 
-/-- Substitution preserves linear certificates and gives an explicit norm bound. -/
-theorem aevalNq {σ τ : Type*} {A : SoS.System σ ℝ} {k e : ℕ} {M β : ℝ}
-    {g : MvPolynomial σ ℝ} (h : SoS.DerivesNq A k M 1 g)
-    (φ : σ → MvPolynomial τ ℝ) (hd : ∀ i, (φ i).totalDegree ≤ e)
-    (hβ : 1 ≤ β) (hn : ∀ i, SoS.coeffNorm1 (φ i) ≤ β) :
-    SoS.DerivesNq (A.map (aeval φ)) (k * e) (M * β ^ k) 1 (aeval φ g) := by
-  classical
-  have hM := h.nonneg
-  obtain ⟨P, hP, hq⟩ := h
-  refine ⟨P.subst φ hd, ?_, ?_⟩
-  · intro S
-    change SoS.coeffNorm1 (aeval φ (P.mult _)) ≤ _
-    by_cases hz : P.mult
-        (S.map (finCongr (List.length_map (aeval φ))).toEmbedding) = 0
-    · simpa [hz] using mul_nonneg hM (pow_nonneg (by linarith) k)
-    · have hdeg := P.degree_le _ hz
-      exact (SoS.coeffNorm1_aeval_le φ hβ hn _).trans
-        (mul_le_mul (hP _) (pow_le_pow_right₀ hβ (by omega))
-          (pow_nonneg (by linarith) _) hM)
-  · intro S hS
-    change aeval φ (P.mult _) = 0
-    rw [hq _ (by simpa using hS), map_zero]
-
 /-- Multiplying a paired equality by an arbitrary polynomial keeps the proof linear. -/
-theorem mul_eq {σ : Type*} {A : SoS.System σ ℝ} {f : MvPolynomial σ ℝ}
+theorem mul_eq {σ : Type*} {A : List (MvPolynomial σ ℝ)} {f : MvPolynomial σ ℝ}
     (hf : f ∈ A) (hnf : -f ∈ A) (r : MvPolynomial σ ℝ) :
-    SoS.DerivesNq A (2 * r.totalDegree + f.totalDegree)
-      ((SoS.coeffNorm1 r + 1) ^ 2) 1 (r * f) := by
+    LinDerives A (2 * r.totalDegree + f.totalDegree)
+      ((SoS.coeffNorm1 r + 1) ^ 2) (r * f) := by
   let a := C (1 / 2 : ℝ) * (r + 1)
   let b := C (1 / 2 : ℝ) * (r - 1)
   have hd : ∀ s : MvPolynomial σ ℝ, s.totalDegree ≤ r.totalDegree →
@@ -361,12 +338,12 @@ theorem mul_eq {σ : Type*} {A : SoS.System σ ℝ} {f : MvPolynomial σ ℝ}
       linarith
     have := SoS.coeffNorm1_pow_le b 2
     nlinarith [SoS.coeffNorm1_nonneg b, SoS.coeffNorm1_nonneg r]
-  have h₁ : SoS.DerivesNq A f.totalDegree 1 1 f :=
-    SoS.DerivesNq.of_mem hf le_rfl le_rfl
-  have h₂ : SoS.DerivesNq A f.totalDegree 1 1 (-f) :=
-    SoS.DerivesNq.of_mem hnf (by rw [totalDegree_neg]) le_rfl
-  have h₁ := h₁.mulSOS (SoS.IsSOS.sq a)
-  have h₂ := h₂.mulSOS (SoS.IsSOS.sq b)
+  have h₁ : LinDerives A f.totalDegree 1 f :=
+    LinDerives.of_mem hf le_rfl le_rfl
+  have h₂ : LinDerives A f.totalDegree 1 (-f) :=
+    LinDerives.of_mem hnf (by rw [totalDegree_neg]) le_rfl
+  have h₁ := h₁.mul_left (IsSumSq.sq a)
+  have h₂ := h₂.mul_left (IsSumSq.sq b)
   have hsum := (h₁.mono (Nat.add_le_add_right (hd a ha) _) (by simpa using hna)).add
     (h₂.mono (Nat.add_le_add_right (hd b hb) _) (by simpa using hnb))
   have hc : (C (1 / 2 : ℝ) * C (1 / 2) * 4 : MvPolynomial σ ℝ) = 1 := by

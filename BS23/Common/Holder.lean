@@ -1,19 +1,22 @@
 module
 
-public import Background.SumOfSquares.Facts
+public import SumOfSquares.Facts
+public import SumOfSquares.Polynomial
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Comparing even pseudo-moments
 
-For a degree-`ℓ` pseudo-expectation `Ẽ` and a polynomial `Y` with `2 t deg Y ≤ ℓ`, the even
-pseudo-moments `a r = Ẽ[Y^(2r)]`, `r ≤ t`, form a log-convex sequence with `a 0 = 1`, by
-Cauchy–Schwarz on `Y^(r-1) · Y^(r+1)`. So `a r ≤ a t^(r/t)`, as for true moments.
+For a degree-`ℓ` pseudo-expectation `Ẽ` of sos-lean (`SoS.PseudoExpectation`) and a polynomial
+`Y` with `2 t deg Y ≤ ℓ`, the even pseudo-moments `a r = Ẽ[Y^(2r)]`, `r ≤ t`, form a log-convex
+sequence with `a 0 = 1`, by Cauchy–Schwarz on `Y^(r-1) · Y^(r+1)`. So `a r ≤ a t^(r/t)`, as for
+true moments.
 
-* `SoS.pow_le_pow_of_sq_le_mul`: a sequence of reals with `a 0 = 1`, `a r ≥ 0` and
+* `BS23.pow_le_pow_of_sq_le_mul`: a sequence of reals with `a 0 = 1`, `a r ≥ 0` and
   `a r² ≤ a (r-1) a (r+1)` for `1 ≤ r < t` has `a r^t ≤ a t^r` for `r ≤ t`.
-* `SoS.PseudoExpectation.sq_apply_mul_le`: Cauchy–Schwarz in squared form,
+* `BS23.PE.sq_apply_mul_le`: Cauchy–Schwarz in squared form,
   `Ẽ[f g]² ≤ Ẽ[f²] Ẽ[g²]`.
-* `SoS.PseudoExpectation.pow_le_pow`: `Ẽ[Y^(2r)]^t ≤ Ẽ[Y^(2t)]^r` for `r ≤ t`.
+* `BS23.PE.pow_le_pow`: `Ẽ[Y^(2r)]^t ≤ Ẽ[Y^(2t)]^r` for `r ≤ t`.
 * Consequences: `Ẽ[Y^(2r)] ≤ Ẽ[Y^(2t)]^(r/t)` (`apply_pow_le_rpow`),
   `Ẽ[Y²] ≤ Ẽ[Y^(2t)]^(1/t)` (`apply_sq_le_rpow`), `Ẽ[Y]^(2t) ≤ Ẽ[Y^(2t)]` (`pow_apply_le`) and
   `Ẽ[Y] ≤ Ẽ[Y^(2t)]^(1/(2t))` (`apply_le_rpow`); for products `Y = P Q`,
@@ -23,9 +26,9 @@ Cauchy–Schwarz on `Y^(r-1) · Y^(r+1)`. So `a r ≤ a t^(r/t)`, as for true mo
 
 @[expose] public section
 
-namespace SoS
+namespace BS23
 
-open MvPolynomial
+open MvPolynomial SoS
 
 /-! ### Log-convex sequences -/
 
@@ -90,7 +93,7 @@ theorem pow_le_pow_of_sq_le_mul {a : ℕ → ℝ} {t : ℕ} (h0 : a 0 = 1)
     {r : ℕ} (hr : r ≤ t) : a r ^ t ≤ a t ^ r :=
   pow_le_pow_of_sq_le_mul_of_le h0 hnn hlc hr le_rfl
 
-namespace PseudoExpectation
+namespace PE
 
 variable {σ : Type*} {ℓ : ℕ} (E : PseudoExpectation σ ℓ)
 
@@ -99,20 +102,8 @@ and `2 d ≤ ℓ`. -/
 theorem sq_apply_mul_le {f g : MvPolynomial σ ℝ} {d : ℕ} (hf : f.totalDegree ≤ d)
     (hg : g.totalDegree ≤ d) (hd : 2 * d ≤ ℓ) :
     E (f * g) ^ 2 ≤ E (f ^ 2) * E (g ^ 2) := by
-  have h₁ := (E.mono hd).cauchy_schwarz hf hg
-  have h₂ := (E.mono hd).cauchy_schwarz (g := -g) hf (by rwa [totalDegree_neg])
-  simp only [mono_apply] at h₁ h₂
-  rw [mul_neg, E.map_neg, neg_sq] at h₂
-  have hf2 : 0 ≤ E (f ^ 2) := by
-    rw [sq]
-    exact E.map_mul_self_nonneg (by omega)
-  have hg2 : 0 ≤ E (g ^ 2) := by
-    rw [sq]
-    exact E.map_mul_self_nonneg (by omega)
-  have habs : |E (f * g)| ≤ √(E (f ^ 2)) * √(E (g ^ 2)) := abs_le.2 ⟨by linarith, h₁⟩
-  calc E (f * g) ^ 2 = |E (f * g)| ^ 2 := (sq_abs _).symm
-    _ ≤ (√(E (f ^ 2)) * √(E (g ^ 2))) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) habs 2
-    _ = E (f ^ 2) * E (g ^ 2) := by rw [mul_pow, Real.sq_sqrt hf2, Real.sq_sqrt hg2]
+  have h := E.sq_apply_mul_le (f := f) (g := g) (by omega) (by omega)
+  rwa [← sq, ← sq] at h
 
 /-- `deg (Y^k) ≤ t e` for `k ≤ t` and `deg Y ≤ e`. -/
 private theorem totalDegree_pow_le_mul {Y : MvPolynomial σ ℝ} {e t k : ℕ}
@@ -134,7 +125,7 @@ private theorem apply_pow_two_mul_nonneg_of_le {Y : MvPolynomial σ ℝ} {e t : 
 theorem sq_apply_pow_le {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree ≤ e)
     (hℓ : 2 * t * e ≤ ℓ) {r : ℕ} (hr : 1 ≤ r) (hrt : r < t) :
     E (Y ^ (2 * r)) ^ 2 ≤ E (Y ^ (2 * (r - 1))) * E (Y ^ (2 * (r + 1))) := by
-  have h := E.sq_apply_mul_le (totalDegree_pow_le_mul hY (show r - 1 ≤ t by omega))
+  have h := sq_apply_mul_le E (totalDegree_pow_le_mul hY (show r - 1 ≤ t by omega))
     (totalDegree_pow_le_mul hY (show r + 1 ≤ t by omega)) (by rwa [← Nat.mul_assoc])
   have e₁ : Y ^ (r - 1) * Y ^ (r + 1) = Y ^ (2 * r) := by
     rw [← pow_add]
@@ -148,16 +139,16 @@ theorem pow_le_pow {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree ≤
     (hℓ : 2 * t * e ≤ ℓ) {r : ℕ} (hr : r ≤ t) :
     E (Y ^ (2 * r)) ^ t ≤ E (Y ^ (2 * t)) ^ r :=
   pow_le_pow_of_sq_le_mul (a := fun k ↦ E (Y ^ (2 * k))) (by simp)
-    (fun _ hk ↦ E.apply_pow_two_mul_nonneg_of_le hY hℓ hk)
-    (fun _ hk hkt ↦ E.sq_apply_pow_le hY hℓ hk hkt) hr
+    (fun _ hk ↦ apply_pow_two_mul_nonneg_of_le E hY hℓ hk)
+    (fun _ hk hkt ↦ sq_apply_pow_le E hY hℓ hk hkt) hr
 
 /-- `Ẽ[Y^(2r)] ≤ Ẽ[Y^(2t)]^(r/t)` for `r ≤ t`, `t ≠ 0`, when `deg Y ≤ e` and `2 t e ≤ ℓ`. -/
 theorem apply_pow_le_rpow {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree ≤ e)
     (hℓ : 2 * t * e ≤ ℓ) (ht : t ≠ 0) {r : ℕ} (hr : r ≤ t) :
     E (Y ^ (2 * r)) ≤ E (Y ^ (2 * t)) ^ ((r : ℝ) / t) := by
-  have h := E.pow_le_pow hY hℓ hr
-  have h0r := E.apply_pow_two_mul_nonneg_of_le hY hℓ hr
-  have h0t := E.apply_pow_two_mul_nonneg_of_le hY hℓ le_rfl
+  have h := pow_le_pow E hY hℓ hr
+  have h0r := apply_pow_two_mul_nonneg_of_le E hY hℓ hr
+  have h0t := apply_pow_two_mul_nonneg_of_le E hY hℓ le_rfl
   calc E (Y ^ (2 * r)) = (E (Y ^ (2 * r)) ^ t) ^ ((t : ℝ)⁻¹) :=
         (Real.pow_rpow_inv_natCast h0r ht).symm
     _ ≤ (E (Y ^ (2 * t)) ^ r) ^ ((t : ℝ)⁻¹) :=
@@ -169,7 +160,7 @@ theorem apply_pow_le_rpow {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDeg
 theorem apply_sq_le_rpow {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree ≤ e)
     (hℓ : 2 * t * e ≤ ℓ) (ht : t ≠ 0) :
     E (Y ^ 2) ≤ E (Y ^ (2 * t)) ^ (1 / (t : ℝ)) := by
-  have h := E.apply_pow_le_rpow hY hℓ ht (r := 1) (by omega)
+  have h := apply_pow_le_rpow E hY hℓ ht (r := 1) (by omega)
   rwa [mul_one, Nat.cast_one] at h
 
 /-- `Ẽ[Y]^(2t) ≤ Ẽ[Y^(2t)]` when `deg Y ≤ e` and `2 t e ≤ ℓ`. -/
@@ -179,10 +170,10 @@ theorem pow_apply_le {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree �
   · simp
   -- `Ẽ[Y]² ≤ Ẽ[1] Ẽ[Y²] = Ẽ[Y²]` by Cauchy–Schwarz on `1 · Y`.
   have h₁ : E Y ^ 2 ≤ E (Y ^ 2) := by
-    have h := E.sq_apply_mul_le (f := 1) (g := Y) (d := e) (by simp) hY
+    have h := sq_apply_mul_le E (f := 1) (g := Y) (d := e) (by simp) hY
       (le_trans (Nat.mul_le_mul_right e (by omega)) hℓ)
     rwa [one_mul, one_pow, E.map_one, one_mul] at h
-  have h₂ := E.pow_le_pow hY hℓ (r := 1) (by omega)
+  have h₂ := pow_le_pow E hY hℓ (r := 1) (by omega)
   rw [mul_one, pow_one] at h₂
   calc E Y ^ (2 * t) = (E Y ^ 2) ^ t := pow_mul _ _ _
     _ ≤ E (Y ^ 2) ^ t := pow_le_pow_left₀ (sq_nonneg _) h₁ _
@@ -192,7 +183,7 @@ theorem pow_apply_le {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree �
 theorem apply_le_rpow {Y : MvPolynomial σ ℝ} {e t : ℕ} (hY : Y.totalDegree ≤ e)
     (hℓ : 2 * t * e ≤ ℓ) (ht : t ≠ 0) :
     E Y ≤ E (Y ^ (2 * t)) ^ (1 / (2 * t : ℝ)) := by
-  have h := E.pow_apply_le hY hℓ
+  have h := pow_apply_le E hY hℓ
   have hn : 2 * t ≠ 0 := by omega
   have hc : (1 / (2 * t : ℝ)) = ((2 * t : ℕ) : ℝ)⁻¹ := by push_cast; rw [one_div]
   calc E Y ≤ |E Y| := le_abs_self _
@@ -213,7 +204,7 @@ theorem apply_mul_pow_sub_le_rpow {P Q : MvPolynomial σ ℝ} {e₁ e₂ t m : �
     (hP : P.totalDegree ≤ e₁) (hQ : Q.totalDegree ≤ e₂) (hℓ : 2 * t * (e₁ + e₂) ≤ ℓ)
     (ht : t ≠ 0) (hm : m ≤ t) :
     E ((P * Q) ^ (2 * (t - m))) ≤ E ((P * Q) ^ (2 * t)) ^ (((t : ℝ) - m) / t) := by
-  have h := E.apply_pow_le_rpow ((totalDegree_mul P Q).trans (add_le_add hP hQ)) hℓ ht
+  have h := apply_pow_le_rpow E ((totalDegree_mul P Q).trans (add_le_add hP hQ)) hℓ ht
     (r := t - m) (by omega)
   rwa [Nat.cast_sub hm] at h
 
@@ -223,8 +214,8 @@ theorem apply_mul_le_rpow {P Q : MvPolynomial σ ℝ} {e₁ e₂ t : ℕ}
     (hP : P.totalDegree ≤ e₁) (hQ : Q.totalDegree ≤ e₂) (hℓ : 2 * t * (e₁ + e₂) ≤ ℓ)
     (ht : t ≠ 0) :
     E (P * Q) ≤ E ((P * Q) ^ (2 * t)) ^ (1 / (2 * t : ℝ)) :=
-  E.apply_le_rpow ((totalDegree_mul P Q).trans (add_le_add hP hQ)) hℓ ht
+  apply_le_rpow E ((totalDegree_mul P Q).trans (add_le_add hP hQ)) hℓ ht
 
-end PseudoExpectation
+end PE
 
-end SoS
+end BS23

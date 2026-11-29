@@ -1,22 +1,23 @@
 module
 
 public import BS23.SmallRadius.IdentCore
-public import Background.SumOfSquares.Holder
+public import BS23.Common.Holder
 
 /-!
 # From the identifiability inequality to the cross moments, abstractly
 
 The pseudo-expectation half of identifiability in the small-radius analysis
 (`BS23/SmallRadius/Ident.lean`), for abstract polynomials. Let `Ẽ` be a pseudo-expectation of
-degree `ℓ ≥ 22 t` that satisfies a system `A` up to `η`, where the soundness error of every
-certificate of norm at most `W^(50 t)` is at most `1/4` (`sosErr A η (W^(50 t)) ≤ 1/4`). Let `P`
-and `Q` be sums of Boolean variables (`0 ≤ P ≤ |T_P| ≤ W` in degree `2`, the same for `Q`), and
+degree `ℓ ≥ 22 t` that satisfies a system `A` up to `η`, where the soundness error of every proof
+of size at most `W^(70 t)` is at most `1/4` (`η W^(70 t) ≤ 1/4`, by `SoS.Derives.neg_le_apply`).
+Let `P` and `Q` be sums of Boolean variables (`0 ≤ P ≤ |T_P| ≤ W` in degree `2`, the same for `Q`),
+and
 `D₁`, `D₂` polynomials of degree at most `2` with the identifiability inequality (H1) of
 `BS23.SmallRadius.Core.H1Data.Good.H1`,
 
   `P^(2t) D₁^(2t) ≤ c P^(2t-m) D₁^t`,  `Q^(2t) D₂^(2t) ≤ c Q^(2t-m) D₂^t`,  `c = W^m (2^16 s)^t`,
 
-in degree `9t` with norm `W^(48t)`, and with `D₁ + D₂ ≥ Δ²/2` (a sum of squares), `Δ² > 0`.
+in degree `9t` with size `W^(68t)`, and with `D₁ + D₂ ≥ Δ²/2` (a sum of squares), `Δ² > 0`.
 Then (`BS23.SmallRadius.Core.cross_abstract`)
 
   `Ẽ[P Q] ≤ 2 W² ρ^s + 1`,  `ρ = 2^18 s / Δ²`.
@@ -29,7 +30,7 @@ With `a_r = Ẽ[(PQ)^(2r)]`:
 3. `D₁^(2t) + D₂^(2t) ≥ 2^(1-2t) (Δ²/2)^(2t)` (power mean and powers of `D₁ + D₂ ≥ Δ²/2`), times
    `(PQ)^(2t)`: `(Δ²/2)^(2t) a_t ≤ 2^(2t-1) (2 c² W^(2m) a_(t-m) + (c² + 2)/2)`.
 4. Log-convexity `a_(t-m)^t ≤ a_t^(t-m)` and `Ẽ[PQ]^(2t) ≤ a_t`
-   (`Background/SumOfSquares/Holder.lean`):
+   (`BS23/Common/Holder.lean`):
    if `Ẽ[PQ] > 1`, then `Ẽ[PQ]^(2m) ≤ 2 (W² ρ^s)^(2m)` (`BS23.SmallRadius.Core.final_real`).
 -/
 
@@ -41,32 +42,16 @@ open MvPolynomial Finset SoS
 
 variable {σ : Type*}
 
-/-! ### Soundness errors -/
+/-! ### Soundness -/
 
-/-- The soundness error `η (M + |A| (M + 1)²) ∏ᵢ (1 + ‖fᵢ‖₂)` of `SoS.SosPlusIdeal.approx_ge` for
-a certificate of norm `M`. -/
-noncomputable def sosErr (A : System σ ℝ) (η M : ℝ) : ℝ :=
-  η * (M + A.length * (M + 1) ^ 2) * ∏ i : Fin A.length, (1 + coeffNorm (A.get i))
-
-theorem sosErr_mono {A : System σ ℝ} {η M M' : ℝ} (hη : 0 ≤ η) (hM : 0 ≤ M) (h : M ≤ M') :
-    sosErr A η M ≤ sosErr A η M' := by
-  unfold sosErr
-  have hp : 0 ≤ ∏ i : Fin A.length, (1 + coeffNorm (A.get i)) :=
-    prod_nonneg fun i _ ↦ by have := coeffNorm_nonneg (A.get i); linarith
-  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hη) hp
-  have : (M + 1) ^ 2 ≤ (M' + 1) ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
-  have hA : (0 : ℝ) ≤ A.length := Nat.cast_nonneg _
-  nlinarith
-
-/-- **Approximate soundness with a norm budget**: a certificate of norm `M ≤ Λ` in degree `k`,
-`2k ≤ ℓ`, has `Ẽ g ≥ -ε` when `sosErr A η Λ ≤ ε`. -/
-theorem ge_of_sosPlusIdeal {ℓ : ℕ} {E : PseudoExpectation σ ℓ} {A : System σ ℝ} {η : ℝ}
-    (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) {k : ℕ} {M Λ ε : ℝ} {g : MvPolynomial σ ℝ}
-    (hk : 2 * k ≤ ℓ) (h : SosPlusIdeal A k M g) (hM : M ≤ Λ) (hacc : sosErr A η Λ ≤ ε) :
+/-- **Approximate soundness with a size budget**: a proof of size `Z ≤ Λ` in degree `k ≤ ℓ` has
+`Ẽ g ≥ -ε` when `η Λ ≤ ε`. -/
+theorem ge_of_derives {ℓ : ℕ} {E : PseudoExpectation σ ℓ} {A : System σ} {η : ℝ}
+    (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η) {k : ℕ} {Z Λ ε : ℝ} {g : MvPolynomial σ ℝ}
+    (hk : k ≤ ℓ) (h : Derives A k 0 Z g) (hZ : Z ≤ Λ) (hacc : η * Λ ≤ ε) :
     -ε ≤ E g := by
-  have h1 := h.approx_ge hη hE hk
-  have h2 := sosErr_mono (A := A) hη h.nonneg hM
-  unfold sosErr at h2 hacc
+  have h1 := h.neg_le_apply hη hE hk
+  have h2 := mul_le_mul_of_nonneg_left hZ hη
   linarith
 
 /-! ### Two real lemmas -/
@@ -135,18 +120,18 @@ theorem final_real {x a b A' C₁ ε : ℝ} {s m : ℕ} (hs : 1 ≤ s) (hm : 1 �
 
 section Side
 
-variable {ℓ : ℕ} {E : PseudoExpectation σ ℓ} {A : System σ ℝ} {η W : ℝ}
+variable {ℓ : ℕ} {E : PseudoExpectation σ ℓ} {A : System σ} {η W : ℝ}
 
 /-- **One side of the argument**: from (H1) for `(P, D)` and `0 ≤ Q ≤ T_Q ≤ W`,
 `Ẽ[(PQ)^(2t) D^(2t)] ≤ c² W^(2m) Ẽ[(PQ)^(2(t-m))] + (c² + 2)/4`. -/
-theorem side_bound (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 ≤ W) {s m t : ℕ}
+theorem side_bound (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η) (hW : 2 ≤ W) {s m t : ℕ}
     (hsm : s * m = t) (hs : 1 ≤ s) (hm : 1 ≤ m) (hℓ : 22 * t ≤ ℓ)
-    (hacc : sosErr A η (W ^ (50 * t)) ≤ 1 / 4) {P Q D : MvPolynomial σ ℝ}
+    (hacc : η * W ^ (70 * t) ≤ 1 / 4) {P Q D : MvPolynomial σ ℝ}
     (hPd : P.totalDegree ≤ 1) (hQd : Q.totalDegree ≤ 1) (hDd : D.totalDegree ≤ 2)
     (hPn : coeffNorm1 P ≤ W ^ 1) (hQn : coeffNorm1 Q ≤ W ^ 1) {c : ℝ}
-    (hH : SosPlusIdeal A (9 * t) (W ^ (48 * t))
+    (hH : Derives A (9 * t) 0 (W ^ (68 * t))
       (C c * P ^ ((2 * s - 1) * m) * D ^ t - P ^ (2 * t) * D ^ (2 * t)))
-    {TQ : ℝ} (hQ : SosPlusIdeal A 2 (W ^ 1) Q) (hQc : SosPlusIdeal A 2 (W ^ 3) (C TQ - Q))
+    {TQ : ℝ} (hQ : Derives A 2 0 (W ^ 3) Q) (hQc : Derives A 2 0 (W ^ 4) (C TQ - Q))
     (hTQ0 : 0 ≤ TQ) (hTQ : TQ ≤ W) :
     E ((P * Q) ^ (2 * t) * D ^ (2 * t)) ≤
       c ^ 2 * W ^ (2 * m) * E ((P * Q) ^ (2 * (t - m))) + (c ^ 2 + 2) / 4 := by
@@ -166,15 +151,15 @@ theorem side_bound (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 ≤ 
     (totalDegree_pow _ _).trans (by have := Nat.mul_le_mul_left (2 * (v + m)) hQd; omega)
   have hQ2n : coeffNorm1 (Q ^ (2 * (v + m))) ≤ W ^ (2 * (v + m)) := by
     have := cn_pow hQn (2 * (v + m)); rwa [one_mul] at this
-  have h1 := SosPlusIdeal.mulSOSW hW (k₁ := 2 * (v + m)) hQ2 hQ2d hQ2n hH
-  have h1E := ge_of_sosPlusIdeal hη hE (by omega) h1
+  have h1 := Derives.mulSOSW hW (k₁ := 2 * (v + m)) hQ2 hQ2d hQ2n hH
+  have h1E := ge_of_derives hη hE (by omega) h1
     (pow_le_pow_of_two_le hW (by omega)) hacc
   set f := P ^ v * Q ^ (v + m) with hf
   set g := P ^ (v + m) * Q ^ (v + m) * D ^ (v + m) with hg
   have e1 : Q ^ (2 * (v + m)) * (C c * P ^ (v + (v + m)) * D ^ (v + m) -
       P ^ (2 * (v + m)) * D ^ (2 * (v + m))) = C c * (f * g) - g * g := by
     rw [hf, hg]; ring
-  rw [e1, E.map_sub, E.map_C_mul] at h1E
+  rw [e1, map_sub, E.map_C_mul] at h1E
   have eU : (P * Q) ^ (2 * (v + m)) * D ^ (2 * (v + m)) = g * g := by rw [hg]; ring
   rw [eU]
   -- Step 2: Cauchy–Schwarz.
@@ -190,7 +175,7 @@ theorem side_bound (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 ≤ 
       ((totalDegree_pow Q (v + m)).trans (Nat.mul_le_mul_left (v + m) hQd)))
     have := (totalDegree_pow D (v + m)).trans (Nat.mul_le_mul_left (v + m) hDd)
     omega
-  have hcs := E.sq_apply_mul_le hfd hgd (by omega)
+  have hcs := PE.sq_apply_mul_le E hfd hgd (by omega)
   have hU0 : 0 ≤ E (g * g) := E.map_mul_self_nonneg (by omega)
   have hV0 : 0 ≤ E (f ^ 2) := by rw [sq]; exact E.map_mul_self_nonneg (by omega)
   rw [← sq] at hU0 h1E ⊢
@@ -198,13 +183,13 @@ theorem side_bound (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 ≤ 
   -- Step 3: `Ẽ[f²] ≤ W^(2m) Ẽ[(PQ)^(2v)] + 1/4`.
   have hCn : coeffNorm1 (C TQ : MvPolynomial σ ℝ) ≤ W ^ 1 :=
     cn_C (by rw [abs_of_nonneg hTQ0, pow_one]; exact hTQ)
-  have hQm := SosPlusIdeal.pow_sub_powW hW hQ hQc hQn hCn (2 * m)
-  simp only [show max 1 (max 3 1) + 4 = 7 by norm_num] at hQm
+  have hQm := Derives.pow_sub_powW hW hQ hQc hQn hCn (2 * m)
+  simp only [show max 3 (max 4 1) + 4 = 8 by norm_num] at hQm
   have hTm : TQ ^ (2 * m) ≤ W ^ (2 * m) := pow_le_pow_left₀ hTQ0 hTQ _
-  have hcst := SosPlusIdeal.of_isSumSqW A (k := 2 * m * 2) (a := 2 * m)
+  have hcst := Derives.of_isSumSqW A (k := 2 * m * 2) (a := 2 * m)
     (isSumSq_C (show 0 ≤ W ^ (2 * m) - TQ ^ (2 * m) by linarith)) (by rw [totalDegree_C]; omega)
     (cn_C (by rw [abs_of_nonneg (by linarith)]; have := pow_nonneg hTQ0 (2 * m); linarith))
-  have hQW := SosPlusIdeal.addW hW (e := 2 * m * 7) hQm hcst le_rfl (by omega)
+  have hQW := Derives.addW hW (e := 2 * m * 8) hQm hcst le_rfl (by omega)
   have eQ : C TQ ^ (2 * m) - Q ^ (2 * m) + C (W ^ (2 * m) - TQ ^ (2 * m)) =
       C (W ^ (2 * m)) - Q ^ (2 * m) := by
     simp only [map_sub, map_pow]; ring
@@ -213,13 +198,13 @@ theorem side_bound (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 ≤ 
   have hPQ2d : ((P * Q) ^ (2 * v)).totalDegree ≤ 4 * v :=
     (totalDegree_pow _ _).trans (by have := Nat.mul_le_mul_left (2 * v) hPQd; omega)
   have hPQ2n : coeffNorm1 ((P * Q) ^ (2 * v)) ≤ W ^ (2 * (2 * v)) := cn_pow hPQn _
-  have h3 := SosPlusIdeal.mulSOSW hW (k₁ := 4 * v) hPQ2 hPQ2d hPQ2n hQW
-  have h3E := ge_of_sosPlusIdeal hη hE (by omega) h3
+  have h3 := Derives.mulSOSW hW (k₁ := 4 * v) hPQ2 hPQ2d hPQ2n hQW
+  have h3E := ge_of_derives hη hE (by omega) h3
     (pow_le_pow_of_two_le hW (by omega)) hacc
   have e3 : (P * Q) ^ (2 * v) * (C (W ^ (2 * m)) - Q ^ (2 * m)) =
       C (W ^ (2 * m)) * (P * Q) ^ (2 * v) - f ^ 2 := by
     rw [hf]; ring
-  rw [e3, E.map_sub, E.map_C_mul] at h3E
+  rw [e3, map_sub, E.map_C_mul] at h3E
   have hc2 : 0 ≤ c ^ 2 := sq_nonneg c
   nlinarith
 
@@ -239,18 +224,18 @@ theorem isSumSq_triangle_pow {D₁ D₂ : MvPolynomial σ ℝ} {Δ2 : ℝ} (hΔ 
 /-- **The cross moment** of two clusters: from (H1) for `(P, D₁)` and `(Q, D₂)` with
 `c = W^m (2^16 s)^t`, `0 ≤ P ≤ T_P ≤ W`, `0 ≤ Q ≤ T_Q ≤ W`, and `D₁ + D₂ ≥ Δ²/2 > 0`:
 `Ẽ[P Q] ≤ 2 W² (2^18 s / Δ²)^s + 1`. -/
-theorem cross_abstract (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 ≤ W) {s m t : ℕ}
+theorem cross_abstract (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η) (hW : 2 ≤ W) {s m t : ℕ}
     (hsm : s * m = t) (hs : 1 ≤ s) (hm : 1 ≤ m) (ht : ∃ a, t = 2 ^ a) (hℓ : 22 * t ≤ ℓ)
-    (hacc : sosErr A η (W ^ (50 * t)) ≤ 1 / 4) {P Q D₁ D₂ : MvPolynomial σ ℝ}
+    (hacc : η * W ^ (70 * t) ≤ 1 / 4) {P Q D₁ D₂ : MvPolynomial σ ℝ}
     (hPd : P.totalDegree ≤ 1) (hQd : Q.totalDegree ≤ 1) (hD₁d : D₁.totalDegree ≤ 2)
     (hD₂d : D₂.totalDegree ≤ 2) (hPn : coeffNorm1 P ≤ W ^ 1) (hQn : coeffNorm1 Q ≤ W ^ 1)
-    {TP TQ : ℝ} (hP : SosPlusIdeal A 2 (W ^ 1) P) (hPc : SosPlusIdeal A 2 (W ^ 3) (C TP - P))
-    (hTP0 : 0 ≤ TP) (hTP : TP ≤ W) (hQ : SosPlusIdeal A 2 (W ^ 1) Q)
-    (hQc : SosPlusIdeal A 2 (W ^ 3) (C TQ - Q)) (hTQ0 : 0 ≤ TQ) (hTQ : TQ ≤ W)
-    (hH₁ : SosPlusIdeal A (9 * t) (W ^ (48 * t))
+    {TP TQ : ℝ} (hP : Derives A 2 0 (W ^ 3) P) (hPc : Derives A 2 0 (W ^ 4) (C TP - P))
+    (hTP0 : 0 ≤ TP) (hTP : TP ≤ W) (hQ : Derives A 2 0 (W ^ 3) Q)
+    (hQc : Derives A 2 0 (W ^ 4) (C TQ - Q)) (hTQ0 : 0 ≤ TQ) (hTQ : TQ ≤ W)
+    (hH₁ : Derives A (9 * t) 0 (W ^ (68 * t))
       (C (W ^ m * (2 ^ 16 * s) ^ t) * P ^ ((2 * s - 1) * m) * D₁ ^ t -
         P ^ (2 * t) * D₁ ^ (2 * t)))
-    (hH₂ : SosPlusIdeal A (9 * t) (W ^ (48 * t))
+    (hH₂ : Derives A (9 * t) 0 (W ^ (68 * t))
       (C (W ^ m * (2 ^ 16 * s) ^ t) * Q ^ ((2 * s - 1) * m) * D₂ ^ t -
         Q ^ (2 * t) * D₂ ^ (2 * t)))
     {Δ2 : ℝ} (hΔ : 0 < Δ2) (htri : IsSumSq (D₁ + D₂ - C (Δ2 / 2))) :
@@ -300,7 +285,7 @@ theorem cross_abstract (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 
       C ((2 : ℝ) ^ (2 * t - 1)) * ((P * Q) ^ (2 * t) * D₁ ^ (2 * t)) +
         C ((2 : ℝ) ^ (2 * t - 1)) * ((P * Q) ^ (2 * t) * D₂ ^ (2 * t)) -
         C ((Δ2 / 2) ^ (2 * t)) * (P * Q) ^ (2 * t) := by ring
-  rw [e, E.map_sub, E.map_add, E.map_C_mul, E.map_C_mul, E.map_C_mul] at hnn
+  rw [e, map_sub, map_add, E.map_C_mul, E.map_C_mul, E.map_C_mul] at hnn
   -- The main inequality `A' a ≤ C₁ b + ε`.
   set k : ℝ := 2 ^ (2 * t - 1) with hk
   have hk2 : k * 2 = 2 ^ (2 * t) := by
@@ -326,9 +311,9 @@ theorem cross_abstract (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) (hW : 2 
     nlinarith
   -- Hölder.
   have hxa : x ^ (2 * (s * m)) ≤ a := by
-    rw [hsm, hx, ha]; exact E.pow_apply_le hPQd (by omega)
+    rw [hsm, hx, ha]; exact PE.pow_apply_le E hPQd (by omega)
   have hba : b ^ (s * m) ≤ a ^ (s * m - m) := by
-    rw [hsm, hb, ha]; exact E.pow_le_pow hPQd (by omega) (by omega)
+    rw [hsm, hb, ha]; exact PE.pow_le_pow E hPQd (by omega) (by omega)
   have hA0 : 0 < A' := by positivity
   have hfin := final_real hs hm hA0 hC₁0 hεC hx1 hxa hba hmain
   -- The bound `2 C₁ ≤ A' (2 W² ρ^s)^(2m)`.

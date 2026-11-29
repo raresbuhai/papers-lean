@@ -33,8 +33,8 @@ theorem coeffNorm1_rename {σ τ : Type} (f : σ → τ) (hf : Function.Injectiv
   simp only [coeff_rename_mapDomain f hf]
 
 theorem totalDegree_toReal (p : MvPolynomial (Fin n) ℚ) :
-    (SoS.toReal p).totalDegree = p.totalDegree := by
-  unfold SoS.toReal totalDegree
+    (toReal p).totalDegree = p.totalDegree := by
+  unfold toReal totalDegree
   rw [support_map_of_injective p Rat.cast_injective]
 
 def indexBack (v : ℕ) (hv : 0 < v) (i : ℕ) : Fin v :=
@@ -47,7 +47,7 @@ def lift {v : ℕ} (E : SoS.PseudoExpectation (Fin v) 2) (hv : 0 < v) :
     SoS.PseudoExpectation ℕ 2 where
   toLinearMap := E.toLinearMap.comp (rename (indexBack v hv)).toLinearMap
   map_one' := by simp
-  map_mul_self_nonneg' p hp := by
+  isPosSemidef p hp := by
     change 0 ≤ E (rename (indexBack v hv) (p * p))
     rw [map_mul]
     apply E.map_mul_self_nonneg
@@ -133,7 +133,7 @@ theorem single_coefficient_read_bound (E : SoS.PseudoExpectation ℕ 2) (x : Fin
   have hn' := hE _ hn
   change -(η * SoS.coeffNorm c) ≤ E c at hp'
   change -(η * SoS.coeffNorm (-c)) ≤ E (-c) at hn'
-  simp only [E.map_neg] at hn'
+  simp only [map_neg E] at hn'
   have hnp := mul_le_mul_of_nonneg_left (SoS.coeffNorm_le_coeffNorm1 c) hη
   have hnn := mul_le_mul_of_nonneg_left (SoS.coeffNorm_le_coeffNorm1 (-c)) hη
   rw [SoS.coeffNorm1_neg] at hnn
@@ -177,7 +177,7 @@ theorem single_read_weights_bounds (E : SoS.PseudoExpectation ℕ 2) (x : Fin n 
   obtain ⟨hl, hu⟩ := weight_constraints_mem x J B ε ball i
   have hl' := hE _ hl
   have hu' := hE _ hu
-  simp only [E.map_sub, E.map_one] at hl' hu'
+  simp only [map_sub E, E.map_one] at hl' hu'
   have hnl : SoS.coeffNorm (X i.val : NPoly) ≤ 1 := by
     simpa only [SoS.coeffNorm1_X] using SoS.coeffNorm_le_coeffNorm1 (X i.val : NPoly)
   have hnu : SoS.coeffNorm (1 - X i.val : NPoly) ≤ 2 := by
@@ -214,7 +214,7 @@ theorem single_read_mass_lower (E : SoS.PseudoExpectation ℕ 2) (x : Fin n → 
     linarith only [hh, hns, hconst]
   have hh := mul_le_mul_of_nonneg_left hnf hη
   dsimp only [f] at hm
-  rw [E.map_sub, E.map_sum, E.map_C] at hm
+  rw [map_sub E, map_sum E, E.map_C] at hm
   linarith only [hm, hh]
 
 theorem single_read_clipped_mass (E : SoS.PseudoExpectation ℕ 2) (x : Fin n → Vec d)

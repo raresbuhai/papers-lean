@@ -20,7 +20,7 @@ variable {d : ℕ}
 /-- The executable plain-system representation supplies an encoded RC2 call.
 Ball, norm, and layout bounds remain independent machine obligations. -/
 def encoding (J : ComplementInput d) (A : List RawPoly) (Bd : ℚ) (fuel : ℕ)
-    (hA : plainSystem (A.map fun p ↦ SoS.toReal (p.toPoly d)) = J.system)
+    (hA : plainSystem (A.map fun p ↦ (p.toPoly d)) = J.system)
     (hvalid : J.system.Valid J.degree)
     (hball : ballBound J.system J.degree J.tolerance J.M₁ J.X ≤ (Bd : ℝ))
     (hf : IdSolver.layoutFuel d J.degree A ≤ fuel)

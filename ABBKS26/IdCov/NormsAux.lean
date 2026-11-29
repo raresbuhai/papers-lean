@@ -134,10 +134,10 @@ theorem norm_of_coeff {d r : ℕ} (p : RPoly d) (hp : p.IsHomogeneous r)
     (B : ℝ) (hB : 0 ≤ B) (hc : ∀ a, |p.coeff a| ≤ B) :
     SoS.coeffNorm1 p ≤ (d + 1 : ℝ) ^ r * B := by
   have hcard : (p.support.card : ℝ) ≤ (d + 1 : ℝ) ^ r := by
-    have h := SoS.card_support_le p
+    have h := MvPolynomial.card_support_le p
     rw [Fintype.card_fin] at h
     exact_mod_cast h.trans (Nat.pow_le_pow_right (Nat.succ_pos d) hp.totalDegree_le)
-  exact (SoS.coeffNorm1_le hc).trans (mul_le_mul_of_nonneg_right hcard hB)
+  exact (SoSKit.coeffNorm1_le_card_mul hc).trans (mul_le_mul_of_nonneg_right hcard hB)
 
 /-- Dimension-polynomial norm bound for a certified homogeneous moment error. -/
 theorem error_norm {k d t s : ℕ} (D : Data k d) (M : ℕ → RPoly d)
@@ -155,8 +155,7 @@ theorem error_norm {k d t s : ℕ} (D : Data k d) (M : ℕ → RPoly d)
     have hn : 0 ≤ sqnorm (fun i ↦ ((x i).val : ℝ)) := by
       change 0 ≤ ∑ i, ((x i).val : ℝ) * (x i).val
       exact sum_nonneg fun i _ ↦ mul_self_nonneg _
-    have he := (SoS.isSumSq_map (eval (fun i ↦ ((x i).val : ℝ)))
-      (hM.2 s hs.1 hs.2)).nonneg
+    have he := ((hM.2 s hs.1 hs.2).map (eval (fun i ↦ ((x i).val : ℝ)))).nonneg
     simp only [map_sub, map_mul, eval_C, map_pow, ApproxAux.eval_nsq] at he
     have heval : eval (fun i ↦ ((x i).val : ℝ)) E =
         eval (fun i ↦ ((x i).val : ℝ)) (M (2 * s)) -
@@ -297,9 +296,8 @@ theorem mean_entry {k d : ℕ} (D : Data k d) (w : ℚ) (γ : ℝ)
   have hn : sqnorm v = 1 := by simp [v, sqnorm, dotProduct_single]
   have hq : eval v (Q D) = ∑ l, D.weight l * D.mean l j ^ 2 := by
     rw [Q, ApproxAux.eval_quad]
-    simp [qform, between, v, pow_two, Matrix.sum_apply, Matrix.smul_apply,
-      Matrix.vecMulVec_apply]
-  have hup := (SoS.isSumSq_map (eval v) (sos_bounds D (w / 2) γ hD).2.2.2).nonneg
+    simp [qform, between, v, pow_two, Matrix.vecMulVec_apply]
+  have hup := ((sos_bounds D (w / 2) γ hD).2.2.2.map (eval v)).nonneg
   simp only [map_sub, map_mul, eval_C, ApproxAux.eval_nsq, hn, mul_one, hq] at hup
   have hweight (l : Fin k) : 0 ≤ D.weight l := hD.1.1.le.trans (hD.1.2.1 l)
   have hterm : D.weight i * D.mean i j ^ 2 ≤ 2 := by

@@ -15,8 +15,8 @@ polynomial time when `k ≥ 32 max{n^(2/3) p^(1/3) / (1 - p)^(2/3), √n log n}`
 [Challenge.lean](Challenge.lean) with the definitions of [Model.lean](Model.lean) and proved in
 [Solution.lean](Solution.lean), with only the standard axioms; `lake comparator` checks them (see
 [Checking a paper](../README.md#checking-a-paper)). The sum-of-squares algorithm they use,
-[BKS23, Fact 3.6], is proved too, in [SumOfSquares](../Background/SumOfSquares/README.md)
-(`SoS.Solver.exists_solver`).
+[BKS23, Fact 3.6], is the solver of [sos-lean](https://github.com/raresbuhai/sos-lean), proved
+there (`SoS.Solver.exists_solver`).
 
 The formal proof follows the paper's argument in outline, though some of its steps take a
 different route (see [below](#how-the-proof-is-implemented)).
@@ -69,11 +69,14 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
   (`card_inter_lt`, `mem_cleanup`). The list has at most `(n/k)(1 + 2nΔ/k²)` sets
   (`length_cleanup_le`), by Corrádi's lemma.
 * **The clique program and approximate pseudo-distributions** ([CliqueProgram.lean](CliqueProgram.lean),
-  [Rounding.lean](Rounding.lean)). The clique program as a solver input: valid, with the planted
-  point, and containing the biclique axioms of every graph containing the cut (`Clique.axioms`),
-  so the certificates of part (2) are proofs from the solver's system. Approximate soundness for
-  proofs with bounded multipliers (`SoS.DerivesN.approx_ge`), and maximal coverage by mixing with
-  the planted point (`SoS.PseudoExpectation.mix`).
+  [Rounding.lean](Rounding.lean), [Mix.lean](Mix.lean)). The clique program as a solver input,
+  with the inequality `k - ∑ xᵢ² ≥ 0` and the equalities `xᵢ² = xᵢ`, `∑ xᵢ = k` and `xᵢ xⱼ = 0`
+  for the non-edges: valid when there is a vertex, satisfied by the planted point, and containing
+  the biclique axioms of every graph containing the cut (`Clique.axioms`), so the certificates are
+  proofs from the solver's system. A proof of size `Z` costs `(η + γ) Z` against a
+  pseudo-expectation that satisfies the program up to `η + γ` (sos-lean's
+  `SoS.Derives.neg_le_apply`), and maximal coverage is by mixing with the planted point
+  (`BKS23.mix`).
 
 ### Part (1)
 
@@ -91,7 +94,7 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
   ([SpectralCertificate.lean](SpectralCertificate.lean)): from `‖M‖² ≤ Λ`, the clique program
   proves `|x| |y| ≤ Λ / (1 - q)²` in degree `6` (`Spectral.certificate_spectral`). The ingredients
   are the edge axioms (`xᵀ M y = (1 - q) |x| |y|`), Lagrange's identity, the positive semidefinite
-  form `Λ ‖y‖² - ‖M y‖²` as a sum of squares (`Spectral.isSOS_of_sum_sq_le`), Booleanity, and
+  form `Λ ‖y‖² - ‖M y‖²` as a sum of squares (`Spectral.isSumSq_of_sum_sq_le`), Booleanity, and
   cancellation.
 * **Rounding near the planted clique, and refinement** [BKS23, Theorem 5.1 with `δ = (1 - p)/24`,
   Claim 5.9] ([Rounding1.lean](Rounding1.lean), [Refine.lean](Refine.lean),
@@ -117,11 +120,11 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
 
 ### Part (2)
 
-* **Sum-of-squares facts with norms**
-  ([../Background/SumOfSquares/Normed.lean](../Background/SumOfSquares/Normed.lean),
-  [../Background/SumOfSquares/Boolean.lean](../Background/SumOfSquares/Boolean.lean)): proofs with
-  bounded multipliers and equalities; Boolean identities, `x_S ≥ 0`, `x_S x_T ≥ 0`, and the
-  expansion `(∑ xᵢ)^t = ∑_m a(t, m) e_m`; fourth-power Jensen (`isSOS_jensen`).
+* **Sum-of-squares facts** ([BooleanSoS.lean](BooleanSoS.lean)), as proofs of sos-lean
+  (`SoS.Derives`, with degree, width and size): Boolean identities, `x_S ≥ 0`, `x_S x_T ≥ 0` and
+  products of literals, with their sizes, and the expansion `(∑ xᵢ)^t = ∑_m a(t, m) e_m`
+  (`Boolean.pow_sub_esymm`, from sos-lean's `SoS.DerivesEq.pow_sum_of_mem`); fourth-power Jensen
+  ([Certificate.lean](Certificate.lean), `isSumSq_jensen`).
 * **Biclique certificates**, deterministic ([Biclique.lean](Biclique.lean)): the key lemma, the
   lower-bound trick, cancellation for `t = 2` (an identity, inside `Axioms.vertex`), and the
   certificate `e_m⁴ |y| ≤ |V| (Γ/λ)⁴` at each level, for characters `u_S(v)` with diagonal sums
@@ -141,8 +144,10 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
 * **The algorithm on Turing machines** ([Algorithm.lean](Algorithm.lean),
   [AlgorithmPolyTime.lean](AlgorithmPolyTime.lean)). Read the non-edges from the adjacency bits;
   build the clique program of degree `8t + 6` on vertex numbers (`Algorithm.problemN`, equal to
-  `Clique.problem`); run `SoS.Core.core` with `η = 2^-e`, `γ = 2^-2e`, `e = (n + 2)^4 (t + 1)`;
-  read `Ẽ[w_Q]` and `Ẽ[w_Q wᵢ]` from the moments for all `n^(4t)` tuples `Q`; form `S_Q`; clean up
+  `Clique.problem`); run sos-lean's solver `SoS.Solver.Core.core` with `η = 2^-e`, `γ = 2^-2e`,
+  `e = (n + 2)^4 (t + 1)`, which reports a solution since the planted point is one
+  (`Algorithm.exists_solver_pe`); read `Ẽ[w_Q]` and `Ẽ[w_Q wᵢ]` from the moments for all `n^(4t)`
+  tuples `Q`; form `S_Q`; clean up
   on lists with `Δ = ⌈n^(1/(2t))⌉`. Correctness (`Algorithm.alg_spec`): the output's `k`-cliques,
   membership of every surviving `S_Q`, and the list size, with the solver's `Ẽ`. Polynomial time
   uniformly in `t` and the budget (`Algorithm.run_polytime`), and time
@@ -162,13 +167,13 @@ The module doc of [Challenge.lean](Challenge.lean) explains each choice.
 | [Model.lean](Model.lean), [Challenge.lean](Challenge.lean) | The Feige–Kilian semi-random model `FK(n, k, p)`, randomized algorithms on Turing machines, and the statements. |
 | [Random.lean](Random.lean), [../Background/RandomGraph.lean](../Background/RandomGraph.lean) | Probability in the model: `G(V, p)` as coins on the pairs, monotonicity in `p`, the law of the cut, bicliques. |
 | [Cleanup.lean](Cleanup.lean), [../Background/Pruning.lean](../Background/Pruning.lean) | The cleanup, and the bound on the length of the list. |
-| [CliqueProgram.lean](CliqueProgram.lean), [Rounding.lean](Rounding.lean) | The clique program as a solver input, approximate pseudo-distributions, and the rounding of part (2). |
+| [CliqueProgram.lean](CliqueProgram.lean), [Mix.lean](Mix.lean), [Rounding.lean](Rounding.lean) | The clique program as a solver input, mixtures of pseudo-expectations, and the rounding of part (2). |
 | [SpectralDefs.lean](SpectralDefs.lean), [SpectralWalks.lean](SpectralWalks.lean), [SpectralNorm.lean](SpectralNorm.lean) | Part (1): the norm of the cut by the moment method (Fact 3.14). |
 | [SpectralCertificate.lean](SpectralCertificate.lean) | Part (1): the spectral certificate (Lemma 4.13). |
 | [Rounding1.lean](Rounding1.lean), [Refine.lean](Refine.lean), [NonNeighbors.lean](NonNeighbors.lean) | Part (1): rounding near the planted clique, refinement, and the non-neighbours (Theorem 5.1, Claim 5.9). |
 | [Algorithm1.lean](Algorithm1.lean), [Algorithm1PolyTime.lean](Algorithm1PolyTime.lean) | Part (1): the algorithm, its correctness and its running time. |
 | [Size1.lean](Size1.lean), [Assembly1.lean](Assembly1.lean) | Part (1) from the parts. |
-| [../Background/SumOfSquares/Normed.lean](../Background/SumOfSquares/Normed.lean), [../Background/SumOfSquares/Boolean.lean](../Background/SumOfSquares/Boolean.lean) | Sum-of-squares proofs with bounded multipliers; Boolean identities and fourth-power Jensen. |
+| [BooleanSoS.lean](BooleanSoS.lean) | Boolean facts as sum-of-squares proofs of sos-lean, with their sizes. |
 | [Biclique.lean](Biclique.lean), [Certificate.lean](Certificate.lean) | Part (2): biclique certificates, and the certificate in degree `8t + 6`. |
 | [RandomCut.lean](RandomCut.lean) | Part (2): balancedness and degrees of the random cut. |
 | [Algorithm.lean](Algorithm.lean), [AlgorithmPolyTime.lean](AlgorithmPolyTime.lean) | Part (2): the algorithm, its correctness and its running time. |

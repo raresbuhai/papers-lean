@@ -32,7 +32,7 @@ private theorem deviation_core
     (D : Data k d) (π γ ε W : ℝ) (t s : ℕ)
     (hD : D.Valid π γ) (ht : 2 ≤ t) (hs : 2 ≤ s ∧ s ≤ 2 * t)
     (he : 0 < ε ∧ ε ≤ 1) (hW : NormLedger D (moment D) t π ε W) :
-    SoS.DerivesNq (system (moment D) t ε) (4 * s) (16 * W ^ (10 * s)) 1
+    LinDerives (system (moment D) t ε) (4 * s) (16 * W ^ (10 * s))
       (C (K s ^ 2 * (1 + γ) ^ (2 * s) * ε) * nsq ^ (2 * s) -
         (powerMoment D (2 * s) - C (alpha s) * Q D ^ s) ^ 2) := by
   have hb := size_bounds ht hW.1
@@ -65,10 +65,10 @@ private theorem deviation_core
         _ = 2 * W ^ (j + 4 * (s - j)) := by rw [pow_add]; ring
         _ ≤ 2 * W ^ (4 * s) := by
           exact mul_le_mul_of_nonneg_left
-            (SoS.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
+            (SoSKit.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
   let E : RPoly d := C ((1 + γ) ^ (2 * s) * ε) * nsq ^ (2 * s)
   have hterm (j : ℕ) (hj : j ∈ range (s - 1)) :
-      SoS.DerivesNq (system (moment D) t ε) (4 * s) (3 * W ^ (4 * s)) 1
+      LinDerives (system (moment D) t ε) (4 * s) (3 * W ^ (4 * s))
         (E - Z j ^ 2) := by
     have hj' := mem_range.mp hj
     let u := s - j
@@ -82,11 +82,11 @@ private theorem deviation_core
         (sos_bounds D π γ hD).2.2.1 (2 * j)
       have hdiff : 0 ≤ (1 + γ) ^ (2 * s) - (1 + γ) ^ (2 * j) :=
         sub_nonneg.mpr (pow_le_pow_right₀ hl (by omega))
-      convert (SoS.isSumSq_C_mul hdiff (SoS.isSumSq_pow hN (2 * j))).add hp using 1
+      convert (SoS.isSumSq_C_mul hdiff (hN.pow (2 * j))).add hp using 1
       simp only [B, mul_pow, C_pow, C_sub]
       ring
     have hT : IsSumSq T :=
-      ((SoS.isSumSq_C he.1.le).mul (SoS.isSumSq_pow hN (2 * u))).mul hB
+      ((SoS.isSumSq_C he.1.le).mul (hN.pow (2 * u))).mul hB
     have hBd : B.totalDegree ≤ 4 * j := by
       apply (totalDegree_sub _ _).trans
       apply max_le
@@ -108,7 +108,7 @@ private theorem deviation_core
           (norm_pow (norm_nsq.trans hb.2.1) _) (SoS.coeffNorm1_nonneg _)
           (by positivity)).trans_eq (pow_add _ _ _).symm
       have hn' : SoS.coeffNorm1 (S D ^ (2 * j)) ≤ W ^ (2 * s + 2 * j) :=
-        (norm_pow hSn _).trans (SoS.pow_le_pow_of_two_le hW2 (by omega))
+        (norm_pow hSn _).trans (SoSKit.pow_le_pow_of_two_le hW2 (by omega))
       exact (SoS.coeffNorm1_sub_le _ _).trans (by linarith)
     have hTn : SoS.coeffNorm1 T ≤ 2 * W ^ (4 * s) := by
       have hn : SoS.coeffNorm1 (C ε * (nsq : RPoly d) ^ (2 * u)) ≤ W ^ (2 * u) := by
@@ -127,18 +127,18 @@ private theorem deviation_core
       · exact (totalDegree_pow _ _).trans (by
           have := (homogeneity D 0 u).2.totalDegree_le
           omega)
-    have hmult := (constraint_derives (moment D) t u ε hu hfd).mulSOS
+    have hmult := (constraint_derives (moment D) t u ε hu hfd).mul_left
       (s := S D ^ (2 * j))
-      (by simpa only [SoS.IsSOS, SoS.toReal_real] using SoS.isSumSq_pow hS (2 * j))
-    have hmult' : SoS.DerivesNq (system (moment D) t ε) (4 * s)
-        (W ^ (4 * s)) 1 (S D ^ (2 * j) * constraint (moment D) ε u) := by
+      (hS.pow (2 * j))
+    have hmult' : LinDerives (system (moment D) t ε) (4 * s)
+        (W ^ (4 * s)) (S D ^ (2 * j) * constraint (moment D) ε u) := by
       apply hmult.mono
       · have hd := totalDegree_pow (S D) (2 * j)
         nlinarith
       · simpa using (norm_pow hSn (2 * j)).trans
-          (SoS.pow_le_pow_of_two_le hW2 (by omega))
-    have hp := hmult'.add (SoS.DerivesNq.ofIsSOS _
-      (by simpa only [SoS.IsSOS, SoS.toReal_real] using hT) hTd hTn)
+          (SoSKit.pow_le_pow_of_two_le hW2 (by omega))
+    have hp := hmult'.add (LinDerives.of_isSumSq _
+      hT hTd hTn)
     convert hp.congr ?_ using 1
     · ring
     · dsimp [E, Z, T, B, constraint]
@@ -178,7 +178,7 @@ private theorem deviation_core
           · exact hc.1
           · exact hc.2.1
       _ = 8 * W ^ (10 * s) := by rw [← pow_mul, mul_assoc, ← pow_add]; congr 2; omega
-  have hsum := SoS.DerivesNq.sum (range (s - 1)) fun j hj ↦
+  have hsum := LinDerives.sum (range (s - 1)) fun j hj ↦
     (hterm j hj).smul (mul_nonneg hc.1 (Nat.cast_nonneg (hermCoeff (2 * s) j)))
   have hsum' := hsum.mono le_rfl (show
       (∑ j ∈ range (s - 1), K s * (hermCoeff (2 * s) j : ℝ) *
@@ -190,10 +190,10 @@ private theorem deviation_core
           · exact hc.1
           · exact hc.2.1
       _ = _ := by rw [← pow_mul, mul_assoc, ← pow_add]; congr 2; omega)
-  have hproof := hsum'.add (SoS.DerivesNq.ofIsSOS _
-    (by simpa only [SoS.IsSOS, SoS.toReal_real] using hcs.1) hFd hFn)
+  have hproof := hsum'.add (LinDerives.of_isSumSq _
+    hcs.1 hFd hFn)
   have hnorm : 3 * W ^ (6 * s) + 8 * W ^ (10 * s) ≤ 16 * W ^ (10 * s) := by
-    have hpow := SoS.pow_le_pow_of_two_le hW2 (show 6 * s ≤ 10 * s by omega)
+    have hpow := SoSKit.pow_le_pow_of_two_le hW2 (show 6 * s ≤ 10 * s by omega)
     nlinarith [pow_nonneg hW0 (10 * s)]
   apply (hproof.mono le_rfl hnorm).congr
   rw [deviation_identity D hD.1.2.2.1 s]
@@ -233,7 +233,7 @@ private theorem mismatch_norm
       calc _ ≤ W ^ j * (2 * W ^ (4 * (s - j))) := norm_mul (norm_pow hSn j) hn
         _ = 2 * W ^ (j + 4 * (s - j)) := by rw [pow_add]; ring
         _ ≤ _ := mul_le_mul_of_nonneg_left
-          (SoS.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
+          (SoSKit.pow_le_pow_of_two_le hW2 (by omega)) (by norm_num)
     _ = K s * (2 * W ^ (4 * s)) := by rw [← sum_mul]; rfl
     _ ≤ W ^ s * (2 * W ^ (4 * s)) := by gcongr; exact hK.2.1
     _ = _ := by rw [mul_left_comm, ← pow_add]; congr 2; omega
@@ -241,10 +241,10 @@ private theorem mismatch_norm
 private theorem mismatch_bounds_core
     (D : Data k d) (π γ ε W : ℝ) (t : ℕ) (hD : D.Valid π γ)
     (ht : 2 ≤ t) (he : 0 < ε ∧ ε ≤ 1) (hW : NormLedger D (moment D) t π ε W) :
-    SoS.DerivesNq (system (moment D) t ε) (4 * t) (W ^ (22 * t)) 1
+    LinDerives (system (moment D) t ε) (4 * t) (W ^ (22 * t))
       (C (K t ^ 2 * (1 + γ) ^ (2 * t) * ε) -
         (powerMoment D (2 * t) - C (alpha t) * Q D ^ t) ^ 2) ∧
-    SoS.DerivesNq (system (moment D) t ε) (8 * t) (W ^ (22 * t)) 1
+    LinDerives (system (moment D) t ε) (8 * t) (W ^ (22 * t))
       (powerMoment D (4 * t) - C (alpha (2 * t)) * Q D ^ (2 * t) +
         C (K (2 * t) * (1 + γ) ^ (2 * t) * Real.sqrt ε)) := by
   have hb := size_bounds ht hW.1
@@ -255,7 +255,7 @@ private theorem mismatch_bounds_core
   have hdW : (d + 1 : ℝ) ≤ W := by nlinarith [hb.2.1]
   have hball : 1 - (nsq : RPoly d) ∈ system (moment D) t ε := by simp [system]
   have hdehom (s : ℕ) (hs : 2 ≤ s ∧ s ≤ 2 * t) :
-      SoS.DerivesNq (system (moment D) t ε) (4 * s) (17 * W ^ (10 * s)) 1
+      LinDerives (system (moment D) t ε) (4 * s) (17 * W ^ (10 * s))
         (C (K s ^ 2 * (1 + γ) ^ (2 * s) * ε) -
           (powerMoment D (2 * s) - C (alpha s) * Q D ^ s) ^ 2) := by
     have hK := coefficient_bounds ht hs.2 hW.1
@@ -272,7 +272,7 @@ private theorem mismatch_bounds_core
             exact he.2
         _ = W ^ (6 * s) := by simp only [mul_one, ← pow_mul, ← pow_add];
                                  congr 2; omega
-        _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+        _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
     simpa only [Fintype.card_fin] using (show
       16 * W ^ (10 * s) + K s ^ 2 * (1 + γ) ^ (2 * s) * ε *
         (d + 1 : ℝ) ^ (2 * s) ≤ 17 * W ^ (10 * s) by linarith)
@@ -280,7 +280,7 @@ private theorem mismatch_bounds_core
   · apply (hdehom t ⟨ht, by omega⟩).mono le_rfl
     calc 17 * W ^ (10 * t) ≤ W * W ^ (10 * t) := by gcongr; linarith [hb.1]
       _ = W ^ (10 * t + 1) := by rw [pow_succ]; ring
-      _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+      _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
   · let e := K (2 * t) * (1 + γ) ^ (2 * t) * Real.sqrt ε
     have hK := coefficient_bounds ht (le_refl (2 * t)) hW.1
     have he0 : 0 < e := mul_pos (mul_pos (lt_of_lt_of_le zero_lt_one
@@ -302,8 +302,8 @@ private theorem mismatch_bounds_core
       dsimp [e]
       rw [mul_pow, mul_pow, Real.sq_sqrt he.1.le, ← pow_mul]
       rw [show 2 * t * 2 = 2 * (2 * t) by omega]
-    have h : SoS.DerivesNq (system (moment D) t ε) (4 * (2 * t))
-        (17 * W ^ (10 * (2 * t))) 1
+    have h : LinDerives (system (moment D) t ε) (4 * (2 * t))
+        (17 * W ^ (10 * (2 * t)))
         (C (e ^ 2) - (powerMoment D (2 * (2 * t)) -
           C (alpha (2 * t)) * Q D ^ (2 * t)) ^ 2) := by
       rw [heq]
@@ -313,7 +313,7 @@ private theorem mismatch_bounds_core
     have hnum : (SoS.coeffNorm1 (powerMoment D (2 * (2 * t)) -
         C (alpha (2 * t)) * Q D ^ (2 * t)) + e) ^ 2 ≤ 9 * W ^ (20 * t) := by
       have hep : e ≤ W ^ (10 * t) := heW.trans
-        (SoS.pow_le_pow_of_two_le hW2 (by omega))
+        (SoSKit.pow_le_pow_of_two_le hW2 (by omega))
       have hsum : SoS.coeffNorm1 (powerMoment D (2 * (2 * t)) -
           C (alpha (2 * t)) * Q D ^ (2 * t)) + e ≤ 3 * W ^ (10 * t) := by
         rw [show 5 * (2 * t) = 10 * t by omega] at hYn
@@ -334,7 +334,7 @@ private theorem mismatch_bounds_core
             linarith
         _ ≤ W * W ^ (20 * t) * W := by gcongr; linarith [hb.1]
         _ = W ^ (20 * t + 2) := by rw [pow_add, pow_two]; ring
-        _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+        _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
     have hd := mismatch_degree D (2 * t)
     have hdegree : max (4 * (2 * t)) (2 *
         (powerMoment D (2 * (2 * t)) - C (alpha (2 * t)) * Q D ^ (2 * t)).totalDegree)
@@ -361,7 +361,7 @@ private theorem powerMoment_norm
     calc _ ≤ W ^ s * W ^ s := mul_le_mul hK.2.2.2 (norm_pow hq s)
             (SoS.coeffNorm1_nonneg _) (by positivity)
       _ = W ^ (2 * s) := by rw [← pow_add]; congr 2; omega
-      _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+      _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
   have h := SoS.coeffNorm1_add_le
     (powerMoment D (2 * s) - C (alpha s) * Q D ^ s) (C (alpha s) * Q D ^ s)
   rw [sub_add_cancel] at h
@@ -371,7 +371,7 @@ private theorem mismatch_sos_core
     (D : Data k d) (π γ ε W : ℝ) (t : ℕ) (hD : D.Valid π γ)
     (ht : 2 ≤ t) (hp : 2 ≤ π * 2 ^ (t - 1)) (he : 0 < ε ∧ ε ≤ π ^ 2)
     (hW : NormLedger D (moment D) t π ε W) :
-    SoS.DerivesNq (system (moment D) t ε) (8 * t) (W ^ (24 * t)) 1
+    LinDerives (system (moment D) t ε) (8 * t) (W ^ (24 * t))
       (C ((4 : ℝ) * 512 ^ t * (t : ℝ) ^ (2 * t) * Real.sqrt ε) - Q D ^ (2 * t)) := by
   have hb := size_bounds ht hW.1
   have hW2 : 2 ≤ W := by linarith [hb.1]
@@ -423,13 +423,13 @@ private theorem mismatch_sos_core
           dsimp [B]
           gcongr
           exact (by linarith [hb.1] : (4 : ℝ) ≤ W).trans
-            (SoS.le_pow_of_two_le hW2 (by omega))
+            (SoSKit.le_pow_of_two_le hW2 (by omega))
       _ = _ := by simp only [mul_one, ← pow_mul, ← pow_add]; congr 2; omega
   let U := powerMoment D (2 * t)
   let V := powerMoment D (4 * t)
   let R : RPoly d := U ^ 2 - C π * V + (2 * C (alpha t) * Q D ^ t - U) ^ 2
   have hR : IsSumSq R := (discrete_mismatch D π hπ.le (hD.1.2.1) t).add
-    (SoS.isSumSq_sq _)
+    (IsSumSq.sq _)
   have hUn := powerMoment_norm D π γ ε W t t hD ht (by omega) hW
   have hVn : SoS.coeffNorm1 V ≤ 3 * W ^ (10 * t) := by
     simpa only [V, show 4 * t = 2 * (2 * t) by omega,
@@ -441,7 +441,7 @@ private theorem mismatch_sos_core
     calc _ ≤ W ^ t * W ^ t := mul_le_mul hK.2.2.2 (norm_pow hQn t)
             (SoS.coeffNorm1_nonneg _) (by positivity)
       _ = W ^ (2 * t) := by rw [← pow_add]; congr 2; omega
-      _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+      _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
   have hRn : SoS.coeffNorm1 R ≤ W ^ (10 * t + 1) := by
     have hsq : SoS.coeffNorm1 (U ^ 2) ≤ 9 * W ^ (10 * t) := by
       calc _ ≤ (3 * W ^ (5 * t)) ^ 2 := norm_pow hUn 2
@@ -492,10 +492,10 @@ private theorem mismatch_sos_core
   have hE1 := hm.1.mono (show 4 * t ≤ 8 * t by omega) le_rfl
   have hproof := ((hm.2.smul hπ.le).add
     (hE1.smul (by norm_num : (0 : ℝ) ≤ 2))).add
-      (SoS.DerivesNq.ofIsSOS _ (by simpa only [SoS.IsSOS, SoS.toReal_real] using hR) hRd hRn)
+      (LinDerives.of_isSumSq _ hR hRd hRn)
   have hnorm : π * W ^ (22 * t) + 2 * W ^ (22 * t) + W ^ (10 * t + 1) ≤
       W ^ (22 * t + 1) := by
-    have hpow := SoS.pow_le_pow_of_two_le hW2 (show 10 * t + 1 ≤ 22 * t by omega)
+    have hpow := SoSKit.pow_le_pow_of_two_le hW2 (show 10 * t + 1 ≤ 22 * t by omega)
     rw [pow_succ W (22 * t)]
     have hπpow := mul_le_mul_of_nonneg_right hπ1 (pow_nonneg hW0 (22 * t))
     nlinarith [pow_nonneg hW0 (22 * t)]
@@ -517,21 +517,21 @@ private theorem mismatch_sos_core
   have hcκ : (C κ⁻¹ * C κ : RPoly d) = 1 := by
     rw [← C_mul, inv_mul_cancel₀ hκ0.ne', C_1]
   have haProof := hscaled.congr (by rw [← mul_assoc, hcκ, one_mul])
-  have haProof' : SoS.DerivesNq (system (moment D) t ε) (8 * t)
-      (W ^ (22 * t + 1)) 1 (C a - Q D ^ (2 * t)) := by
+  have haProof' : LinDerives (system (moment D) t ε) (8 * t)
+      (W ^ (22 * t + 1)) (C a - Q D ^ (2 * t)) := by
     apply haProof.mono le_rfl
     exact mul_le_of_le_one_left (by positivity) ((inv_le_one₀ hκ0).mpr hκ)
-  have hconst := SoS.DerivesNq.ofIsSOS (q := 1) (system (moment D) t ε)
-    (SoS.IsSOS.const (sub_nonneg.mpr hB))
+  have hconst := LinDerives.of_isSumSq (system (moment D) t ε)
+    (SoS.isSumSq_C (sub_nonneg.mpr hB))
     (show (C (B - a) : RPoly d).totalDegree ≤ 8 * t by rw [totalDegree_C]; omega)
     (show SoS.coeffNorm1 (C (B - a) : RPoly d) ≤ W ^ (5 * t) by
       rw [SoS.coeffNorm1_C, abs_of_nonneg (sub_nonneg.mpr hB)]
       linarith)
   have hfinal := haProof'.add hconst
   have hnfinal : W ^ (22 * t + 1) + W ^ (5 * t) ≤ W ^ (24 * t) :=
-    (SoS.add_le_pow_succ hW2 le_rfl
-      (SoS.pow_le_pow_of_two_le hW2 (by omega))).trans
-      (SoS.pow_le_pow_of_two_le hW2 (by omega))
+    (SoSKit.add_le_pow_succ hW2 le_rfl
+      (SoSKit.pow_le_pow_of_two_le hW2 (by omega))).trans
+      (SoSKit.pow_le_pow_of_two_le hW2 (by omega))
   exact (hfinal.mono le_rfl hnfinal).congr (by rw [C_sub]; ring)
 
 
@@ -541,7 +541,7 @@ theorem identifiability
     (ht : 2 ≤ t) (hp : 2 ≤ π * 2 ^ (t - 1)) (hc : 0 < c ∧ c ≤ 1)
     (he : 0 < ε ∧ ε ≤ min (π ^ 2) ((c / (64 * t)) ^ (4 * t)))
     (hW : NormLedger D (moment D) t π ε W) :
-    SoS.DerivesNq (system (moment D) t ε) (8 * t) (W ^ (29 * t)) 1 (C c - Q D) := by
+    LinDerives (system (moment D) t ε) (8 * t) (W ^ (29 * t)) (C c - Q D) := by
   have hb := size_bounds ht hW.1
   have hW2 : 2 ≤ W := by linarith [hb.1]
   have hW0 : 0 ≤ W := by linarith
@@ -593,17 +593,16 @@ theorem identifiability
     linarith
   have hm := mismatch_sos_core D π γ ε W t hD ht hp
     ⟨he.1, he.2.trans (min_le_left _ _)⟩ hW
-  have hconst := SoS.DerivesNq.ofIsSOS (q := 1) (system (moment D) t ε)
-    (SoS.IsSOS.const hgap)
+  have hconst := LinDerives.of_isSumSq (system (moment D) t ε)
+    (SoS.isSumSq_C hgap)
     (show (C (c ^ (2 * t) - B) : RPoly d).totalDegree ≤ 8 * t by
       rw [totalDegree_C]; omega) hgapn
   have hsum := (hm.add hconst).congr
     (show C B - Q D ^ (2 * t) + C (c ^ (2 * t) - B) =
       C (c ^ (2 * t)) - Q D ^ (2 * t) by rw [C_sub]; ring)
   have hsum' := hsum.mono le_rfl
-    (SoS.add_le_pow_succ hW2 le_rfl (SoS.one_le_pow_of_two_le hW2 (24 * t)))
-  have hQ : SoS.IsSOS (Q D) := by
-    simpa only [SoS.IsSOS, SoS.toReal_real] using (sos_bounds D π γ hD).2.1
+    (SoSKit.add_le_pow_succ hW2 le_rfl (SoSKit.one_le_pow_of_two_le hW2 (24 * t)))
+  have hQ : IsSumSq (Q D) := (sos_bounds D π γ hD).2.1
   have hroot := hsum'.root hQ hc.1 (show 1 ≤ 2 * t by omega)
   have hQd : (Q D).totalDegree ≤ 2 := quad_degree (between D)
   have hQn := (quadratic_norms D π γ hD).2.trans hb.2.2.1
@@ -613,18 +612,18 @@ theorem identifiability
       ((2 * t : ℝ) - 1) * c ^ (2 * t) ≤ W ^ (24 * t + 2) := by
     have hterm1 : SoS.coeffNorm1 (Q D) ^ (2 * t) ≤ W ^ (24 * t + 1) :=
       (pow_le_pow_left₀ (SoS.coeffNorm1_nonneg _) hQn _).trans
-        (SoS.pow_le_pow_of_two_le hW2 (by omega))
+        (SoSKit.pow_le_pow_of_two_le hW2 (by omega))
     have hterm2 : (2 * t : ℝ) * c ^ (2 * t - 1) * SoS.coeffNorm1 (Q D) ≤
         W ^ (24 * t + 1) := by
       calc _ ≤ W * 1 * W := mul_le_mul
             (mul_le_mul htW (pow_le_one₀ hc.1.le hc.2) (by positivity) hW0)
             hQn (SoS.coeffNorm1_nonneg _) (by positivity)
         _ = W ^ 2 := by ring
-        _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+        _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
     have hterm3 : ((2 * t : ℝ) - 1) * c ^ (2 * t) ≤ W ^ (24 * t + 1) := by
       calc _ ≤ W * 1 := mul_le_mul (by linarith) (pow_le_one₀ hc.1.le hc.2)
             (by positivity) hW0
-        _ ≤ _ := by simpa using SoS.le_pow_of_two_le hW2 (by omega)
+        _ ≤ _ := by simpa using SoSKit.le_pow_of_two_le hW2 (by omega)
     rw [pow_succ W (24 * t + 1)]
     have hpow : 0 ≤ W ^ (24 * t + 1) := by positivity
     nlinarith
@@ -634,7 +633,7 @@ theorem identifiability
           exact le_mul_of_one_le_left (by positivity) (by norm_cast; omega)
       _ = (1 / c) ^ (2 * t - 1) := (one_div_pow _ _).symm
       _ ≤ W ^ (2 * t - 1) := pow_le_pow_left₀ (by positivity) hcW _
-      _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+      _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
   have hnorm : (W ^ (24 * t + 1) + SoS.coeffNorm1 (Q D) ^ (2 * t) +
       (2 * t : ℝ) * c ^ (2 * t - 1) * SoS.coeffNorm1 (Q D) +
       ((2 * t : ℝ) - 1) * c ^ (2 * t)) / ((2 * t : ℝ) * c ^ (2 * t - 1)) ≤
@@ -643,7 +642,7 @@ theorem identifiability
           rw [div_eq_mul_one_div]
           apply mul_le_mul hnum hden (by positivity) (by positivity)
       _ = W ^ (26 * t + 2) := by rw [← pow_add]; congr 1; omega
-      _ ≤ _ := SoS.pow_le_pow_of_two_le hW2 (by omega)
+      _ ≤ _ := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
   apply hroot.mono (max_le le_rfl (by nlinarith))
   simpa only [Nat.cast_mul, Nat.cast_ofNat] using hnorm
 

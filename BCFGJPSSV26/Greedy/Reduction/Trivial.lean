@@ -1,7 +1,7 @@
 module
 
 public import BCFGJPSSV26.Basic.Raw
-public import Complexity.Foundations.Data.List.EraseDups
+public import CslibFrontier.Foundations.Data.List.EraseDups
 
 /-!
 # The trivial solution

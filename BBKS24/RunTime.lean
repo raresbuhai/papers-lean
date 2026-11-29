@@ -1,9 +1,9 @@
 module
 
 public import BBKS24.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunPropLists
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Universal.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunPropLists
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Universal.PolyTime
 
 /-!
 # The running time of the algorithm

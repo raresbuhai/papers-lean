@@ -39,8 +39,8 @@ theorem subst_ball (R : Mat d) (hR : Projection R) :
   ring
 
 theorem feasible_ball (R : Mat d) (hR : Projection R) :
-    SoS.DerivesNq ball (1 - nsq : RPoly d).totalDegree
-      (1 + SoS.coeffNorm1 (quad R)) 1 (subst (1 - R) (1 - nsq)) := by
+    LinDerives ball (1 - nsq : RPoly d).totalDegree
+      (1 + SoS.coeffNorm1 (quad R)) (subst (1 - R) (1 - nsq)) := by
   have hd : (quad R).totalDegree ≤ (1 - nsq : RPoly d).totalDegree := by
     by_cases h : d = 0
     · subst d
@@ -50,12 +50,12 @@ theorem feasible_ball (R : Mat d) (hR : Projection R) :
   have hpsd : R.PosSemidef := by
     have hp := posSemidef_conjTranspose_mul_self R
     simpa only [conjTranspose_eq_transpose_of_trivial, hR.1, hR.2] using hp
-  have hb : SoS.DerivesNq ball (1 - nsq : RPoly d).totalDegree 1 1 (1 - nsq) :=
-    SoS.DerivesNq.of_mem (by simp [ball]) le_rfl le_rfl
-  have hq : SoS.DerivesNq ball (1 - nsq : RPoly d).totalDegree
-      (SoS.coeffNorm1 (quad R)) 1 (quad R) :=
-    SoS.DerivesNq.ofIsSOS ball
-      (by simpa only [SoS.IsSOS, SoS.toReal_real] using SoSKit.psd_quad R hpsd)
+  have hb : LinDerives ball (1 - nsq : RPoly d).totalDegree 1 (1 - nsq) :=
+    LinDerives.of_mem (by simp [ball]) le_rfl le_rfl
+  have hq : LinDerives ball (1 - nsq : RPoly d).totalDegree
+      (SoS.coeffNorm1 (quad R)) (quad R) :=
+    LinDerives.of_isSumSq ball
+      (SoSKit.psd_quad R hpsd)
       hd le_rfl
   rw [subst_ball R hR]
   exact hb.add hq
@@ -107,11 +107,11 @@ theorem substV_norm (R : Mat d) (hR : Projection R) (f : BiPoly d)
 theorem subst_degree (A : Mat d) (f : RPoly d) :
     (subst A f).totalDegree ≤ f.totalDegree := by
   simpa only [subst, mul_one] using
-    SoS.totalDegree_aeval_le (fun i ↦ lin (A i)) (fun i ↦ IdentAux.lin_degree (A i)) f
+    MvPolynomial.totalDegree_aeval_le (fun i ↦ lin (A i)) (fun i ↦ IdentAux.lin_degree (A i)) f
 
 theorem substV_degree (A : Mat d) (f : BiPoly d) :
     (substV A f).totalDegree ≤ f.totalDegree := by
-  apply (SoS.totalDegree_aeval_le _ (e := 1) ?_ f).trans_eq (Nat.mul_one _)
+  apply (MvPolynomial.totalDegree_aeval_le _ (e := 1) ?_ f).trans_eq (Nat.mul_one _)
   intro i
   cases i with
   | inl i => simp
@@ -156,12 +156,12 @@ theorem feasible_system (Ψ : RPoly d) (εq εh C : ℝ) (hC : 0 ≤ C)
       have hc : 0 ≤ C * (2 * (d + 1 : ℝ)) ^ 8 := by positivity
       linarith only [hnorm, hc]
     · rw [List.mem_singleton.mp hf]
-      exact SoS.DerivesNq.ofIsSOS ball
-        (by simpa only [SoS.IsSOS, SoS.toReal_real] using hq) (subst_degree _ _) hMq
+      exact LinDerives.of_isSumSq ball
+        hq (subst_degree _ _) hMq
   · intro f hf
     rw [List.mem_singleton.mp hf]
-    exact SoS.DerivesNq.ofIsSOS [1 - liftV nsq]
-      (by simpa only [SoS.IsSOS, SoS.toReal_real] using hh) (substV_degree _ _) hMh
+    exact LinDerives.of_isSumSq [1 - liftV nsq]
+      hh (substV_degree _ _) hMh
 
 end
 

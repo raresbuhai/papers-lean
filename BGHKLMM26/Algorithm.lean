@@ -2,7 +2,7 @@ module
 
 public import BGHKLMM26.Robust
 public import BGHKLMM26.Numerics
-public import Background.SumOfSquares.Algorithm.PDTestRat
+public import SumOfSquaresSolver.Algorithm.PDTestRat
 
 /-!
 # The algorithm
@@ -32,7 +32,7 @@ public import Background.SumOfSquares.Algorithm.PDTestRat
 
 namespace BGHKLMM26.Alg
 
-open SoS SoS.Solver SoS.Loop
+open SoS SoS.Solver SoS.Solver.Loop
 
 /-! ### Parameters -/
 
@@ -83,9 +83,14 @@ def tauS (Q₀ : ℕ) (I : Instance) : ℚ := 1 / 2 ^ qPar Q₀ I
 def solverInput (Q₀ : ℕ) (I : Instance) : SoS.Solver.Input :=
   (SDP.problem I, etaS Q₀ I, gammaS Q₀ I)
 
+/-- The solver's output with budget `L`: the pseudo-moments it finds, and the moment `Ẽ[1] = 1`
+alone for an instance without variables, on which the solver does not run (every
+pseudo-expectation in no variables is the evaluation at the empty point). -/
+def outOf (Q₀ : ℕ) (I : Instance) (L : ℕ) : RawPoly :=
+  if I.1 = 0 then [([], 1)] else (SoS.Solver.Core.core (solverInput Q₀ I, L)).getD []
+
 /-- The solver's output. -/
-def solverOut (Q₀ : ℕ) (I : Instance) : RawPoly :=
-  SoS.Core.core (solverInput Q₀ I, budget (solverInput Q₀ I))
+def solverOut (Q₀ : ℕ) (I : Instance) : RawPoly := outOf Q₀ I (budget (solverInput Q₀ I))
 
 /-- The rescaled moments `A`. -/
 def aQ (Q₀ : ℕ) (I : Instance) (i j : ℕ) : ℚ :=

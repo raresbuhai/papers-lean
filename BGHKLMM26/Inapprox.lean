@@ -2,14 +2,14 @@ module
 
 public import BGHKLMM26.Model
 public import BGHKLMM26.GW
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
-public import Complexity.Computability.Complexity.Classes.Promise.Probabilistic
-public import Complexity.Computability.Probabilistic.Repeat
-public import Complexity.Computability.Probabilistic.Sampling
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
+public import CslibFrontier.Computability.Complexity.Classes.Promise.Probabilistic
+public import CslibFrontier.Computability.Probabilistic.Repeat
+public import CslibFrontier.Computability.Probabilistic.Sampling
 public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -32,7 +32,7 @@ of expected size at least `α opt` with `α c > s` solves the gap problem `maxCu
   `BGHKLMM26.Inapprox.coinMean_le`).
 * **`m` runs** (`BGHKLMM26.Inapprox.prog`), accepting if one accepts: all fail with probability
   `(1 - p)^m` (`BGHKLMM26.Inapprox.probability_not_prog`), below `1/3` for `m` large depending on
-  `d`. The program is strict PPT by complexitylib's repetition and sampling certificates.
+  `d`. The program is strict PPT by cslib-frontier's repetition and sampling certificates.
 * **Constants.** With `C₂` the constant of Theorem 1.2 and `B = max C₂ 1`, the ratio
   `α_GW + (4 B / c*) log d / d` times `c* - C₂ / d` exceeds `s* + C₂ log d / d` once
   `d ≥ 3` and `d > 4 B / c*`, since `α_GW c* = s*`.

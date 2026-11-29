@@ -59,8 +59,8 @@ theorem incr' {n : α → ℕ} {t : α → List ℕ} (hn : ComputableInPolyTime 
   have htest : ComputableInPolyTime (fun p : α × ℕ => !decide (p.2 < n p.1))
       (encPair input encUnary) encBool :=
     bool_not.comp' (unary_lt' (snd _ _) (hn.comp' (fst _ _)))
-  have htw := listTakeWhile (test := fun a d => !decide (d < n a)) ht htest
-  have hdw := listDropWhile (test := fun a d => !decide (d < n a)) ht htest
+  have htw := takeWhileWithInput (pred := fun a d => !decide (d < n a)) ht htest
+  have hdw := dropWhileWithInput (pred := fun a d => !decide (d < n a)) ht htest
   have h1 := mapWithInput (f := fun _ (_ : ℕ) => (0 : ℕ)) htw (const (encOut := encUnary) 0)
   have h2 := mapWithInput (f := fun _ (d : ℕ) => d + 1) (listTakeBin hdw (const 1))
     (unary_add' (snd _ _) (const 1))
@@ -74,8 +74,8 @@ theorem erase' {l : α → List ℕ} {i : α → ℕ} (hl : ComputableInPolyTime
     ComputableInPolyTime (fun a => (l a).erase (i a)) input encL := by
   have htest : ComputableInPolyTime (fun p : α × ℕ => p.2 != i p.1) (encPair input encUnary)
       encBool := bool_not.comp' (beq (snd _ _) (hi.comp' (fst _ _)))
-  have h := listAppend' (listTakeWhile (test := fun a d => d != i a) hl htest)
-    ((tail (encA := encUnary)).comp' (listDropWhile (test := fun a d => d != i a) hl htest))
+  have h := listAppend' (takeWhileWithInput (pred := fun a d => d != i a) hl htest)
+    ((tail (encA := encUnary)).comp' (dropWhileWithInput (pred := fun a d => d != i a) hl htest))
   refine h.of_enc_eq fun a => ?_
   rw [erase_eq]
 
@@ -90,7 +90,7 @@ theorem code' {I : α → List ℕ} (hI : ComputableInPolyTime I input encL) :
     ComputableInPolyTime (fun a => code (I a)) input encNat := by
   unfold code
   have hm := mapWithInput (f := fun _ (i : ℕ) => 2 ^ i) hI (binary_two_pow.comp' (snd _ _))
-  exact (ComputableInPolyTime.of_tidy ComputableTidilyInPolyTime.binary_sum).comp' hm
+  exact ComputableInPolyTime.binary_sum.comp' hm
 
 theorem okCand' {u : α → ℕ} {S I : α → List ℕ} (hu : ComputableInPolyTime u input encUnary)
     (hS : ComputableInPolyTime S input encL) (hI : ComputableInPolyTime I input encL) :
@@ -213,14 +213,14 @@ theorem curS' {n ph : α → ℕ} {S : α → List ℕ} (hn : ComputableInPolyTi
     (hph : ComputableInPolyTime ph input encUnary) (hS : ComputableInPolyTime S input encL) :
     ComputableInPolyTime (fun a => curS (n a) (ph a) (S a)) input encL := by
   unfold curS
-  exact ite_prop' (unary_lt' hph hn) hS (erase' hS (unary_sub' hph hn))
+  exact ite_decide (unary_lt' hph hn) hS (erase' hS (unary_sub' hph hn))
 
 theorem curT' {n ph : α → ℕ} {t₂ t₃ : α → ℚ} (hn : ComputableInPolyTime n input encUnary)
     (hph : ComputableInPolyTime ph input encUnary) (h₂ : ComputableInPolyTime t₂ input encRat)
     (h₃ : ComputableInPolyTime t₃ input encRat) :
     ComputableInPolyTime (fun a => curT (n a) (ph a) (t₂ a) (t₃ a)) input encRat := by
   unfold curT
-  exact ite_prop' (unary_lt' hph hn) h₂ h₃
+  exact ite_decide (unary_lt' hph hn) h₂ h₃
 
 theorem keep' {smp : α → List (List Bool)} {n u i : α → ℕ} {t₃ : α → ℚ} {mode : α → Bool}
     {S : α → List ℕ} {r : α → Option (List ℕ)}
@@ -263,8 +263,8 @@ theorem trans' {d : α → Dat} {m : α → Mac} {r : α → Option (List ℕ)}
       (m a).2.2.2.2 ++ [newP (d a) (m a) (r a)])) input encMac :=
     (unary_add' (mac_u hm) (const 1)).prod ((const 0).prod ((const []).prod ((const []).prod
       (listAppend' (mac_acc hm) (cons' hP (const []))))))
-  exact ite_prop' (unary_lt' (mac_ph hm) (dat_n hd)) hgreedy
-    (ite_prop' (unary_lt' hph1 (unary_mul' (const 2) (dat_n hd))) hprune hnext)
+  exact ite_decide (unary_lt' (mac_ph hm) (dat_n hd)) hgreedy
+    (ite_decide (unary_lt' hph1 (unary_mul' (const 2) (dat_n hd))) hprune hnext)
 
 theorem sstepAt' {d : α → Dat} {m : α → Mac} {q : α → List ℕ × Option (List ℕ)}
     (hd : ComputableInPolyTime d input encDat) (hm : ComputableInPolyTime m input encMac)
@@ -295,7 +295,7 @@ theorem fstep_polytime : ComputableInPolyTime fstep encSt encSt := by
       (sstepAt s.1 s.2.1 s.2.2.2).2, 0, List.replicate s.1.2.2.1 0, none)) encSt encSt :=
     hd.prod ((trans' hd hm ((snd _ _).comp' hsq)).prod ((const 0).prod
       ((replicate (dat_k hd) (const 0)).prod (const none))))
-  exact ite_prop' (unary_lt' (mac_u hm) (dat_n hd))
-    (ite_prop' (binary_lt' hj1 (dat_K hd)) hadv hend) id'
+  exact ite_decide (unary_lt' (mac_u hm) (dat_n hd))
+    (ite_decide (binary_lt' hj1 (dat_K hd)) hadv hend) id'
 
 end BB20.Machine.Run.PT

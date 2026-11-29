@@ -346,7 +346,7 @@ structure Large (n : ℕ) : Prop where
   rmt_prob : (n : ℝ) / 2 ^ (2 ^ ell n) ≤ 1 / 400
   nonnbr : (n : ℝ) * Real.exp (-(√(n : ℝ) / 16)) ≤ 1 / 400
   nb : 9 * Real.log n ^ 4 ≤ 4096 * √(n : ℝ)
-  tiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * 2 ^ (2 * (n + 2) ^ 3) * zOf n ≤ 1
+  tiny : ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * (2 * n + 1) * zOf n ≤ 1
   lam : (Algorithm.accγ n 0 : ℝ) / (Algorithm.accη n 0 + Algorithm.accγ n 0) * (5 * n) ≤ 1 / 8
 
 theorem natLog_le_log {n : ℕ} (hn : 1 ≤ n) : (Nat.log 2 n : ℝ) ≤ 3 / 2 * Real.log n := by
@@ -415,7 +415,7 @@ theorem eventually_nonnbr :
   linarith
 
 theorem eventually_tiny :
-    ∀ᶠ n : ℕ in atTop, ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * 2 ^ (2 * (n + 2) ^ 3) *
+    ∀ᶠ n : ℕ in atTop, ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * (2 * n + 1) *
       zOf n ≤ 1 := by
   set K : ℝ := 23 ^ 12 + 8000
   have h := Assembly.eventually_pow_div_two_pow_le 12 (by positivity : (0 : ℝ) < 1 / (2 * K))
@@ -431,7 +431,7 @@ theorem eventually_tiny :
     have : (2 * (n : ℝ)) ^ 3 = 8 * (n : ℝ) ^ 3 := by ring
     nlinarith
   have hZ0 : 0 ≤ zOf n := by unfold zOf; positivity
-  calc ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * 2 ^ (2 * (n + 2) ^ 3) * zOf n
+  calc ((Algorithm.accη n 0 : ℝ) + Algorithm.accγ n 0) * (2 * n + 1) * zOf n
       ≤ 2 / 2 ^ n * (K * (n : ℝ) ^ 12) :=
         mul_le_mul (Assembly.tiny_le n 0) hZ hZ0 (by positivity)
     _ = 2 * K * ((n : ℝ) ^ 12 / 2 ^ n) := by ring

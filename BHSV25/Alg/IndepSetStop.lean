@@ -80,7 +80,7 @@ theorem stopU_gapF' {r s n : α → ℕ} (hr : ComputableInPolyTime r input encU
     funext a
     ring
   have hle := unary_le' hs (unary_mul' hn4 hr)
-  have key := Net.ite_prop (p := fun a ↦ s a ≤ 4 * n a ^ 4 * r a) hle (hr.prod hs)
+  have key := ite_decide (condition := fun a ↦ s a ≤ 4 * n a ^ 4 * r a) hle (hr.prod hs)
     ((const 1).prod hn4)
   unfold gapF
   exact key

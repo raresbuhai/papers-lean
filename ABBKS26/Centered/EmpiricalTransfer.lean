@@ -33,7 +33,7 @@ theorem inst_homogeneous (p : RPoly d) (ε : ℝ) (hp : p.IsHomogeneous 4)
 
 theorem derivesAt (p : RPoly d) (εq εh M : ℝ) (E : Mat d) (g : RPoly d)
     (hp : p.IsHomogeneous 4)
-    (h : SoS.DerivesNq ((system p εq εh).instances (fun _ ↦ E)) 8 M 1 g) :
+    (h : LinDerives ((system p εq εh).instances (fun _ ↦ E)) 8 M g) :
     (system p εq εh).DerivesAt (fun _ ↦ E) 8 M g := by
   apply IdentAux.derivesAt_of_homogeneous _ _ _ _ _ ?_ h
   intro a
@@ -74,12 +74,12 @@ private theorem bridge (A : List (RPoly d)) (f g : RPoly d) (M : ℝ)
     (hf : f ∈ A) (hfd : f.totalDegree ≤ 8) (hg : g.IsHomogeneous 8)
     (hs : IsSumSq (g - 2 * f))
     (hn : SoS.coeffNorm1 g + 2 * SoS.coeffNorm1 f + 2 ≤ M) :
-    SoS.DerivesNq A g.totalDegree M 1 g := by
+    LinDerives A g.totalDegree M g := by
   have hM : 0 ≤ M := by
     linarith only [hn, SoS.coeffNorm1_nonneg g, SoS.coeffNorm1_nonneg f]
   by_cases hz : g = 0
   · rw [hz]
-    exact SoS.DerivesNq.zero A _ _ hM
+    exact LinDerives.zero A _ hM
   rw [hg.totalDegree hz]
   have hd : (g - 2 * f).totalDegree ≤ 8 := by
     apply (totalDegree_sub _ _).trans
@@ -95,9 +95,9 @@ private theorem bridge (A : List (RPoly d)) (f g : RPoly d) (M : ℝ)
         SoS.coeffNorm1_C_mul]
       norm_num
     rwa [he] at hh
-  have hr := SoS.DerivesNq.ofIsSOS (q := 1) A
-    (by simpa only [SoS.IsSOS, SoS.toReal_real] using hs) hd hnorm
-  have ha : SoS.DerivesNq A 8 1 1 f := SoS.DerivesNq.of_mem hf hfd le_rfl
+  have hr := LinDerives.of_isSumSq A
+    hs hd hnorm
+  have ha : LinDerives A 8 1 f := LinDerives.of_mem hf hfd le_rfl
   exact ((hr.add (ha.smul (by norm_num : (0 : ℝ) ≤ 2))).congr (by
     rw [map_ofNat]
     ring)).mono
@@ -130,18 +130,18 @@ theorem derives_transfer (p q : RPoly d) (εq εh εq' εh' M X B : ℝ)
       (system t a b).instances (fun _ ↦ E) =
         [1 - nsq, qConstraint t a, inst (hConstraint t b) E] := by
     simp [system, FamilySystem.instances, List.ofFn_succ]
-  have hproof' : SoS.DerivesNq ((system q εq' εh').instances (fun _ ↦ E)) 8 M 1 g := by
+  have hproof' : LinDerives ((system q εq' εh').instances (fun _ ↦ E)) 8 M g := by
     have hfun : Ξ = fun _ ↦ E := funext he
     rw [hfun] at hproof
-    exact hproof.derivesNq
+    exact hproof.linDerives
   have hdq := (q_homogeneous p εq hp).totalDegree_le
   have hdh := (inst_homogeneous p εh hp E).totalDegree_le
   have hbridge : ∀ f ∈ (system q εq' εh').instances (fun _ ↦ E),
-      SoS.DerivesNq ((system p εq εh).instances (fun _ ↦ E)) f.totalDegree B 1 f := by
+      LinDerives ((system p εq εh).instances (fun _ ↦ E)) f.totalDegree B f := by
     intro f hf
     rw [hlist] at hf
     rcases List.mem_cons.mp hf with rfl | hf
-    · exact SoS.DerivesNq.of_mem (by rw [hlist]; simp) le_rfl hB
+    · exact LinDerives.of_mem (by rw [hlist]; simp) le_rfl hB
     rcases List.mem_cons.mp hf with rfl | hf
     · exact bridge _ _ _ B (by rw [hlist]; simp) hdq
         (q_homogeneous q εq' hq) htrq hnq
@@ -153,12 +153,12 @@ theorem derives_transfer (p q : RPoly d) (εq εh εq' εh' M X B : ℝ)
     have hj := inst_norm (hConstraint p εh) E X hX hfrob
       (IdentAux.hConstraint_homogeneous p εh hp).totalDegree_le
     nlinarith only [hi, hj, hnh]
-  have hres := SoS.DerivesNq.trans hbridge hproof'
+  have hres := LinDerives.trans hbridge hproof'
   have hlen : ((system q εq' εh').instances (fun _ ↦ E)).length = 3 := by
     rw [hlist]
     rfl
-  have hres' : SoS.DerivesNq ((system p εq εh).instances (fun _ ↦ E))
-      8 (M * (1 + 3 * B)) 1 g := by
+  have hres' : LinDerives ((system p εq εh).instances (fun _ ↦ E))
+      8 (M * (1 + 3 * B)) g := by
     simpa only [hlen, Nat.cast_ofNat] using hres
   exact ⟨fun _ ↦ E, fun _ ↦ hfrob, derivesAt p εq εh _ E g hp hres'⟩
 

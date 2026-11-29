@@ -111,7 +111,7 @@ The pieces are polynomial-time ([Alg/PolyTime.lean](Alg/PolyTime.lean) and
 [Alg/PolyTime/](Alg/PolyTime)), with the regression algorithm as a black box. The number of
 rounds can be exponential in the input, so the algorithm is written as a fold over its coin bits
 that fills a block, runs the round, and shrinks to a one-bit state after the last round
-([Alg/RunTime.lean](Alg/RunTime.lean)). With complexitylib's streaming fold, the time is the sum
+([Alg/RunTime.lean](Alg/RunTime.lean)). With cslib-frontier's streaming fold, the time is the sum
 of the costs of the steps: polynomial in `|x|` for each of the `M` blocks' coins and constant for
 the remaining ones.
 

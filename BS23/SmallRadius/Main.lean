@@ -93,12 +93,12 @@ theorem pow_le_two_pow_of {n b : ℕ} (hn : 2 ^ 20 ≤ n) (hb : 2 ^ b ≤ n) : n
   have h20 : 20 < L + 1 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (hn.trans_lt hL')
   have h1 : n ^ b ≤ 2 ^ ((L + 1) * b) := by
     rw [pow_mul 2]; exact Nat.pow_le_pow_left hL'.le _
-  have h2 : (L + 1) * b ≤ 14 * L ^ 2 := by
+  have h2 : (L + 1) * b ≤ 19 * L ^ 2 := by
     calc (L + 1) * b ≤ (L + 1) * L := Nat.mul_le_mul_left _ (by omega)
-      _ ≤ 14 * L ^ 2 := by nlinarith
+      _ ≤ 19 * L ^ 2 := by nlinarith
   calc n ^ b ≤ 2 ^ ((L + 1) * b) := h1
     _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num)
-        (h2.trans ((fourteen_sq_le_two_pow (by omega)).trans hL))
+        (h2.trans ((nineteen_sq_le_two_pow (by omega)).trans hL))
 
 section Real
 

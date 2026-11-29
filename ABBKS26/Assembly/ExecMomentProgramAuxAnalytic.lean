@@ -21,7 +21,7 @@ private theorem cube_ge (q : ℕ) (hq : 1 ≤ q) : q ≤ q ^ 3 ∧ q ^ 2 ≤ q ^
   exact ⟨hsq.trans hcu, hcu⟩
 
 theorem interpBound_le (r R : ℕ) (hr : r ≤ R) :
-    SoS.interpBound r ≤ 2 ^ ((R + 1) ^ 3) := by
+    SoS.Solver.interpBound r ≤ 2 ^ ((R + 1) ^ 3) := by
   have hbase : r + 1 ≤ 2 ^ (R + 1) := by
     exact (by omega : r + 1 ≤ R + 2).trans (Nat.lt_two_pow_self)
   calc
@@ -74,8 +74,8 @@ theorem traceBound_le {b R n d r : ℕ} {B : ℝ} (hb : 1 ≤ b) (hn : n ≤ b)
     refine (pow_le_pow_left₀ (by positivity) hd2 r).trans ?_
     rw [← pow_mul]
     exact pow_le_pow_right₀ (by norm_num) (Nat.mul_le_mul_left b (by omega))
-  have hipow : (SoS.interpBound r : ℝ) ^ (2 * d) ≤ 2 ^ (2 * T) := by
-    have hi : (SoS.interpBound r : ℝ) ≤ 2 ^ ((R + 1) ^ 3) := by
+  have hipow : (SoS.Solver.interpBound r : ℝ) ^ (2 * d) ≤ 2 ^ (2 * T) := by
+    have hi : (SoS.Solver.interpBound r : ℝ) ≤ 2 ^ ((R + 1) ^ 3) := by
       exact_mod_cast interpBound_le r R hr
     refine (pow_le_pow_left₀ (by positivity) hi _).trans ?_
     rw [← pow_mul]
@@ -129,7 +129,7 @@ theorem ball_exponent_bound (b R : ℕ) (hb : 7 ≤ b) :
     _ ≤ _ := Nat.mul_le_mul_left _ hQ4
 
 private theorem sos_nsq_pow (s : ℕ) : IsSumSq ((nsq : RPoly d) ^ s) :=
-  SoS.isSumSq_pow (IsSumSq.sum_sq _ _) s
+  (IsSumSq.sum_sq _ _).pow s
 
 private theorem sos_budget_mono {a b : ℝ} (hab : a ≤ b) (s : ℕ) :
     IsSumSq (C b * (nsq : RPoly d) ^ s - C a * nsq ^ s) := by
@@ -348,7 +348,7 @@ theorem reference_error_square (D : Reference n k d) (w θ : ℝ)
     apply (homogeneous_empirical D.reference D.clean r).sub
     exact IsHomogeneous.sum _ _ _ fun j _ ↦
       (homogeneous_hmom (D.model.mean j) (D.model.cov j) r).C_mul _
-  exact SoS.isSumSq_sub_trans (SoSKit.l1_square P r hhom) (sos_budget_mono hnorm r)
+  exact SoSKit.isSumSq_sub_trans (SoSKit.l1_square P r hhom) (sos_budget_mono hnorm r)
 
 theorem reference_counts (D : Reference n k d) (w ε : ℝ)
     (hD : D.Valid w) (he : D.contamination ≤ ε) (he8 : ε ≤ 1 / 8) :
@@ -413,7 +413,7 @@ theorem moment_cs_sharp
     simpa only [hp] using hW
   have hdom : IsSumSq (∑ i, C ((2 / n) * (w i + v i) - |a i|) * p i ^ 2) :=
     IsSumSq.sum fun i _ ↦ SoS.isSumSq_C_mul (sub_nonneg.mpr (ha.2 i))
-      (SoS.isSumSq_sq _)
+      (IsSumSq.sq _)
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have heq : (2 / n : ℝ) * (B * n) = 2 * B := by field_simp
   have hsecond : IsSumSq (C (4 * B) * nsq ^ s - ∑ i, C |a i| * p i ^ 2) := by
@@ -439,7 +439,7 @@ theorem moment_cs_sharp
     simp only [a, p, C_sub, C_mul, sub_mul, Finset.sum_sub_distrib,
       mul_assoc, ← Finset.mul_sum, hvs, hvg, weightedMoment, empiricalMoment]
   rw [hid] at hbound
-  exact SoS.isSumSq_sub_trans hbound (sos_budget_mono hbudget s)
+  exact SoSKit.isSumSq_sub_trans hbound (sos_budget_mono hbudget s)
 
 private theorem sos_subset (x : Fin n → Vec d) {S T : Finset (Fin n)}
     (h : S ⊆ T) (r : ℕ) :
@@ -447,7 +447,7 @@ private theorem sos_subset (x : Fin n → Vec d) {S T : Finset (Fin n)}
   rw [← Finset.sum_sdiff h, add_sub_cancel_right]
   exact IsSumSq.sum fun i _ ↦ by
     rw [pow_mul']
-    exact SoS.isSumSq_sq _
+    exact IsSumSq.sq _
 
 theorem reference_sum_bound (D : Reference n k d) (w θ : ℝ)
     (hD : D.Valid w) (r : ℕ) (hr : 1 ≤ r) (hres : D.Resilient (2 * r) θ)
@@ -469,7 +469,7 @@ theorem reference_sum_bound (D : Reference n k d) (w θ : ℝ)
     simpa only [empiricalMoment, mul_sub, ← mul_assoc, ← C_mul,
       mul_inv_cancel₀ hR.ne', C_1, one_mul,
       mul_comm (D.reference.card : ℝ) (momentBudget w r)] using hh
-  refine SoS.isSumSq_sub_trans hh' (sos_budget_mono ?_ r)
+  refine SoSKit.isSumSq_sub_trans hh' (sos_budget_mono ?_ r)
   nlinarith only [mul_le_mul_of_nonneg_left hsize hB]
 
 
@@ -482,9 +482,9 @@ theorem three_errors {d : ℕ} (M G R P : RPoly d) (r : ℕ) (A B C₀ : ℝ)
   have h := ((SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 3) h1).add
     (SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 3) h2)).add
     (SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 3) h3)
-  have hh := ((h.add (SoS.isSumSq_sq (M - G - (G - R)))).add
-    (SoS.isSumSq_sq (M - G - (R - P)))).add
-    (SoS.isSumSq_sq (G - R - (R - P)))
+  have hh := ((h.add (IsSumSq.sq (M - G - (G - R)))).add
+    (IsSumSq.sq (M - G - (R - P)))).add
+    (IsSumSq.sq (G - R - (R - P)))
   convert hh using 1
   simp only [C_add, C_mul, map_ofNat]
   ring
@@ -594,7 +594,7 @@ theorem certified_transfer {m : ℕ} (D : Reference n k d) (z : Fin m → Vec d)
       simpa only [one_mul] using ((homogeneous_lin (z i)).pow r).C_mul (u i)
   · have hG3 : IsSumSq (C (3 * momentBudget w r * m) * nsq ^ r -
         ∑ i ∈ G, lin (z i) ^ (2 * r)) := by
-      exact SoS.isSumSq_sub_trans (hGsos r hr)
+      exact SoSKit.isSumSq_sub_trans (hGsos r hr)
         (sos_budget_mono (by nlinarith [Nat.cast_nonneg (α := ℝ) m]) r)
     have h1 := moment_cs_sharp z G u α (3 * momentBudget w r) r hα
       (by positivity) hmpos hu hGmass humass hG3 (husos r hr)
@@ -616,7 +616,7 @@ theorem certified_transfer {m : ℕ} (D : Reference n k d) (z : Fin m → Vec d)
         exact div_le_div_of_nonneg_right (by linarith) hw.le
       unfold momentBudget
       linarith only [h, pow_nonneg (by positivity : 0 ≤ 20 * r / w) r]
-    apply SoS.isSumSq_sub_trans hh
+    apply SoSKit.isSumSq_sub_trans hh
     apply sos_budget_mono
     have hαB := mul_le_mul_of_nonneg_right hαε hB
     have hε : 0 ≤ ε := by linarith only [hα.1, hαε]

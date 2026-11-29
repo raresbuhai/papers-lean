@@ -42,7 +42,7 @@ different route (see [below](#how-the-proof-is-implemented)).
   `Background/UniqueGames.lean`) is a hypothesis, in the form of Conjecture 4.10 (simple
   bi-regular bipartite instances), except that it asks for one number of labels rather than all
   large ones (weaker, and enough).
-* **The conclusion** of Theorem 1.2 is that the gap problem in complexitylib's `PromiseBPP` implies
+* **The conclusion** of Theorem 1.2 is that the gap problem in cslib-frontier's `PromiseBPP` implies
   `NP ⊆ BPP` for every encoding: it rules out bounded-error randomized algorithms.
 * **Constants.** In Theorem 1.1, one `c > 0` for all `d ≥ 2`; in Theorem 1.2, Corollary 1.3 and
   Theorem 1.4, one `C` and one `d₀` for all `d ≥ d₀`.
@@ -79,7 +79,8 @@ two roundings (Lemmas 3.4, 3.5) ([Energy.lean](Energy.lean), [Strip.lean](Strip.
 
 The machine ([SDP.lean](SDP.lean), [Factor.lean](Factor.lean), [Numerics.lean](Numerics.lean),
 [Algorithm.lean](Algorithm.lean)) solves the SDP with the sum-of-squares solver of
-[../Background/SumOfSquares](../Background/SumOfSquares/README.md), obtains the vectors from a
+[sos-lean](https://github.com/raresbuhai/sos-lean), as a degree-2 problem with the equalities
+`xᵢ² = 1` and the four triangle inequalities of each triple `i < j < k`, obtains the vectors from a
 positive definiteness test, draws Gaussians from coins through `Φ`, and rounds the projections to
 `2^-p`. Its analysis ([Exact.lean](Exact.lean), [Accuracy.lean](Accuracy.lean),
 [Robust.lean](Robust.lean), [Opt.lean](Opt.lean), [Assembly.lean](Assembly.lean)) shows that its

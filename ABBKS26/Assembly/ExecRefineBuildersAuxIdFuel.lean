@@ -56,7 +56,7 @@ theorem grid_polytime (B : Args → Points)
       (rat_le' (field_polytime 10) (const (1 / 100))))).of_enc_eq fun a ↦ ?_
     congr 1
   unfold grid
-  apply FrameAux.Linear.ite_prop hc
+  apply ite_decide hc
   · exact SpecNetGrid.run_polytime_of (by fun_prop) mesh_polytime (snd _ _)
       (.of_tidy (ComputableTidilyInPolyTime.listTakeWithInput
         hB.tidy dimension_polytime.tidy))

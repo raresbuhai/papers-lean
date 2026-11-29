@@ -1,14 +1,14 @@
 module
 
 public import BGHKLMM26.Hardness.Defs
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
 
 /-!
 # The reduction runs in polynomial time: the pieces
@@ -34,7 +34,7 @@ open Turing.MultiTapeTM ComputableInPolyTime
 
 /-! ### List forms -/
 
-/-- `bitsVal` is complexitylib's `ofBits` (least significant bit first). -/
+/-- `bitsVal` is cslib-frontier's `ofBits` (least significant bit first). -/
 theorem bitsVal_eq_ofBits : bitsVal = Turing.MultiTapeTM.ofBits := by
   funext l
   induction l with

@@ -18,7 +18,7 @@ What a reader has to trust is this file and what it imports: the definitions in
 `BHSV25/Model.lean` (graphs and their encoding, spectra, colorings, models, random planting,
 running times), the
 Unique Games Conjecture in `Background/UniqueGames.lean`, the encodings in
-`Background/Encoding.lean`, CSLib's multitape Turing machines, complexitylib's polynomial time,
+`Background/Encoding.lean`, CSLib's multitape Turing machines, cslib-frontier's polynomial time,
 `P`, `NP` and NP-hardness of promise problems, and Mathlib.
 
 Numbers refer to the arXiv version (v2), whose counters are shared within each section.
@@ -64,8 +64,7 @@ Numbers refer to the arXiv version (v2), whose counters are shared within each s
   have none.
   * This is how the paper's reductions show the problems of finding colorings hard: an algorithm
     finding `(k, δ')`-colorings of the graphs with property `P`, for some `δ' < δ`, solves the gap
-    problem by checking its output, so it gives `NP ⊆ P`. complexitylib has no search problems
-    or reductions to them, so these problems are stated through their gap problems.
+    problem by checking its output, so it gives `NP ⊆ P`.
   * The property `P` (regularity, the spectral bounds, the promised coloring) is required on the
     yes-instances only, as search hardness needs: the statements do not assert that the
     no-instances are regular or spectrally bounded.

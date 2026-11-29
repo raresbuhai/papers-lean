@@ -9,18 +9,18 @@ public import BS23.Separating.PolyTime
 List versions of the raw polynomials of the program of a round of the small-radius algorithm
 ([Program.lean](Program.lean)): the points are a table of rows (`BS23.Colinear.PT.RepT`), the
 indices are numbers instead of `Fin`, and the coefficients of `B̃` are read from the raw
-polynomial `bRaw` (`SoS.Poly.coeff`). Each list version equals the original
+polynomial `bRaw` (`SoS.Solver.Poly.coeff`). Each list version equals the original
 (`BS23.SmallRadius.PT.problemL_eq`, `BS23.SmallRadius.PT.bRawL_eq`), and runs in polynomial time
 in its inputs, with the layout, the degrees and the budget in unary
 (`BS23.SmallRadius.PT.problemL'`, `BS23.SmallRadius.PT.bRawL'`): every list is cut by the budget
-(`SoS.Mono.allB`, `SoS.Poly.prodRaw`) or has the length of the layout.
+(`SoS.Solver.Mono.allB`, `SoS.Solver.Poly.prodRaw`) or has the length of the layout.
 -/
 
 @[expose] public section
 
 namespace BS23.SmallRadius
 
-open MvPolynomial SoS SoS.Solver SoS.Poly RawAlg
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly RawAlg
 open BS23.Colinear.PT (RepV RepT ent)
 
 /-! ### The list versions -/
@@ -53,7 +53,7 @@ def coefFL (Z : List (List ℚ)) (s Lb : ℕ) : RawPoly :=
 
 /-- `K σ^m B̃(v)`, as `Lay.bPart`, with the coefficients of `B̃` read from `bR`. -/
 def bPartL (Gs : List (List ℕ)) (bR : RawPoly) (m : ℕ) (K : ℚ) : RawPoly :=
-  Gs.map fun γ => tm (unitExp L.N (L.n + L.d) m) γ (K * SoS.Poly.coeff L.d bR γ)
+  Gs.map fun γ => tm (unitExp L.N (L.n + L.d) m) γ (K * Poly.coeff L.d bR γ)
 
 /-- `F_mom`, as `Lay.momF`. -/
 def momFL (Gs : List (List ℕ)) (bR : RawPoly) (m : ℕ) (K : ℚ) (Lb : ℕ) : RawPoly :=
@@ -74,15 +74,12 @@ def sumRawL : RawPoly :=
 /-- The objective, as `Lay.objRaw`. -/
 def objRawL : RawPoly := (List.range L.n).map fun i => (unitExp L.N i 1, -1)
 
-/-- The constraints, as `Lay.constraints`. -/
-def constraintsL (Z : List (List ℚ)) (Gs : List (List ℕ)) (bR : RawPoly) (s m : ℕ) (K Bd : ℚ)
+/-- The equalities, as `Lay.equalities`. -/
+def equalitiesL (Z : List (List ℚ)) (Gs : List (List ℕ)) (bR : RawPoly) (s m : ℕ) (K : ℚ)
     (Lb : ℕ) : List RawPoly :=
-  L.ballRawL Bd :: ((List.range L.n).flatMap fun i => [L.boolRawL i, neg (L.boolRawL i)]) ++
-    [L.sumRawL, neg L.sumRawL] ++
-    (L.As.flatMap fun α => [coeffV L.N L.d (L.coefFL Z s Lb) α,
-      neg (coeffV L.N L.d (L.coefFL Z s Lb) α)]) ++
-    (Gs.flatMap fun γ => [coeffV L.N L.d (L.momFL Gs bR m K Lb) γ,
-      neg (coeffV L.N L.d (L.momFL Gs bR m K Lb) γ)])
+  (List.range L.n).map L.boolRawL ++ [L.sumRawL] ++
+    L.As.map (fun α => coeffV L.N L.d (L.coefFL Z s Lb) α) ++
+    Gs.map (fun γ => coeffV L.N L.d (L.momFL Gs bR m K Lb) γ)
 
 /-! ### They compute the originals -/
 
@@ -113,10 +110,10 @@ theorem coefFL_eq {z : Fin L.n → Fin L.d → ℚ} {Z : List (List ℚ)} (hZ : 
   rw [linRawL_eq L (hZ.row i), wTermL_eq]
 
 theorem bPartL_eq (Gs : List (List ℕ)) (bR : RawPoly) (m : ℕ) (K : ℚ) :
-    L.bPartL Gs bR m K = L.bPart Gs (SoS.Poly.coeff L.d bR) m K := rfl
+    L.bPartL Gs bR m K = L.bPart Gs (Poly.coeff L.d bR) m K := rfl
 
 theorem momFL_eq (Gs : List (List ℕ)) (bR : RawPoly) (m : ℕ) (K : ℚ) (Lb : ℕ) :
-    L.momFL Gs bR m K Lb = L.momF Gs (SoS.Poly.coeff L.d bR) m K Lb := by
+    L.momFL Gs bR m K Lb = L.momF Gs (Poly.coeff L.d bR) m K Lb := by
   unfold momFL momF
   rw [bPartL_eq, cLinL_eq]
   congr 2
@@ -136,15 +133,14 @@ theorem objRawL_eq : L.objRawL = L.objRaw := by
   unfold objRawL objRaw
   exact (BS23.Separating.PT.map_finRange_eq _ _ fun _ => rfl).symm
 
-theorem constraintsL_eq {z : Fin L.n → Fin L.d → ℚ} {Z : List (List ℚ)} (hZ : RepT Z z)
-    (Gs : List (List ℕ)) (bR : RawPoly) (s m : ℕ) (K Bd : ℚ) (Lb : ℕ) :
-    L.constraintsL Z Gs bR s m K Bd Lb =
-      L.constraints z Gs (SoS.Poly.coeff L.d bR) s m K Bd Lb := by
-  unfold constraintsL constraints
-  have h : ((List.range L.n).flatMap fun i => [L.boolRawL i, neg (L.boolRawL i)]) =
-      (List.finRange L.n).flatMap fun i => [L.boolRaw i, neg (L.boolRaw i)] :=
-    (BS23.Separating.PT.flatMap_finRange_eq _ _ fun _ => rfl).symm
-  rw [ballRawL_eq, sumRawL_eq, coefFL_eq L hZ, momFL_eq, h]
+theorem equalitiesL_eq {z : Fin L.n → Fin L.d → ℚ} {Z : List (List ℚ)} (hZ : RepT Z z)
+    (Gs : List (List ℕ)) (bR : RawPoly) (s m : ℕ) (K : ℚ) (Lb : ℕ) :
+    L.equalitiesL Z Gs bR s m K Lb =
+      L.equalities z Gs (Poly.coeff L.d bR) s m K Lb := by
+  unfold equalitiesL equalities
+  have h : (List.range L.n).map L.boolRawL = (List.finRange L.n).map L.boolRaw :=
+    (BS23.Separating.PT.map_finRange_eq _ _ fun _ => rfl).symm
+  rw [sumRawL_eq, coefFL_eq L hZ, momFL_eq, h]
   rfl
 
 end Lay
@@ -155,14 +151,15 @@ namespace PT
 `Z` of `n` points in dimension `d`, with the coefficients of `B̃` read from `bR`. -/
 def problemL (n d : ℕ) (Z : List (List ℚ)) (bR : RawPoly) (s t m : ℕ) (K Bd : ℚ) (Lb : ℕ) :
     Problem :=
-  ((lay n d s t Lb).N, 64 * t, (lay n d s t Lb).constraintsL Z (gams d t Lb) bR s m K Bd Lb,
+  ((lay n d s t Lb).N, 64 * t,
+    ([(lay n d s t Lb).ballRawL Bd], (lay n d s t Lb).equalitiesL Z (gams d t Lb) bR s m K Lb),
     ((lay n d s t Lb).objRawL, []))
 
 theorem problemL_eq {n d : ℕ} {z : Fin n → Fin d → ℚ} {Z : List (List ℚ)} (hZ : RepT Z z)
     (bR : RawPoly) (s t m : ℕ) (K Bd : ℚ) (Lb : ℕ) :
-    problemL n d Z bR s t m K Bd Lb = problem z (SoS.Poly.coeff d bR) s t m K Bd Lb := by
+    problemL n d Z bR s t m K Bd Lb = problem z (Poly.coeff d bR) s t m K Bd Lb := by
   unfold problemL problem
-  rw [Lay.constraintsL_eq _ hZ, Lay.objRawL_eq]
+  rw [Lay.equalitiesL_eq _ hZ, Lay.objRawL_eq, Lay.ballRawL_eq]
   rfl
 
 /-- `⟨Yⱼ, v⟩`, for the row `Yj`, as `BS23.SmallRadius.yLin`. -/
@@ -186,7 +183,7 @@ theorem bRawL_eq {n d : ℕ} {Y' : Fin n → Fin d → ℚ} {Y : List (List ℚ)
 /-! ### Polynomial time -/
 
 open Turing.MultiTapeTM ComputableInPolyTime
-open Encoding (encRat)
+open _root_.Encoding (encRat)
 open BS23.Colinear.PT (encV encM vget' row' rat_ofUnary rat_pow' toBinary')
 
 variable {α : Type} {input : α ↪ List Bool}
@@ -255,8 +252,8 @@ theorem lay' {n d s t Lb : α → ℕ} (hn : ComputableInPolyTime n input encUna
     ComputableInPolyTime (fun a => lay (n a) (d a) (s a) (t a) (Lb a)) input encLay :=
   mkLay_polytime.comp (g := fun a => (n a, d a, Mono.allB (Lb a) (d a) (2 * s a),
       Mono.allB (Lb a) (d a) (t a)))
-    (hn.prod (hd.prod ((SoS.PolyTime.allBE' hLb hd (unary_mul' (const 2) hs)).prod
-      (SoS.PolyTime.allBE' hLb hd ht))))
+    (hn.prod (hd.prod ((SoS.Solver.PolyTime.allBE' hLb hd (unary_mul' (const 2) hs)).prod
+      (SoS.Solver.PolyTime.allBE' hLb hd ht))))
 
 theorem unitExp' {N k e : α → ℕ} (hN : ComputableInPolyTime N input encUnary)
     (hk : ComputableInPolyTime k input encUnary) (he : ComputableInPolyTime e input encNat) :
@@ -353,7 +350,7 @@ theorem bPartL' {Gs : α → List (List ℕ)} {bR : α → RawPoly} {m : α → 
     hL.comp (fst _ _)
   exact mapWithInput hGs (tm' (unitExp' (lay_N' hL1) (unary_add' (lay_n' hL1) (lay_d' hL1))
       (hm.comp (fst _ _))) (snd _ _)
-    (rat_mul' (hK.comp (fst _ _)) (SoS.Poly.coeff' (lay_d' hL1) (hbR.comp (fst _ _)) (snd _ _))))
+    (rat_mul' (hK.comp (fst _ _)) (Poly.coeff' (lay_d' hL1) (hbR.comp (fst _ _)) (snd _ _))))
 
 theorem momFL' {Gs : α → List (List ℕ)} {bR : α → RawPoly} {m : α → ℕ} {K : α → ℚ}
     {Lb : α → ℕ} (hGs : ComputableInPolyTime Gs input encEs)
@@ -398,15 +395,14 @@ theorem objRawL' : ComputableInPolyTime (fun a => (L a).objRawL) input encRaw :=
   exact mapWithInput (range.comp (lay_n' hL))
     ((unitExp' (lay_N' hL1) (snd _ _) (const 1)).prod (const (-1)))
 
-theorem constraintsL' {Z : α → List (List ℚ)} {Gs : α → List (List ℕ)} {bR : α → RawPoly}
-    {s m : α → ℕ} {K Bd : α → ℚ} {Lb : α → ℕ} (hZ : ComputableInPolyTime Z input encM)
+theorem equalitiesL' {Z : α → List (List ℚ)} {Gs : α → List (List ℕ)} {bR : α → RawPoly}
+    {s m : α → ℕ} {K : α → ℚ} {Lb : α → ℕ} (hZ : ComputableInPolyTime Z input encM)
     (hGs : ComputableInPolyTime Gs input encEs) (hbR : ComputableInPolyTime bR input encRaw)
     (hs : ComputableInPolyTime s input encUnary) (hm : ComputableInPolyTime m input encUnary)
-    (hK : ComputableInPolyTime K input encRat) (hBd : ComputableInPolyTime Bd input encRat)
-    (hLb : ComputableInPolyTime Lb input encUnary) :
-    ComputableInPolyTime (fun a => (L a).constraintsL (Z a) (Gs a) (bR a) (s a) (m a) (K a)
-      (Bd a) (Lb a)) input (encList encRaw) := by
-  unfold Lay.constraintsL
+    (hK : ComputableInPolyTime K input encRat) (hLb : ComputableInPolyTime Lb input encUnary) :
+    ComputableInPolyTime (fun a => (L a).equalitiesL (Z a) (Gs a) (bR a) (s a) (m a) (K a)
+      (Lb a)) input (encList encRaw) := by
+  unfold Lay.equalitiesL
   have hL1 : ComputableInPolyTime (fun p : α × ℕ => L p.1) (encPair input encUnary) encLay :=
     hL.comp (fst _ _)
   have hL2 : ComputableInPolyTime (fun p : α × List ℕ => L p.1) (encPair input encE) encLay :=
@@ -421,12 +417,11 @@ theorem constraintsL' {Z : α → List (List ℚ)} {Gs : α → List (List ℕ)}
       (encPair input encE) encRaw :=
     coeffV' (lay_N' hL2) (lay_d' hL2) (momFL' hL2 (hGs.comp (fst _ _)) (hbR.comp (fst _ _))
       (hm.comp (fst _ _)) (hK.comp (fst _ _)) (hLb.comp (fst _ _))) (snd _ _)
-  exact listAppend' (listAppend' (listAppend' (cons' (ballRawL' hL hBd)
-      (flatMapWithInput (range.comp (lay_n' hL)) (cons' (boolRawL' hL1 (snd _ _))
-        (cons' (neg' (boolRawL' hL1 (snd _ _))) (const [])))))
-      (cons' (sumRawL' hL) (cons' (neg' (sumRawL' hL)) (const []))))
-      (flatMapWithInput (lay_As' hL) (cons' hcoef (cons' (neg' hcoef) (const [])))))
-    (flatMapWithInput hGs (cons' hmom (cons' (neg' hmom) (const []))))
+  exact listAppend' (listAppend' (listAppend'
+      (mapWithInput (range.comp (lay_n' hL)) (boolRawL' hL1 (snd _ _)))
+      (cons' (sumRawL' hL) (const [])))
+      (mapWithInput (lay_As' hL) hcoef))
+    (mapWithInput hGs hmom)
 
 end LayRaw
 
@@ -440,13 +435,14 @@ theorem problemL' {n d : α → ℕ} {Z : α → List (List ℚ)} {bR : α → R
     (hK : ComputableInPolyTime K input encRat) (hBd : ComputableInPolyTime Bd input encRat)
     (hLb : ComputableInPolyTime Lb input encUnary) :
     ComputableInPolyTime (fun a => problemL (n a) (d a) (Z a) (bR a) (s a) (t a) (m a) (K a)
-      (Bd a) (Lb a)) input SoS.PolyTime.encProblemM := by
+      (Bd a) (Lb a)) input SoS.Solver.PolyTime.encProblemM := by
   unfold problemL
   have hL := lay' hn hd hs ht hLb
   have hGs : ComputableInPolyTime (fun a => gams (d a) (t a) (Lb a)) input encEs :=
-    SoS.PolyTime.allBE' hLb hd (unary_mul' (const 2) ht)
+    SoS.Solver.PolyTime.allBE' hLb hd (unary_mul' (const 2) ht)
   exact (toBinary' (lay_N' hL)).prod ((toBinary' (unary_mul' (const 64) ht)).prod
-    ((constraintsL' hL hZ hGs hbR hs hm hK hBd hLb).prod ((objRawL' hL).prod (const []))))
+    (((cons' (ballRawL' hL hBd) (const [])).prod (equalitiesL' hL hZ hGs hbR hs hm hK hLb)).prod
+      ((objRawL' hL).prod (const []))))
 
 theorem yLinL' {d : α → ℕ} {Yj : α → List ℚ} (hd : ComputableInPolyTime d input encUnary)
     (hY : ComputableInPolyTime Yj input encV) :

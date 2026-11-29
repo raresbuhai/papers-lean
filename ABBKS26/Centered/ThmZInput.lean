@@ -23,7 +23,7 @@ structure CenteredInputSpec (w r μ : ℚ) (p : QPoly d) (I : ComplementInput d)
   targets : ∀ {m : ℕ} (F : FrameModel m d) γ,
     0 < w → w ≤ 1 / 2 → 0 < μ → μ ≤ 1 / 64 → 1 ≤ r →
     DataValid F w γ r → γ ≤ gammaStar w μ → p.IsHomogeneous 4 →
-    IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (SoS.toReal p - phi4 F) ^ 2) →
+    IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (toReal p - phi4 F) ^ 2) →
     ∃ Ps, I.Hypotheses Ps ∧ ∀ v, sqnorm v = 1 →
       (∃ i, qform (F.cov i) v ≤ 3 * (μ : ℝ) ^ 8) →
       ∃ P ∈ Ps, 1 - (I.tolerance : ℝ) ≤ sqnorm (P *ᵥ v)
@@ -35,7 +35,7 @@ def CenteredResultSpec (w r μ : ℚ) (p : QPoly d) (Y : RoundOutput d) : Prop :
     ∀ {m : ℕ} (F : FrameModel m d) γ,
       0 < w → w ≤ 1 / 2 → 0 < μ → μ ≤ 1 / 64 → 1 ≤ r →
       DataValid F w γ r → γ ≤ gammaStar w μ → p.IsHomogeneous 4 →
-      IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (SoS.toReal p - phi4 F) ^ 2) →
+      IsSumSq (C (etaStar w μ : ℝ) * nsq ^ 4 - (toReal p - phi4 F) ^ 2) →
       Covers Y.proj {v | sqnorm v = 1 ∧ ∃ i, qform (F.cov i) v ≤ 3 * (μ : ℝ) ^ 8}
         (radius μ)
 

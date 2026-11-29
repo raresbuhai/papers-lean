@@ -1,7 +1,7 @@
 module
 
 public import ABBKS26.Common.Gram
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 
 /-!
 # Sparse presentations for the nested encoding

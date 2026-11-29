@@ -2,7 +2,7 @@ module
 
 public import BS23.Separating.PolyTime
 public import Background.BlackBox
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
 
 /-!
 # The running time of the separating algorithm
@@ -16,7 +16,7 @@ On an input `x` with failure probability `δ` and coins `c`, the machine
 
 * writes `R = rOf δ` (`max ⌈1/δ⌉ 100` for `δ > 0`, `0` otherwise) in unary: it computes it in
   binary in polynomial time (`BS23.Separating.RT.rOf_polytime`) and converts it, in time
-  `O((R + 1)²)` (`Turing.MultiTapeTM.ComputableInO.natToUnary`);
+  `O(R + 1)` (`Turing.MultiTapeTM.ComputableInO.natToUnary`);
 * writes the budget `Lg = (d + 5)^(2t + 1)`, `t = 2^41 R (L + 1)`, in unary: it computes it in
   binary in time polynomial in the input with `R` (`BS23.Separating.RT.lgY_polytime`) and converts
   it, in time `O((Lg + 1)²)`;
@@ -106,7 +106,7 @@ theorem algP_polytime : ComputableInPolyTime algP (encPair encXRL encBits) BS23.
       runL (ratioR z.1.1.2) (kcR z.1.1.2) (z.1.1.1, z.2, z.1.2)) E BS23.encOutput :=
     runL_polytime.comp (g := fun z : (((ℚ × Points) × ℕ) × ℕ) × List Bool ↦
       ((ratioR z.1.1.2, kcR z.1.1.2), (z.1.1.1, z.2, z.1.2))) ((hr.prod hK).prod hy)
-  exact ite_prop (decide_eq' hR (const 0)) (const []) hrun
+  exact ite_decide (decide_eq' hR (const 0)) (const []) hrun
 
 /-- The number of coins read. -/
 def cbits (y : ((ℚ × Points) × ℕ) × ℕ) : ℕ := coinBits y.1.1.2.length (kcR y.1.2)
@@ -144,7 +144,7 @@ theorem rOf_polytime : ComputableInPolyTime rOf encRat encNat := by
     · exact max_eq_left (Nat.lt_ceil.2 (by exact_mod_cast (not_le.1 h2))).le
     · rfl
   rw [e]
-  exact ite_prop (rat_lt' (const 0) id') (ite_prop (rat_le' (rat_inv' id') (const 100))
+  exact ite_decide (rat_lt' (const 0) id') (ite_decide (rat_le' (rat_inv' id') (const 100))
     (const 100) (rat_natCeil' (rat_inv' id'))) (const 0)
 
 /-- The budget `Lg = (d + 5)^(2t + 1)`, `t = 2^41 R (L + 1)`, in binary. -/
@@ -397,7 +397,7 @@ theorem sepAlgU_runsInTime :
       (rOf a.1.δ + 2) * lgY ((a.1.wmin, a.1.points), rOf a.1.δ)) ^ (d₂ + d₃ + D + 2) +
       (encPair encBipartitionInput encBits a).length) (20 + 3 * c₂ + c₃ + c₁ * (3 ^ D + 10))
     (fun a ↦ bound_arith (length_encBipartitionInput a.1) (len_N a) (len_δ a) (len_Y1 a)
-      (len_Y2 a) (len_Z a) (one_le_lgY _) le_rfl le_rfl)
+      (len_Y2 a) (len_Z a) (one_le_lgY _) (by nlinarith) (by nlinarith))
     (fun a ↦ bound_arith (length_encBipartitionInput a.1) (len_N a) (len_δ a) (len_Y1 a)
       (len_Y2 a) (len_Z a) (one_le_lgY _) (by nlinarith) (by nlinarith))
   refine ⟨5 * (d₂ + d₃ + D + 2 + 1) * (100 * (3 * 2 ^ 42 + 1)), c, ?_⟩

@@ -817,14 +817,14 @@ theorem nm_sP : coeffNorm1 (sP : MvPolynomial (Cube m) ℝ) ≤ 2 ^ m := by
 
 /-! ### The pieces of the proof -/
 
-theorem isSOS_ZP : IsSOS (ZP : MvPolynomial (Cube m) ℝ) := IsSOS.sum _ fun _ _ ↦ IsSOS.sq _
+theorem isSumSq_ZP : IsSumSq (ZP : MvPolynomial (Cube m) ℝ) := IsSumSq.sum fun _ _ ↦ IsSumSq.sq _
 
-theorem isSOS_EgP : IsSOS (EgP : MvPolynomial (Cube m) ℝ) :=
-  (IsSOS.const (by positivity)).mul (IsSOS.sum _ fun _ _ ↦ IsSOS.sq _)
+theorem isSumSq_EgP : IsSumSq (EgP : MvPolynomial (Cube m) ℝ) :=
+  (isSumSq_C (by positivity)).mul (IsSumSq.sum fun _ _ ↦ IsSumSq.sq _)
 
-theorem isSOS_sig (x : Cube m) : IsSOS (sig x) :=
-  (((IsSOS.sq _).add (IsSOS.sq _)).add ((IsSOS.const (by norm_num)).mul isSOS_ZP)).add
-    (IsSOS.const (by norm_num))
+theorem isSumSq_sig (x : Cube m) : IsSumSq (sig x) :=
+  (((IsSumSq.sq _).add (IsSumSq.sq _)).add ((isSumSq_C (by norm_num)).mul isSumSq_ZP)).add
+    (isSumSq_C (by norm_num))
 
 theorem deg_sig (x : Cube m) : (sig x).totalDegree ≤ 2 :=
   deg_add (deg_add (deg_add ((deg_sq (deg_ellP x)).trans le_rfl)
@@ -837,36 +837,37 @@ theorem nm_sig (x : Cube m) : coeffNorm1 (sig x) ≤ 15 * (2 ^ m) ^ 2 := by
   rw [abs_of_pos (by norm_num : (0 : ℝ) < 3), abs_of_pos (by norm_num : (0 : ℝ) < 7)]
   nlinarith
 
-variable (A : System (Cube m) ℝ)
+variable (A : System (Cube m)) {w : ℕ}
 
 /-- The Boolean constraint `X x² = 1`. -/
-theorem boolEq (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A) (x : Cube m) :
-    DerivesEq A 2 1 (X x ^ 2 - 1 : MvPolynomial (Cube m) ℝ) :=
-  DerivesEq.of_mem (hbool x).1 (by rw [neg_sub]; exact (hbool x).2)
-    (deg_sub ((deg_sq (totalDegree_X x).le).trans le_rfl) deg_one) le_rfl
+theorem boolEq (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq) (x : Cube m) :
+    DerivesEq A 2 2 (X x ^ 2 - 1 : MvPolynomial (Cube m) ℝ) :=
+  (DerivesEq.of_mem (hbool x) (deg_sub ((deg_sq (totalDegree_X x).le).trans le_rfl)
+    deg_one)).mono_size ((nm_sub (nm_sq (coeffNorm1_X x).le) coeffNorm1_one.le).trans
+      (by norm_num))
 
 /-- The multiple `E[σ (f² - 1)]` of the Boolean constraints. -/
-theorem d_ideal (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A) :
-    DerivesEq A 4 (15 * ((2 : ℝ) ^ m) ^ 5) (C (1 / 2 ^ m) * ∑ x, sig x * (X x ^ 2 - 1)) := by
+theorem d_ideal (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq) :
+    DerivesEq A 4 (30 * ((2 : ℝ) ^ m) ^ 5) (C (1 / 2 ^ m) * ∑ x, sig x * (X x ^ 2 - 1)) := by
   have hx : ∀ x ∈ (univ : Finset (Cube m)),
-      DerivesEq A 4 (15 * (2 ^ m) ^ 2) (sig x * (X x ^ 2 - 1)) := by
+      DerivesEq A 4 (30 * (2 ^ m) ^ 2) (sig x * (X x ^ 2 - 1)) := by
     intro x _
-    refine ((boolEq A hbool x).mulSOS (isSOS_sig x)).mono ?_ ?_
+    refine (DerivesEq.mul_left (sig x) (boolEq A hbool x)).mono ?_ ?_
     · have := deg_sig x
       omega
-    · rw [mul_one]
-      exact nm_sig x
-  refine ((DerivesEq.sum univ hx).smul (1 / 2 ^ m)).mono le_rfl ?_
+    · have := nm_sig x
+      linarith
+  refine ((DerivesEq.sum univ hx).C_mul (1 / 2 ^ m)).mono le_rfl ?_
   rw [Finset.sum_const, nsmul_eq_mul, card_cube, abs_of_pos (by positivity)]
   have h1 := one_le_two_pow (m := m)
-  have : (1 / 2 ^ m * (2 ^ m * (15 * (2 ^ m) ^ 2)) : ℝ) = 15 * (2 ^ m) ^ 2 := by
+  have : (1 / 2 ^ m * (2 ^ m * (30 * (2 ^ m) ^ 2)) : ℝ) = 30 * (2 ^ m) ^ 2 := by
     field_simp
   rw [this]
   have h2 : ((2 : ℝ) ^ m) ^ 2 ≤ ((2 : ℝ) ^ m) ^ 5 := pow_le_pow_right₀ h1 (by norm_num)
   linarith
 
-theorem d_sos1 : DerivesN A 4 (4 * ((2 : ℝ) ^ m) ^ 5) sos1 := by
-  refine DerivesN.ofIsSOS A (IsSOS.sum _ fun _ _ ↦ IsSOS.sq _)
+theorem d_sos1 : Derives A 4 w (4 * ((2 : ℝ) ^ m) ^ 5) sos1 := by
+  refine Derives.of_isSumSq A (IsSumSq.sum fun _ _ ↦ IsSumSq.sq _)
     (deg_sum _ fun S _ ↦ (deg_sq (deg_add (deg_QP S) (deg_C_mul _ (deg_PP S)))).trans le_rfl) ?_
   refine (nm_sum (a := (2 ^ m + |1 / 2| * (2 * (2 ^ m) ^ 2)) ^ 2) _ fun S _ ↦
     nm_sq (nm_add (nm_QP S) (nm_C_mul _ (nm_PP S)))).trans ?_
@@ -880,9 +881,9 @@ theorem d_sos1 : DerivesN A 4 (4 * ((2 : ℝ) ^ m) ^ 5) sos1 := by
   calc _ ≤ t * (2 * t ^ 2) ^ 2 := mul_le_mul hc e2 (by positivity) (by positivity)
     _ = 4 * t ^ 5 := by ring
 
-theorem d_sos2 : DerivesN A 4 (9 * ((2 : ℝ) ^ m) ^ 5) sos2 := by
-  refine DerivesN.ofIsSOS A ((IsSOS.const (by positivity)).mul
-    (IsSOS.sum _ fun _ _ ↦ IsSOS.sq _)) (deg_C_mul _ (deg_sum _ fun x _ ↦
+theorem d_sos2 : Derives A 4 w (9 * ((2 : ℝ) ^ m) ^ 5) sos2 := by
+  refine Derives.of_isSumSq A ((isSumSq_C (by positivity)).mul
+    (IsSumSq.sum fun _ _ ↦ IsSumSq.sq _)) (deg_C_mul _ (deg_sum _ fun x _ ↦
       (deg_sq (deg_add (deg_mul (deg_gP x) (totalDegree_X x).le)
         ((deg_C_mul _ (deg_DP x)).trans (by norm_num)))).trans le_rfl)) ?_
   have h0 : coeffNorm1 (∑ x, (gP x * X x + C (1 / 2) * DP x) ^ 2) ≤
@@ -903,9 +904,9 @@ theorem d_sos2 : DerivesN A 4 (9 * ((2 : ℝ) ^ m) ^ 5) sos2 := by
     _ ≤ (3 * t ^ 2) ^ 2 := e2
     _ ≤ 9 * t ^ 5 := by nlinarith
 
-theorem d_sos3 : DerivesN A 4 (2 * ((2 : ℝ) ^ m) ^ 5) sos3 := by
-  refine DerivesN.ofIsSOS A ((IsSOS.const (by norm_num)).mul (IsSOS.sum _ fun _ _ ↦
-    IsSOS.sum _ fun _ _ ↦ IsSOS.sum _ fun _ _ ↦ IsSOS.sq _))
+theorem d_sos3 : Derives A 4 w (2 * ((2 : ℝ) ^ m) ^ 5) sos3 := by
+  refine Derives.of_isSumSq A ((isSumSq_C (by norm_num)).mul (IsSumSq.sum fun _ _ ↦
+    IsSumSq.sum fun _ _ ↦ IsSumSq.sum fun _ _ ↦ IsSumSq.sq _))
     (deg_C_mul _ (deg_sum _ fun S _ ↦ deg_sum _ fun j _ ↦ deg_sum _ fun k _ ↦
       (deg_sq (deg_sub (deg_mul (deg_aP _) (deg_bP _)) (deg_mul (deg_aP _) (deg_bP _)))).trans
         le_rfl)) ?_
@@ -930,17 +931,17 @@ theorem d_sos3 : DerivesN A 4 (2 * ((2 : ℝ) ^ m) ^ 5) sos3 := by
     _ = 2 * t ^ 3 := by ring
     _ ≤ 2 * t ^ 5 := by linarith
 
-theorem d_sos4 : DerivesN A 4 (4 * ((2 : ℝ) ^ m) ^ 5) sos4 := by
+theorem d_sos4 : Derives A 4 w (4 * ((2 : ℝ) ^ m) ^ 5) sos4 := by
   have hsos : ∀ U ∈ (univ : Finset (Finset (Fin m))),
-      IsSOS (C (3 - (cnt U : ℝ)) * bP U ^ 2) := by
+      IsSumSq (C (3 - (cnt U : ℝ)) * bP U ^ 2) := by
     intro U _
     by_cases h : 2 ≤ U.card
-    · refine (IsSOS.const ?_).mul (IsSOS.sq _)
+    · refine (isSumSq_C ?_).mul (IsSumSq.sq _)
       have := cnt_le_three h
       have : (cnt U : ℝ) ≤ 3 := by exact_mod_cast this
       linarith
-    · simp [bP, h, IsSOS.zero]
-  refine DerivesN.ofIsSOS A ((IsSOS.sum _ fun _ _ ↦ IsSOS.sq _).mul (IsSOS.sum _ hsos))
+    · simp [bP, h, IsSumSq.zero]
+  refine Derives.of_isSumSq A ((IsSumSq.sum fun _ _ ↦ IsSumSq.sq _).mul (IsSumSq.sum hsos))
     ((deg_mul deg_sP (deg_sum _ fun U _ ↦ deg_C_mul _ ((deg_sq (deg_bP U)).trans le_rfl))).trans
       le_rfl) ?_
   have h1 := one_le_two_pow (m := m)
@@ -963,8 +964,8 @@ theorem d_sos4 : DerivesN A 4 (4 * ((2 : ℝ) ^ m) ^ 5) sos4 := by
   have e3 : t ^ 3 ≤ t ^ 5 := pow_le_pow_right₀ h1 (by norm_num)
   nlinarith
 
-theorem d_sos5 : DerivesN A 4 (12 * ((2 : ℝ) ^ m) ^ 5) (C 3 * (EgP * ZP)) := by
-  refine DerivesN.ofIsSOS A ((IsSOS.const (by norm_num)).mul (isSOS_EgP.mul isSOS_ZP))
+theorem d_sos5 : Derives A 4 w (12 * ((2 : ℝ) ^ m) ^ 5) (C 3 * (EgP * ZP)) := by
+  refine Derives.of_isSumSq A ((isSumSq_C (by norm_num)).mul (isSumSq_EgP.mul isSumSq_ZP))
     (deg_C_mul _ ((deg_mul deg_EgP deg_ZP).trans le_rfl)) ?_
   refine (nm_C_mul _ (nm_mul nm_EgP nm_ZP)).trans ?_
   have h1 := one_le_two_pow (m := m)
@@ -973,8 +974,8 @@ theorem d_sos5 : DerivesN A 4 (12 * ((2 : ℝ) ^ m) ^ 5) (C 3 * (EgP * ZP)) := b
   have e3 : t ^ 3 ≤ t ^ 5 := pow_le_pow_right₀ h1 (by norm_num)
   nlinarith
 
-theorem d_sos6 : DerivesN A 4 (3 * ((2 : ℝ) ^ m) ^ 5) (C 3 * aP ∅ ^ 2) := by
-  refine DerivesN.ofIsSOS A ((IsSOS.const (by norm_num)).mul (IsSOS.sq _))
+theorem d_sos6 : Derives A 4 w (3 * ((2 : ℝ) ^ m) ^ 5) (C 3 * aP ∅ ^ 2) := by
+  refine Derives.of_isSumSq A ((isSumSq_C (by norm_num)).mul (IsSumSq.sq _))
     (deg_C_mul _ ((deg_sq (deg_aP _)).trans (by norm_num))) ?_
   refine (nm_C_mul _ (nm_sq (nm_aP _))).trans ?_
   have h1 := one_le_two_pow (m := m)
@@ -982,8 +983,8 @@ theorem d_sos6 : DerivesN A 4 (3 * ((2 : ℝ) ^ m) ^ 5) (C 3 * aP ∅ ^ 2) := by
   rw [abs_of_pos (by norm_num : (0 : ℝ) < 3)]
   linarith
 
-theorem d_sos7 : DerivesN A 4 (6 * ((2 : ℝ) ^ m) ^ 5) (C (3 / 2) * (1 - sP) ^ 2) := by
-  refine DerivesN.ofIsSOS A ((IsSOS.const (by norm_num)).mul (IsSOS.sq _))
+theorem d_sos7 : Derives A 4 w (6 * ((2 : ℝ) ^ m) ^ 5) (C (3 / 2) * (1 - sP) ^ 2) := by
+  refine Derives.of_isSumSq A ((isSumSq_C (by norm_num)).mul (IsSumSq.sq _))
     (deg_C_mul _ ((deg_sq (deg_sub deg_one deg_sP)).trans le_rfl)) ?_
   refine (nm_C_mul _ (nm_sq (nm_sub coeffNorm1_one.le nm_sP))).trans ?_
   have h1 := one_le_two_pow (m := m)
@@ -992,8 +993,8 @@ theorem d_sos7 : DerivesN A 4 (6 * ((2 : ℝ) ^ m) ^ 5) (C (3 / 2) * (1 - sP) ^ 
   have e3 : t ^ 2 ≤ t ^ 5 := pow_le_pow_right₀ h1 (by norm_num)
   nlinarith
 
-theorem d_sos8 : DerivesN A 4 (16 * ((2 : ℝ) ^ m) ^ 5) (C 4 * EgP) := by
-  refine DerivesN.ofIsSOS A ((IsSOS.const (by norm_num)).mul isSOS_EgP)
+theorem d_sos8 : Derives A 4 w (16 * ((2 : ℝ) ^ m) ^ 5) (C 4 * EgP) := by
+  refine Derives.of_isSumSq A ((isSumSq_C (by norm_num)).mul isSumSq_EgP)
     (deg_C_mul _ (deg_EgP.trans (by norm_num))) ?_
   refine (nm_C_mul _ nm_EgP).trans ?_
   have h1 := one_le_two_pow (m := m)
@@ -1005,17 +1006,18 @@ theorem d_sos8 : DerivesN A 4 (16 * ((2 : ℝ) ^ m) ^ 5) (C 4 * EgP) := by
 end FKN
 
 /-- **The sum-of-squares FKN theorem**: from the Boolean constraints,
-`∑ᵢ f̂(i)⁴ - 1 + 10 (1 - ∑ᵢ f̂(i)²) ≥ 0` in degree `4`. -/
-theorem fkn {m : ℕ} (A : System (Cube m) ℝ) (hbool : ∀ x, X x ^ 2 - 1 ∈ A ∧ 1 - X x ^ 2 ∈ A) :
-    DerivesN A 4 ((2 : ℝ) ^ (40 * (m + 4)))
+`∑ᵢ f̂(i)⁴ - 1 + 10 (1 - ∑ᵢ f̂(i)²) ≥ 0` in degree `4`, with a proof of size at most
+`2^(40 (m + 4))` and any width (it uses no inequality). -/
+theorem fkn {m w : ℕ} (A : System (Cube m)) (hbool : ∀ x, X x ^ 2 - 1 ∈ A.eq) :
+    Derives A 4 w ((2 : ℝ) ^ (40 * (m + 4)))
       (∑ i, aP {i} ^ 4 - 1 + 10 * (1 - ∑ i, aP {i} ^ 2)) := by
   open FKN in
-  have hsos := ((((((((d_sos1 A).add (d_sos2 A)).add (d_sos3 A)).add (d_sos4 A)).add
+  have hsos := ((((((((d_sos1 (w := w) A).add (d_sos2 A)).add (d_sos3 A)).add (d_sos4 A)).add
     (d_sos5 A)).add (d_sos6 A)).add (d_sos7 A)).add (d_sos8 A))
-  have he := (d_ideal A hbool).neg.congr (q' := ∑ i, aP {i} ^ 4 - 1 +
+  have he := (d_ideal A hbool).neg.congr (b' := ∑ i, aP {i} ^ 4 - 1 +
     10 * (1 - ∑ i, aP {i} ^ 2) - (sos1 + sos2 + sos3 + sos4 + C 3 * (EgP * ZP) +
       C 3 * aP ∅ ^ 2 + C (3 / 2) * (1 - sP) ^ 2 + C 4 * EgP)) (by rw [key_identity]; ring)
-  refine (hsos.of_eq he).mono le_rfl ?_
+  refine ((hsos.add he.derives).congr (by ring)).mono le_rfl ?_
   have h1 : (1 : ℝ) ≤ 2 ^ m := FKN.one_le_two_pow
   have h2 : ((2 : ℝ) ^ m) ^ 5 * 2 ^ 7 ≤ 2 ^ (40 * (m + 4)) := by
     rw [← pow_mul, ← pow_add]

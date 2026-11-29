@@ -1,7 +1,7 @@
 module
 
 public import BS23.SmallRadius.Program
-public import Background.SumOfSquares.IdealSOS
+public import SumOfSquares.Proof
 
 /-!
 # Unpacking the moment axiom
@@ -11,8 +11,8 @@ moment inequality `(∑_α C_α v^α)^m ≤ K σ^m B̃(v)` through its coefficie
 `Mom_γ = 0` say that `K σ^m B̃(v) - (∑_α C_α v^α)^m` is the Gram form `∑_c (∑_β P_{βc} v^β)²`, and
 the constraints `Coef_α = 0` and `σ = ∑ᵢ wᵢ` say what `C_α` and `σ` are. Substituting polynomials
 `φ` of degree at most `1` for `v`, the inequality comes back in the program variables, as a sum
-of squares plus an explicit combination of the equality constraints
-(`SoS.SosPlusIdeal`):
+of squares plus an explicit combination of the equality constraints (a proof `SoS.Derives` with no
+inequality in any term):
 
   `K (∑ᵢ wᵢ)^m B̃(φ) - (∑ᵢ wᵢ ⟨zᵢ - μ, φ⟩^{2s})^m ≥ 0`,
 
@@ -30,7 +30,9 @@ where `⟨zᵢ - μ, φ⟩ = ∑ₐ (zᵢₐ - μₐ) φₐ` and `B̃(φ) = ∑_
 * `BS23.SmallRadius.moment_axiom`: for `φ` with `deg φₐ ≤ 1` and `‖φₐ‖₁ ≤ W` (`W ≥ 1`), data with
   `|zᵢₐ| ≤ Z₀` and coefficients with `|b_γ| ≤ b₀`, when nothing is cut
   (`BS23.SmallRadius.Fits`) and `s ≥ 1`: the inequality above holds in degree `5t` (or any
-  `k ≥ 5t`) with norm `(m + 2) (1 + |K| b₀) (n + 1)^m ((d + 1)(Z₀ + 1) W)^{3t}`.
+  `k ≥ 5t`) with size `(m + 3) (1 + |K| b₀) (n + 1)^m ((d + 1)(Z₀ + 1) W)^{5t}`. The size counts
+  the equality constraints used, through their coefficient norms
+  (`BS23.SmallRadius.Lay.coeffNorm1_momRaw_le`, `BS23.SmallRadius.Lay.coeffNorm1_coefRaw_le`).
 * `BS23.SmallRadius.moment_axiom_bOf`: the same with the coefficients `b = bOf Y` of
   `B̃(φ) = (n_Y t^t)⁻¹ ∑ⱼ ⟨Yⱼ, φ⟩^{2t}` (`BS23.SmallRadius.bOf`).
 -/
@@ -39,7 +41,7 @@ where `⟨zᵢ - μ, φ⟩ = ∑ₐ (zᵢₐ - μₐ) φₐ` and `B̃(φ) = ∑_
 
 namespace BS23.SmallRadius
 
-open MvPolynomial SoS SoS.Solver SoS.Poly RawAlg Finset
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly RawAlg Finset
 
 /-! ### Helpers -/
 
@@ -107,6 +109,21 @@ theorem coeffNorm1_geom_le {x y : MvPolynomial ι ℝ} {Θ : ℝ} (hx : coeffNor
 theorem length_le_of_mem_all {l : List (List ℕ)} {d D : ℕ} (hl : l.Nodup)
     (h : ∀ e ∈ l, e.length = d ∧ e.sum ≤ D) : l.length ≤ (d + 1) ^ D :=
   ((hl.subperm fun e he => Mono.mem_all.2 (h e he)).length_le).trans (Mono.length_all_le d D)
+
+/-- **Adding a combination of equalities** `∑_{j ∈ T} qⱼ eⱼ`, `eⱼ ∈ A.eq`, with `‖qⱼ‖₁ ≤ M` and
+`‖eⱼ‖₁ ≤ E`: the size grows by `|T| M E`. -/
+theorem derives_add_ideal {σ : Type*} {A : System σ} {k : ℕ} {Z : ℝ} {g g' : MvPolynomial σ ℝ}
+    (h : Derives A k 0 Z g) (T : Finset ι) {e q : ι → MvPolynomial σ ℝ} {M E : ℝ}
+    (he : ∀ j ∈ T, e j ∈ A.eq) (hd : ∀ j ∈ T, (q j).totalDegree + (e j).totalDegree ≤ k)
+    (hq : ∀ j ∈ T, coeffNorm1 (q j) ≤ M) (hen : ∀ j ∈ T, coeffNorm1 (e j) ≤ E)
+    (hg : g + ∑ j ∈ T, q j * e j = g') :
+    Derives A k 0 (Z + T.card * (M * E)) g' := by
+  have hs := Derives.sum T (Z := fun _ => M * E) fun j hj =>
+    (Derives.ideal (q := 0) (he j hj) (q j) (hd j hj)).mono le_rfl
+      (mul_le_mul (hq j hj) (hen j hj) (coeffNorm1_nonneg _)
+        ((coeffNorm1_nonneg _).trans (hq j hj)))
+  rw [sum_const, nsmul_eq_mul] at hs
+  exact (h.add hs).congr hg
 
 end Helpers
 
@@ -181,7 +198,7 @@ theorem coeffNorm1_ySum_le (z : Fin L.n → Fin L.d → ℚ) {Z₀ : ℝ}
 /-- The Gram form `∑_c (∑_β P_{βc} φ^β)²` is a sum of squares. -/
 theorem isSumSq_gram (φ : Fin L.d → MvPolynomial (Fin L.N) ℝ) :
     IsSumSq (∑ c, (∑ β, X (L.pv β c) * powE φ (L.Bs.get β)) ^ 2) :=
-  IsSumSq.sum fun _ _ => isSumSq_sq _
+  IsSumSq.sum fun _ _ => IsSumSq.sq _
 
 /-- `deg ∑_c (∑_β P_{βc} φ^β)² ≤ 2t + 2`. -/
 theorem totalDegree_gram_le (hL : L.Good Gs s t m Lb) (hφ : ∀ a, (φ a).totalDegree ≤ 1) :
@@ -249,87 +266,133 @@ theorem coef_deg_arith {s t m : ℕ} (hms : m * s ≤ t) (hs : 1 ≤ s) (hst : s
     have : m + 1 ≤ (m + 1) * s := Nat.le_mul_of_pos_right _ hs
     omega
 
-/-- The norm bound, piece by piece. -/
+/-- The size bound, piece by piece: the Gram form, the moment constraints, the coefficient
+constraints and the size constraint. -/
 theorem moment_norm_arith {n d m s t : ℕ} {W Z₀ b₀ κ B A G T₁ T₂ : ℝ} (hW : 1 ≤ W)
-    (hZ₀ : 0 ≤ Z₀) (hb₀ : 0 ≤ b₀) (hκ : 0 ≤ κ) (hms : m * s ≤ t)
-    (hB0 : 0 ≤ B) (hB : B ≤ ((d : ℝ) + 1) ^ t) (hA : A ≤ ((d : ℝ) + 1) ^ (2 * s))
-    (hG : G ≤ ((d : ℝ) + 1) ^ (2 * t)) (hT₁0 : 0 ≤ T₁) (hT₁ : T₁ ≤ G) (hT₂0 : 0 ≤ T₂)
-    (hT₂ : T₂ ≤ A) :
-    B * (B * W ^ t) ^ 2 + T₁ * W ^ (2 * t) +
+    (hZ₀ : 0 ≤ Z₀) (hb₀ : 0 ≤ b₀) (hκ : 0 ≤ κ) (hms : m * s ≤ t) (hst : s ≤ t)
+    (hB0 : 0 ≤ B) (hB : B ≤ ((d : ℝ) + 1) ^ t) (hA0 : 0 ≤ A) (hA : A ≤ ((d : ℝ) + 1) ^ (2 * s))
+    (hG : G ≤ ((d : ℝ) + 1) ^ (2 * t)) (hT₁0 : 0 ≤ T₁) (hT₁ : T₁ ≤ G) (hT₂ : T₂ ≤ A) :
+    B * (B * W ^ t) ^ 2 + T₁ * (W ^ (2 * t) * (κ * (G * b₀) + A ^ m + B ^ 3)) +
         T₂ * (W ^ (2 * s) *
-          (m * (((n : ℝ) + 1) * (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (2 * s)) ^ (m - 1))) +
-        κ * (m * ((n : ℝ) + 1) ^ (m - 1)) * (G * (b₀ * W ^ (2 * t))) ≤
-      (m + 2) * (1 + κ * b₀) * ((n : ℝ) + 1) ^ m *
-        (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (3 * t) := by
+            (m * (((n : ℝ) + 1) * (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (2 * s)) ^ (m - 1)) *
+          (A + n * (d * (Z₀ + 1)) ^ (2 * s))) +
+        κ * (m * ((n : ℝ) + 1) ^ (m - 1)) * (G * (b₀ * W ^ (2 * t))) * ((n : ℝ) + 1) ≤
+      (m + 3) * (1 + κ * b₀) * ((n : ℝ) + 1) ^ m *
+        (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (5 * t) := by
   set V : ℝ := ((d : ℝ) + 1) * (Z₀ + 1) * W with hVdef
-  have hD1 : (1 : ℝ) ≤ (d : ℝ) + 1 := by linarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
-  have hN1 : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  set N1 : ℝ := (n : ℝ) + 1 with hN1def
+  set D1 : ℝ := (d : ℝ) + 1 with hD1def
+  have hD1 : (1 : ℝ) ≤ D1 := by linarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
+  have hN1 : (1 : ℝ) ≤ N1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   have hW0 : 0 ≤ W := by linarith
-  have hDW : ((d : ℝ) + 1) * W ≤ V := by
+  have hDW : D1 * W ≤ V := by
     rw [hVdef, mul_right_comm]
     exact le_mul_of_one_le_right (by positivity) (by linarith)
   have hV : 1 ≤ V := le_trans (one_le_mul_of_one_le_of_one_le hD1 hW) hDW
   have hV0 : 0 ≤ V := by linarith
-  have hDWk : ∀ k, ((d : ℝ) + 1) ^ k * W ^ k ≤ V ^ k := fun k => by
+  have hDWk : ∀ k, D1 ^ k * W ^ k ≤ V ^ k := fun k => by
     rw [← mul_pow]
     exact pow_le_pow_left₀ (by positivity) hDW k
-  have hV3 := pow_le_pow_right₀ hV (show 2 * t ≤ 3 * t by omega)
-  set P : ℝ := ((n : ℝ) + 1) ^ m * V ^ (3 * t) with hPdef
-  have hP : V ^ (3 * t) ≤ P := le_mul_of_one_le_left (by positivity) (one_le_pow₀ hN1)
+  have hVle : ∀ {a b : ℕ}, a ≤ b → V ^ a ≤ V ^ b := fun h => pow_le_pow_right₀ hV h
+  have hWle : ∀ {a b : ℕ}, a ≤ b → W ^ a ≤ W ^ b := fun h => pow_le_pow_right₀ hW h
+  have hDle : ∀ {a b : ℕ}, a ≤ b → D1 ^ a ≤ D1 ^ b := fun h => pow_le_pow_right₀ hD1 h
+  set P : ℝ := N1 ^ m * V ^ (5 * t) with hPdef
+  have hP : V ^ (5 * t) ≤ P := le_mul_of_one_le_left (by positivity) (one_le_pow₀ hN1)
+  have hP0 : 0 ≤ P := by positivity
   -- the Gram form
-  have p₁ : B * (B * W ^ t) ^ 2 ≤ V ^ (3 * t) := by
+  have p₁ : B * (B * W ^ t) ^ 2 ≤ P := by
     calc B * (B * W ^ t) ^ 2 = B ^ 3 * W ^ (2 * t) := by ring
-      _ ≤ (((d : ℝ) + 1) ^ t) ^ 3 * W ^ (3 * t) :=
-          mul_le_mul (pow_le_pow_left₀ hB0 hB 3) (pow_le_pow_right₀ hW (by omega))
-            (by positivity) (by positivity)
-      _ = ((d : ℝ) + 1) ^ (3 * t) * W ^ (3 * t) := by ring
+      _ ≤ (D1 ^ t) ^ 3 * W ^ (3 * t) :=
+          mul_le_mul (pow_le_pow_left₀ hB0 hB 3) (hWle (by omega)) (by positivity)
+            (by positivity)
+      _ = D1 ^ (3 * t) * W ^ (3 * t) := by ring
       _ ≤ V ^ (3 * t) := hDWk _
-  -- the moment multipliers
-  have hGW : G * W ^ (2 * t) ≤ V ^ (3 * t) :=
-    (mul_le_mul_of_nonneg_right hG (by positivity)).trans ((hDWk _).trans hV3)
-  have p₂ : T₁ * W ^ (2 * t) ≤ V ^ (3 * t) :=
-    (mul_le_mul_of_nonneg_right hT₁ (by positivity)).trans hGW
-  -- the coefficient multipliers
-  have p₃ : T₂ * (W ^ (2 * s) * (m * (((n : ℝ) + 1) * V ^ (2 * s)) ^ (m - 1))) ≤ m * P := by
+      _ ≤ P := (hVle (by omega)).trans hP
+  -- the moment constraints
+  have hAm : A ^ m ≤ D1 ^ (3 * t) := by
+    calc A ^ m ≤ (D1 ^ (2 * s)) ^ m := pow_le_pow_left₀ hA0 hA m
+      _ = D1 ^ (2 * s * m) := by rw [← pow_mul]
+      _ ≤ D1 ^ (3 * t) := hDle (by nlinarith)
+  have hB3 : B ^ 3 ≤ D1 ^ (3 * t) := by
+    calc B ^ 3 ≤ (D1 ^ t) ^ 3 := pow_le_pow_left₀ hB0 hB 3
+      _ = D1 ^ (3 * t) := by ring
+  have hG0 : 0 ≤ G := hT₁0.trans hT₁
+  have hG3 : G ≤ D1 ^ (3 * t) := hG.trans (hDle (by omega))
+  have p₂ : T₁ * (W ^ (2 * t) * (κ * (G * b₀) + A ^ m + B ^ 3)) ≤ (κ * b₀ + 2) * P := by
+    have h1 : κ * (G * b₀) + A ^ m + B ^ 3 ≤ (κ * b₀ + 2) * D1 ^ (3 * t) := by
+      have : κ * (G * b₀) ≤ κ * b₀ * D1 ^ (3 * t) := by
+        rw [mul_comm G, ← mul_assoc]
+        exact mul_le_mul_of_nonneg_left hG3 (by positivity)
+      linarith
+    calc T₁ * (W ^ (2 * t) * (κ * (G * b₀) + A ^ m + B ^ 3))
+        ≤ D1 ^ (2 * t) * (W ^ (2 * t) * ((κ * b₀ + 2) * D1 ^ (3 * t))) := by
+          refine mul_le_mul (hT₁.trans hG) (mul_le_mul_of_nonneg_left h1 (by positivity))
+            (mul_nonneg (by positivity) (by positivity)) (by positivity)
+      _ = (κ * b₀ + 2) * (D1 ^ (5 * t) * W ^ (2 * t)) := by ring
+      _ ≤ (κ * b₀ + 2) * (D1 ^ (5 * t) * W ^ (5 * t)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hWle (by omega))
+            (by positivity)) (by positivity)
+      _ ≤ (κ * b₀ + 2) * P :=
+          mul_le_mul_of_nonneg_left ((hDWk _).trans hP) (by positivity)
+  -- the coefficient constraints
+  have p₃ : T₂ * (W ^ (2 * s) * (m * (N1 * V ^ (2 * s)) ^ (m - 1)) *
+      (A + n * (d * (Z₀ + 1)) ^ (2 * s))) ≤ m * P := by
     rcases m with _ | m
     · simp
     · have hT : T₂ * W ^ (2 * s) ≤ V ^ (2 * s) :=
         (mul_le_mul_of_nonneg_right (hT₂.trans hA) (by positivity)).trans (hDWk _)
-      have hexp : 2 * s + 2 * s * m ≤ 3 * t := by
+      have hdZ : (d : ℝ) * (Z₀ + 1) ≤ V := by
+        calc (d : ℝ) * (Z₀ + 1) ≤ D1 * (Z₀ + 1) := mul_le_mul_of_nonneg_right (by linarith)
+              (by linarith)
+          _ ≤ D1 * (Z₀ + 1) * W := le_mul_of_one_le_right (by positivity) hW
+      have hE : A + n * (d * (Z₀ + 1)) ^ (2 * s) ≤ N1 * V ^ (2 * s) := by
+        have h1 : A ≤ V ^ (2 * s) := hA.trans ((pow_le_pow_left₀ (by linarith) (by
+          rw [hVdef, mul_assoc]
+          exact le_mul_of_one_le_right (by linarith) (one_le_mul_of_one_le_of_one_le
+            (by linarith) hW)) _))
+        have h2 : (d * (Z₀ + 1)) ^ (2 * s) ≤ V ^ (2 * s) :=
+          pow_le_pow_left₀ (by positivity) hdZ _
+        have h3 := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
+        rw [hN1def]
+        nlinarith
+      have hexp : 2 * s + 2 * s * m + 2 * s ≤ 5 * t := by
         have : (m + 1) * s ≤ t := hms
         nlinarith
       rw [Nat.add_sub_cancel]
-      calc T₂ * (W ^ (2 * s) * (((m + 1 : ℕ) : ℝ) * (((n : ℝ) + 1) * V ^ (2 * s)) ^ m))
-          = ((m + 1 : ℕ) : ℝ) * ((n : ℝ) + 1) ^ m * ((T₂ * W ^ (2 * s)) * (V ^ (2 * s)) ^ m) := by
+      calc T₂ * (W ^ (2 * s) * (((m + 1 : ℕ) : ℝ) * (N1 * V ^ (2 * s)) ^ m) *
+            (A + n * (d * (Z₀ + 1)) ^ (2 * s)))
+          = ((m + 1 : ℕ) : ℝ) * N1 ^ m * ((T₂ * W ^ (2 * s)) * (V ^ (2 * s)) ^ m *
+              (A + n * (d * (Z₀ + 1)) ^ (2 * s))) := by
             rw [mul_pow]
             ring
-        _ ≤ ((m + 1 : ℕ) : ℝ) * ((n : ℝ) + 1) ^ (m + 1) * (V ^ (2 * s) * (V ^ (2 * s)) ^ m) := by
-            refine mul_le_mul (mul_le_mul_of_nonneg_left
-              (pow_le_pow_right₀ hN1 (by omega)) (by positivity))
-              (mul_le_mul_of_nonneg_right hT (by positivity)) ?_ (by positivity)
-            exact mul_nonneg (mul_nonneg hT₂0 (by positivity)) (by positivity)
-        _ = ((m + 1 : ℕ) : ℝ) * ((n : ℝ) + 1) ^ (m + 1) * V ^ (2 * s + 2 * s * m) := by
-            rw [← pow_mul, ← pow_add]
-        _ ≤ ((m + 1 : ℕ) : ℝ) * (((n : ℝ) + 1) ^ (m + 1) * V ^ (3 * t)) := by
-            rw [mul_assoc]
-            exact mul_le_mul_of_nonneg_left
-              (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hV hexp) (by positivity))
-              (by positivity)
-  -- the size multiplier
-  have p₄ : κ * (m * ((n : ℝ) + 1) ^ (m - 1)) * (G * (b₀ * W ^ (2 * t))) ≤ κ * b₀ * (m * P) := by
-    have h1 : ((n : ℝ) + 1) ^ (m - 1) ≤ ((n : ℝ) + 1) ^ m := pow_le_pow_right₀ hN1 (by omega)
-    calc κ * (m * ((n : ℝ) + 1) ^ (m - 1)) * (G * (b₀ * W ^ (2 * t)))
-        = κ * b₀ * m * (((n : ℝ) + 1) ^ (m - 1) * (G * W ^ (2 * t))) := by ring
-      _ ≤ κ * b₀ * m * (((n : ℝ) + 1) ^ m * V ^ (3 * t)) := by
-          refine mul_le_mul_of_nonneg_left (mul_le_mul h1 hGW ?_ (by positivity)) (by positivity)
-          exact mul_nonneg (le_trans hT₁0 hT₁) (by positivity)
-      _ = κ * b₀ * (m * P) := by rw [hPdef]; ring
+        _ ≤ ((m + 1 : ℕ) : ℝ) * N1 ^ m * (V ^ (2 * s) * (V ^ (2 * s)) ^ m *
+              (N1 * V ^ (2 * s))) := by
+            refine mul_le_mul_of_nonneg_left (mul_le_mul (mul_le_mul_of_nonneg_right hT
+              (by positivity)) hE (by positivity) (by positivity)) (by positivity)
+        _ = ((m + 1 : ℕ) : ℝ) * (N1 ^ (m + 1) * V ^ (2 * s + 2 * s * m + 2 * s)) := by
+            rw [pow_succ N1, ← pow_mul, pow_add, pow_add]
+            ring
+        _ ≤ ((m + 1 : ℕ) : ℝ) * P := by
+            refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hVle hexp)
+              (by positivity)) (by positivity)
+  -- the size constraint
+  have p₄ : κ * (m * N1 ^ (m - 1)) * (G * (b₀ * W ^ (2 * t))) * N1 ≤ κ * b₀ * (m * P) := by
+    rcases m with _ | m
+    · simp
+    · rw [Nat.add_sub_cancel]
+      have hGW : G * W ^ (2 * t) ≤ V ^ (5 * t) :=
+        (mul_le_mul_of_nonneg_right hG (by positivity)).trans ((hDWk _).trans (hVle (by omega)))
+      calc κ * (((m + 1 : ℕ) : ℝ) * N1 ^ m) * (G * (b₀ * W ^ (2 * t))) * N1
+          = κ * b₀ * (((m + 1 : ℕ) : ℝ) * (N1 ^ (m + 1) * (G * W ^ (2 * t)))) := by ring
+        _ ≤ κ * b₀ * (((m + 1 : ℕ) : ℝ) * P) := by
+          refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left hGW (by positivity)) (by positivity)) (by positivity)
   have hmP : 0 ≤ (m : ℝ) * P := by positivity
   have hκb : 0 ≤ κ * b₀ := mul_nonneg hκ hb₀
   have hκbP : 0 ≤ κ * b₀ * P := by positivity
-  calc _ ≤ V ^ (3 * t) + V ^ (3 * t) + m * P + κ * b₀ * (m * P) := by
+  calc _ ≤ P + (κ * b₀ + 2) * P + m * P + κ * b₀ * (m * P) := by
         gcongr
-    _ ≤ (m + 2) * (1 + κ * b₀) * P := by nlinarith
+    _ ≤ (m + 3) * (1 + κ * b₀) * P := by nlinarith
     _ = _ := by rw [hPdef]; ring
 
 /-! ### The moment axiom -/
@@ -345,7 +408,7 @@ Then, for every `k ≥ 5t`, modulo the equality constraints of the program,
 
   `K (∑ᵢ wᵢ)^m B̃(φ) - (∑ᵢ wᵢ ⟨zᵢ - μ, φ⟩^{2s})^m`
 
-is a sum of squares, in degree `k` and with norm `(m + 2) (1 + |K| b₀) (n + 1)^m V^{3t}`,
+is a sum of squares, in degree `k` and with size `(m + 3) (1 + |K| b₀) (n + 1)^m V^{5t}`,
 `V = (d + 1)(Z₀ + 1) W`. Here `⟨zᵢ - μ, φ⟩ = ∑ₐ (zᵢₐ - μₐ) φₐ` and
 `B̃(φ) = ∑_{|γ| ≤ 2t} b_γ φ^γ`. -/
 theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 * t ≤ k)
@@ -353,9 +416,9 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
     (hZ₀ : 0 ≤ Z₀) (hb₀ : 0 ≤ b₀) (hφd : ∀ a, (φ a).totalDegree ≤ 1)
     (hφn : ∀ a, coeffNorm1 (φ a) ≤ W) (hz : ∀ i a, |(z i a : ℝ)| ≤ Z₀)
     (hb : ∀ γ ∈ gams d t Lb, |(b γ : ℝ)| ≤ b₀) :
-    SosPlusIdeal (realSystem z b s t m K Bd Lb) k
-      ((m + 2) * (1 + |(K : ℝ)| * b₀) * ((n : ℝ) + 1) ^ m *
-        (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (3 * t))
+    Derives (realSystem z b s t m K Bd Lb) k 0
+      ((m + 3) * (1 + |(K : ℝ)| * b₀) * ((n : ℝ) + 1) ^ m *
+        (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (5 * t))
       (C (K : ℝ) * (∑ i, X ((lay n d s t Lb).wv i)) ^ m *
           ((gams d t Lb).map fun γ => C (b γ : ℝ) * powE φ γ).sum -
         (∑ i, X ((lay n d s t Lb).wv i) *
@@ -364,7 +427,7 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
   obtain ⟨hms, hst, -⟩ := hfit
   have ht : 1 ≤ t := hs.trans hst
   have hmt : m ≤ t := (Nat.le_mul_of_pos_right m hs).trans hms
-  refine SosPlusIdeal.mono ?_ hk le_rfl
+  refine Derives.mono ?_ hk le_rfl
   -- The pieces.
   set Bt := ((gams d t Lb).map fun γ => C (b γ : ℝ) * powE φ γ).sum with hBt
   set ws : MvPolynomial (Fin (lay n d s t Lb).N) ℝ := ∑ i, X ((lay n d s t Lb).wv i) with hws
@@ -407,48 +470,52 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
       mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     linarith [this, show ((d : ℝ) + 1) * (Z₀ + 1) * W = ((d : ℝ) + 1) * ((Z₀ + 1) * W) by ring]
   -- Step 1: the moment identity.
-  have h₁ : SosPlusIdeal (realSystem z b s t m K Bd Lb) (5 * t)
+  have h₁ : Derives (realSystem z b s t m K Bd Lb) (5 * t) 0
       ((lay n d s t Lb).B * ((lay n d s t Lb).B * W ^ t) ^ 2) Ps :=
-    SosPlusIdeal.of_isSumSq _ (Lay.isSumSq_gram (L := lay n d s t Lb) φ)
+    Derives.of_isSumSq _ (Lay.isSumSq_gram (L := lay n d s t Lb) φ)
       ((Lay.totalDegree_gram_le hL hφd).trans (by omega)) (Lay.coeffNorm1_gram_le hL hW hφn)
   have hmomId : ∑ γ ∈ (gams d t Lb).toFinset, powE φ γ *
-      toReal (((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly (lay n d s t Lb).N) =
+      ((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly (lay n d s t Lb).N =
       C (K : ℝ) * σv ^ m * Bt - Xp ^ m - Ps := by
     have h := Lay.mom_identity_X hL b K φ
     rw [← List.sum_toFinset _ hL.nodupG] at h
     exact h
-  have h₂ := h₁.of_eq_add_ideal (gams d t Lb).toFinset
-    (e := fun γ => toReal (((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly
-      (lay n d s t Lb).N))
-    (q := fun γ => powE φ γ) (M' := W ^ (2 * t)) (g' := C (K : ℝ) * σv ^ m * Bt - Xp ^ m)
-    (fun γ hγ => hasEq_mom (List.mem_toFinset.1 hγ)) (fun γ hγ => ?_) (fun γ hγ => ?_)
-    (by rw [hmomId]; ring)
+  have h₂ := derives_add_ideal h₁ (gams d t Lb).toFinset
+    (e := fun γ => ((lay n d s t Lb).momRaw (gams d t Lb) b m K Lb γ).toPoly
+      (lay n d s t Lb).N)
+    (q := fun γ => powE φ γ) (M := W ^ (2 * t))
+    (E := |(K : ℝ)| * ((gams d t Lb).length * b₀) + ((lay n d s t Lb).A : ℝ) ^ m +
+      ((lay n d s t Lb).B : ℝ) ^ 3)
+    (g' := C (K : ℝ) * σv ^ m * Bt - Xp ^ m)
+    (fun γ hγ => mom_mem (List.mem_toFinset.1 hγ)) (fun γ hγ => ?_) (fun γ hγ => ?_)
+    (fun γ _ => Lay.coeffNorm1_momRaw_le hL b K hb γ) (by rw [hmomId]; ring)
   rotate_left
   · have hm := (hL.memG γ).1 (List.mem_toFinset.1 hγ)
     have h1 := (totalDegree_powE_le hφd hm.1).trans hm.2
-    have h2 := (totalDegree_toReal_le _).trans
-      ((lay n d s t Lb).totalDegree_momRaw_le (gams d t Lb) b m K Lb γ)
+    have h2 := (lay n d s t Lb).totalDegree_momRaw_le (gams d t Lb) b m K Lb γ
     have h3 : max m 2 ≤ 3 * t := max_le (by omega) (by omega)
     omega
   · have hm := (hL.memG γ).1 (List.mem_toFinset.1 hγ)
     exact (coeffNorm1_powE_le hφn hm.1).trans (pow_le_pow_right₀ hW hm.2)
   -- Step 2: from `X'` to `Y'`.
   have hcoefId : ∑ α ∈ (lay n d s t Lb).As.toFinset, powE φ α *
-      toReal (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N) = Xp - Yp := by
+      ((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N = Xp - Yp := by
     have h := Lay.coef_identity_X hL z φ
     rw [← List.sum_toFinset _ hL.nodupA] at h
     exact h
   have hgeom := geom_sum₂_mul Xp Yp m
-  have h₃ := h₂.of_eq_add_ideal (lay n d s t Lb).As.toFinset
-    (e := fun α => toReal (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N))
-    (q := fun α => powE φ α * Q) (M' := W ^ (2 * s) * (m * Θ ^ (m - 1)))
+  have h₃ := derives_add_ideal h₂ (lay n d s t Lb).As.toFinset
+    (e := fun α => ((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N)
+    (q := fun α => powE φ α * Q) (M := W ^ (2 * s) * (m * Θ ^ (m - 1)))
+    (E := ((lay n d s t Lb).A : ℝ) + ((lay n d s t Lb).n : ℝ) *
+      (((lay n d s t Lb).d : ℝ) * (Z₀ + 1)) ^ (2 * s))
     (g' := C (K : ℝ) * σv ^ m * Bt - Yp ^ m)
-    (fun α hα => hasEq_coef (List.mem_toFinset.1 hα)) (fun α hα => ?_) (fun α hα => ?_) ?_
+    (fun α hα => coef_mem (List.mem_toFinset.1 hα)) (fun α hα => ?_) (fun α hα => ?_)
+    (fun α _ => Lay.coeffNorm1_coefRaw_le hL z hz α) ?_
   rotate_left
   · have hm := (hL.memA α).1 (List.mem_toFinset.1 hα)
     have h1 := (totalDegree_powE_le hφd hm.1).trans hm.2
-    have h2 := (totalDegree_toReal_le _).trans
-      ((lay n d s t Lb).totalDegree_coefRaw_le z s Lb α)
+    have h2 := (lay n d s t Lb).totalDegree_coefRaw_le z s Lb α
     have h3 : Q.totalDegree ≤ (m - 1) * (4 * s + 1) :=
       totalDegree_geom_le ((Lay.totalDegree_cSum_le hL hφd).trans (by omega))
         (Lay.totalDegree_ySum_le (L := lay n d s t Lb) z hφd) m
@@ -460,19 +527,17 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
       (coeffNorm1_nonneg _) (by positivity))
     exact (coeffNorm1_powE_le hφn hm.1).trans (pow_le_pow_right₀ hW hm.2)
   · have e₁ : ∑ α ∈ (lay n d s t Lb).As.toFinset, powE φ α * Q *
-        toReal (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N) =
+        ((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N =
         Q * ∑ α ∈ (lay n d s t Lb).As.toFinset, powE φ α *
-          toReal (((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N) := by
+          ((lay n d s t Lb).coefRaw z s Lb α).toPoly (lay n d s t Lb).N := by
       rw [mul_sum]
       exact sum_congr rfl fun α _ => by ring
     rw [e₁, hcoefId]
-    linear_combination -hgeom
+    linear_combination hgeom
   -- Step 3: from `σ` to `∑ᵢ wᵢ`.
   have hgeom₂ := geom_sum₂_mul ws σv m
-  have hσ := hasEq_sum (z := z) (b := b) (s := s) (t := t) (m := m) (K := K) (Bd := Bd) (Lb := Lb)
-  have h₄ := SosPlusIdeal.ideal hσ (-(C (K : ℝ) * Q₂ * Bt)) (k := 5 * t)
-    (M := |(K : ℝ)| * (m * ((n : ℝ) + 1) ^ (m - 1)) *
-      ((gams d t Lb).length * (b₀ * W ^ (2 * t)))) ?_ ?_
+  have hσ := sum_mem (z := z) (b := b) (s := s) (t := t) (m := m) (K := K) (Bd := Bd) (Lb := Lb)
+  have h₄ := Derives.ideal (q := 0) hσ (-(C (K : ℝ) * Q₂ * Bt)) (k := 5 * t) ?_
   rotate_left
   · have h1 : Q₂.totalDegree ≤ (m - 1) * 1 :=
       totalDegree_geom_le (totalDegree_finsetSum_le fun i _ => (totalDegree_X _).le)
@@ -487,7 +552,9 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
     rw [totalDegree_neg]
     rw [totalDegree_C, zero_add] at h4
     omega
-  · rw [coeffNorm1_neg]
+  have h4n : coeffNorm1 (-(C (K : ℝ) * Q₂ * Bt)) ≤
+      |(K : ℝ)| * (m * ((n : ℝ) + 1) ^ (m - 1)) * ((gams d t Lb).length * (b₀ * W ^ (2 * t))) := by
+    rw [coeffNorm1_neg]
     refine (coeffNorm1_mul_le _ _).trans (mul_le_mul ?_
       (Lay.coeffNorm1_bTil_le hL b hb₀ hb hW hφn) (coeffNorm1_nonneg _) (by positivity))
     rw [coeffNorm1_C_mul]
@@ -498,6 +565,9 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
       linarith
     · rw [coeffNorm1_X]
       exact hN1
+  have hσn : coeffNorm1 (X (lay n d s t Lb).sv - ∑ i, X ((lay n d s t Lb).wv i) :
+      MvPolynomial (Fin (lay n d s t Lb).N) ℝ) ≤ (n : ℝ) + 1 :=
+    Lay.coeffNorm1_sum_sub_le (L := lay n d s t Lb)
   -- Assembly.
   refine ((h₃.add h₄).congr ?_).mono le_rfl ?_
   · linear_combination (C (K : ℝ) * Bt) * hgeom₂
@@ -505,8 +575,10 @@ theorem moment_axiom (hfit : Fits d s t m Lb) (hs : 1 ≤ s) {k : ℕ} (hk : 5 *
       exact_mod_cast List.toFinset_card_le _
     have hT₂ : (((lay n d s t Lb).As.toFinset.card : ℕ) : ℝ) ≤ (lay n d s t Lb).A := by
       exact_mod_cast List.toFinset_card_le _
-    exact moment_norm_arith hW hZ₀ hb₀ (abs_nonneg _) hms (Nat.cast_nonneg _) hBlen hAlen
-      hGlen (Nat.cast_nonneg _) hT₁ (Nat.cast_nonneg _) hT₂
+    have h5 := mul_le_mul h4n hσn (coeffNorm1_nonneg _) (by positivity)
+    refine (add_le_add le_rfl h5).trans ?_
+    exact moment_norm_arith (n := n) (d := d) hW hZ₀ hb₀ (abs_nonneg _) hms hst
+      (Nat.cast_nonneg _) hBlen (Nat.cast_nonneg _) hAlen hGlen (Nat.cast_nonneg _) hT₁ hT₂
 
 /-- **The moment axiom with `B̃` from data**: `moment_axiom` for the coefficients `b = bOf Y` of
 `B̃(φ) = (n_Y t^t)⁻¹ ∑ⱼ ⟨Yⱼ, φ⟩^{2t}`. -/
@@ -516,15 +588,15 @@ theorem moment_axiom_bOf {nY : ℕ} (Y : Fin nY → Fin d → ℚ) (hfit : Fits 
     (hZ₀ : 0 ≤ Z₀) (hb₀ : 0 ≤ b₀) (hφd : ∀ a, (φ a).totalDegree ≤ 1)
     (hφn : ∀ a, coeffNorm1 (φ a) ≤ W) (hz : ∀ i a, |(z i a : ℝ)| ≤ Z₀)
     (hb : ∀ γ ∈ gams d t Lb, |(bOf Y t Lb γ : ℝ)| ≤ b₀) :
-    SosPlusIdeal (realSystem z (bOf Y t Lb) s t m K Bd Lb) k
-      ((m + 2) * (1 + |(K : ℝ)| * b₀) * ((n : ℝ) + 1) ^ m *
-        (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (3 * t))
+    Derives (realSystem z (bOf Y t Lb) s t m K Bd Lb) k 0
+      ((m + 3) * (1 + |(K : ℝ)| * b₀) * ((n : ℝ) + 1) ^ m *
+        (((d : ℝ) + 1) * (Z₀ + 1) * W) ^ (5 * t))
       (C (K : ℝ) * (∑ i, X ((lay n d s t Lb).wv i)) ^ m *
           (C (((nY : ℝ) * t ^ t)⁻¹) * ∑ j, (∑ a, C (Y j a : ℝ) * φ a) ^ (2 * t)) -
         (∑ i, X ((lay n d s t Lb).wv i) *
           (∑ a, (C (z i a : ℝ) - X ((lay n d s t Lb).mv a)) * φ a) ^ (2 * s)) ^ m) := by
   have h := sum_bOf_mul_powE_of_fits Y hfit φ
-  simp only [MvPolynomial.algebraMap_apply] at h
+  simp only [MvPolynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h
   have h' : ((gams d t Lb).map fun γ => C (bOf Y t Lb γ : ℝ) * powE φ γ).sum =
       C (((nY : ℝ) * t ^ t)⁻¹) * ∑ j, (∑ a, C (Y j a : ℝ) * φ a) ^ (2 * t) := by
     simpa using h

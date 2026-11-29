@@ -4,7 +4,8 @@ public import BS23.ColinearSoS.Bernstein
 public import BS23.ColinearSoS.Ratios
 public import BS23.ColinearSoS.Frame
 public import BS23.ColinearSoS.Poly
-public import Background.SumOfSquares.PowerSOS
+public import BS23.Common.SumSq
+public import BS23.Common.PseudoBounds
 
 /-!
 # The pseudo-expectation analysis
@@ -223,7 +224,7 @@ theorem one_sub_le_inv {x : ℝ} (hx : 0 ≤ x) : 1 - x ≤ (1 + x)⁻¹ := by
 theorem apply_le_apply {σ : Type*} {ℓ : ℕ} (E : PseudoExpectation σ ℓ) {f g : MvPolynomial σ ℝ}
     (hfg : IsSumSq (g - f)) (hdeg : (g - f).totalDegree ≤ ℓ) : E f ≤ E g := by
   have := E.nonneg_of_isSumSq hfg hdeg
-  rw [E.map_sub] at this
+  rw [map_sub] at this
   linarith
 
 /-- `eᵢᵀ S eⱼ = S i j`. -/
@@ -370,18 +371,18 @@ theorem secondMom_apply (i j : Fin d) : secondMom E i j = E (X i * X j) := rfl
 /-- `tr(S Ẽ[vvᵀ]) = Ẽ[vᵀSv]`. -/
 theorem trace_mul_secondMom (S : Matrix (Fin d) (Fin d) ℝ) :
     (S * secondMom E).trace = E (quadPoly S) := by
-  rw [Matrix.trace, quadPoly, E.map_sum]
+  rw [Matrix.trace, quadPoly, map_sum]
   refine sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.diag_apply, Matrix.mul_apply, E.map_sum]
+  rw [Matrix.diag_apply, Matrix.mul_apply, map_sum]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [secondMom_apply, mul_assoc, E.map_C_mul, mul_comm (X j) (X i)]
 
 /-- `xᵀ Ẽ[vvᵀ] y = Ẽ[⟨x, v⟩⟨y, v⟩]`. -/
 theorem dotProduct_secondMom_mulVec (x y : Fin d → ℝ) :
     x ⬝ᵥ (secondMom E *ᵥ y) = E (Separating.lin x * Separating.lin y) := by
-  rw [Separating.lin, Separating.lin, sum_mul, E.map_sum, dotProduct]
+  rw [Separating.lin, Separating.lin, sum_mul, map_sum, dotProduct]
   refine sum_congr rfl fun i _ ↦ ?_
-  simp only [mulVec, dotProduct, mul_sum, E.map_sum]
+  simp only [mulVec, dotProduct, mul_sum, map_sum]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [secondMom_apply, show C (x i) * X i * (C (y j) * X j) = C (x i * y j) * (X i * X j) by
     rw [C_mul]; ring, E.map_C_mul]
@@ -539,7 +540,7 @@ theorem lam_nonneg' {l : ℕ} (hl : l ≤ m) :
 
 /-- `N ≥ 0`. -/
 theorem E_cw_pow_nonneg : 0 ≤ E (quadPoly cw ^ m) := by
-  refine E.nonneg_of_isSumSq (isSumSq_pow h.isSumSq_cw m) ?_
+  refine E.nonneg_of_isSumSq (h.isSumSq_cw.pow m) ?_
   exact (totalDegree_pow _ _).trans (by
     have := Nat.mul_le_mul_left m (totalDegree_quadPoly_le cw); omega)
 
@@ -608,7 +609,7 @@ theorem E_G_mul_cw_pow_le :
     ring
   refine apply_le_apply E ?_ ?_
   · rw [e1]
-    exact (isSumSq_sq _).mul (isSumSq_pow h.isSumSq_cw _)
+    exact (isSumSq_sq _).mul (h.isSumSq_cw.pow _)
   · rw [e1]
     refine (totalDegree_mul _ _).trans ?_
     have h1 := (totalDegree_pow (Separating.lin u) 2).trans
@@ -620,7 +621,7 @@ theorem E_G_mul_cw_pow_le :
 /-- `Ẽ[vᵀGv (vᵀ cw v)^(m-1)] ≥ 0`. -/
 theorem E_G_mul_cw_pow_nonneg :
     0 ≤ E (quadPoly (cw - vecMulVec u u) * quadPoly cw ^ (m - 1)) := by
-  refine E.nonneg_of_isSumSq (h.isSumSq_G.mul (isSumSq_pow h.isSumSq_cw _)) ?_
+  refine E.nonneg_of_isSumSq (h.isSumSq_G.mul (h.isSumSq_cw.pow _)) ?_
   refine (totalDegree_mul _ _).trans ?_
   have h1 := totalDegree_quadPoly_le (cw - vecMulVec u u)
   have h2 := (totalDegree_pow (quadPoly cw) (m - 1)).trans
@@ -655,7 +656,7 @@ theorem abs_E_mul_QD_pow_sub_le {g : MvPolynomial (Fin d) ℝ} (hg : IsSumSq g) 
   induction j with
   | zero => simp
   | succ j ih =>
-    have hsq : IsSumSq (g * quadPoly (diagonal κ) ^ j) := hg.mul (isSumSq_pow h.isSumSq_QD j)
+    have hsq : IsSumSq (g * quadPoly (diagonal κ) ^ j) := hg.mul (h.isSumSq_QD.pow j)
     have hdeg : (g * quadPoly (diagonal κ) ^ j).totalDegree + 2 ≤ 2 * m := by
       have h1 := totalDegree_mul g (quadPoly (diagonal κ) ^ j)
       have h2 := (totalDegree_pow (quadPoly (diagonal κ)) j).trans
@@ -670,7 +671,7 @@ theorem abs_E_mul_QD_pow_sub_le {g : MvPolynomial (Fin d) ℝ} (hg : IsSumSq g) 
     have e1 : E (g * quadPoly (diagonal κ) ^ (j + 1)) - E g =
         E (g * quadPoly (diagonal κ) ^ j * (quadPoly (diagonal κ) - 1)) +
           (E (g * quadPoly (diagonal κ) ^ j) - E g) := by
-      rw [← E.map_sub, ← E.map_sub, ← E.map_add]
+      rw [← map_sub, ← map_sub, ← map_add]
       congr 1
       ring
     rw [e1]
@@ -929,7 +930,7 @@ theorem abs_eval_sub_le {v : Fin d → ℝ} (hv : ∑ i, v i ^ 2 ≤ 2) :
 
 /-- `|Ẽ Φ - Ẽ Φ_{2m}| ≤ e 258^m`. -/
 theorem abs_E_sub_le : |E Φ - E (popPoly w a u SWq (2 * m))| ≤ e * 258 ^ m := by
-  rw [← E.map_sub]
+  rw [← map_sub]
   have hdeg : (Φ - popPoly w a u SWq (2 * m)).totalDegree ≤ 2 * m :=
     (totalDegree_sub _ _).trans (max_le h.totalDegree_Phi_le (totalDegree_popPoly_le _ _ _ _ _))
   exact (h.abs_E_le _ hdeg).trans (mul_le_mul_of_nonneg_right h.Phi_close (by positivity))
@@ -1072,7 +1073,7 @@ omit h in
 /-- `Ẽ⟨u, v⟩² + Ẽ[vᵀGv] = Ẽ[vᵀ cw v]`. -/
 theorem E_sq_add_E_G :
     E (Separating.lin u ^ 2) + E (quadPoly (cw - vecMulVec u u)) = E (quadPoly cw) := by
-  rw [quadPoly_eq_sq_add cw u, E.map_add]
+  rw [quadPoly_eq_sq_add cw u, map_add]
 
 /-- `Ẽ[vᵀ cw v] ≥ 1 - errN`. -/
 theorem one_sub_le_E_cw : 1 - errN η₀ δc m d ≤ E (quadPoly cw) := by

@@ -11,7 +11,7 @@ axioms listed in `comparator.json`.
 
 What a reader has to trust is this file and what it imports: the definitions in
 `BCFGJPSSV26/Model.lean` (k-median, stability, randomized algorithms, encodings), the encodings in
-`Background/Encoding.lean`, CSLib's multitape Turing machines, complexitylib's polynomial time,
+`Background/Encoding.lean`, CSLib's multitape Turing machines, cslib-frontier's polynomial time,
 and Mathlib.
 
 ## The model
@@ -49,7 +49,7 @@ algorithm that outputs at most `k + O(log n / ε²)` centers of cost at most `(1
 
 Formally (`BCFGJPSSV26.kMedian_pseudoApproximation`): one constant `C` serves every `ε > 0`, and
 `n` is the number of clients. For each `ε` the algorithm is deterministic, as in the paper, and
-runs in polynomial time (complexitylib's `Turing.MultiTapeTM.ComputableInPolyTime`), with a
+runs in polynomial time (cslib-frontier's `Turing.MultiTapeTM.ComputableInPolyTime`), with a
 polynomial that may depend on `ε`. The full version, Theorem 5.16, is stated for small `ε`, with
 the error `(1 + ε) 1.9499`; scaling `ε` changes only `C`. For larger `ε`, the algorithm for a
 fixed small `ε` serves up to a constant, with a larger `C`, and beyond it a constant-factor
@@ -102,7 +102,7 @@ Formally (`BCFGJPSSV26.facilityLocation_lmp`):
 * **`OPT_f`** is `BCFGJPSSV26.Instance.optFL f`, the least `cost S + f |S|` over nonempty sets
   `S` of facilities. The output is a nonempty list of distinct facilities, and `|S|` is its
   length.
-* **The algorithm** is deterministic and runs in polynomial time (complexitylib's
+* **The algorithm** is deterministic and runs in polynomial time (cslib-frontier's
   `Turing.MultiTapeTM.ComputableInPolyTime`), as the paper's is. The full version, Theorem 4.3,
   says that Algorithm 1 with the bid `[α - 1.224 d]⁺` and the opening cost `1.9499 f` is such an
   algorithm; the formal statement asserts that some algorithm has the guarantee.

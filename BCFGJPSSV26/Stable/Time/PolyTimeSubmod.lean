@@ -205,7 +205,7 @@ theorem listSetGen' {β : Type} {encB : β ↪ List Bool} {l : α → List β} {
     · rw [ite_eq_right (Ne.symm hj), ite_eq_right hj]
   simp only [heq]
   have hz : ComputableInPolyTime (fun a ↦ (l a).zipIdx) input (encList (encPair encB encUnary)) :=
-    .of_tidy ((ComputableTidilyInPolyTime.zipIdx encB).comp hl.tidy)
+     (ComputableInPolyTime.zipIdx encB).comp hl
   exact mapWithInput (f := fun a (p : β × ℕ) ↦ if p.2 = i a then v a else p.1) hz
     (ite_decide (decide_eq' (unary_to_binary.comp ((snd _ _).comp (snd _ _)))
       (hi.comp (fst _ _))) (hv.comp (fst _ _)) ((fst _ _).comp (snd _ _)))

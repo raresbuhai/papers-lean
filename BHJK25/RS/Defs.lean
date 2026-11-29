@@ -1,7 +1,7 @@
 module
 
 public import BHJK25.Model
-public import Complexity.Computability.PolyTime.GaloisRingArithmetic
+public import CslibFrontier.Computability.PolyTime.GaloisRingArithmetic
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.AdjoinRoot
@@ -25,7 +25,7 @@ that the algorithm decides.
   is written on a grid of `ℓ^(k-1) ≥ r` cells (`BHJK25.RS.ell`).
 * **The field** `F_q = F₂[U]/(f)` (`BHJK25.RS.Fld`) for the first monic `f` of degree `r` (in
   the order of the binary numbers of its lower coefficients) such that `F₂[U]/(f)` has no zero
-  divisors (`BHJK25.RS.irrPoly`), with complexitylib's arithmetic on coefficient lists
+  divisors (`BHJK25.RS.irrPoly`), with cslib-frontier's arithmetic on coefficient lists
   (`Cslib.GaloisRingArith`); an element is read from its `r` bits (`BHJK25.RS.ofBits`).
 * **Guesses** (`BHJK25.RS.Guess`): `2 (k - 1) ℓ` vertices, in two sides (`α` and `β`) of `k - 1`
   blocks of `ℓ`. For a column vertex `v` outside the guess, bit `i` of side `s` is the entry at the

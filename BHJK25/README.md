@@ -48,7 +48,7 @@ The proof chooses `P_n` ([RS/Defs.lean](RS/Defs.lean)) with `T = ⌈1/(6ε)⌉`,
 `ε₀ = 1/30`. Field elements have `r = c + ⌈c/(2T)⌉ + 4` bits (`c = ⌈log₂ n⌉`), so the field has
 `q ≥ 16 n^(1 + 1/(2T))` elements, and the hidden polynomial has `m = 2^⌈(1 - 1/T) c⌉ ≥ n^(1 - 1/T)`
 coefficients. The field is `F₂[U]/(f)` for the first monic `f` of degree `r` whose quotient has
-no zero divisors, with complexitylib's arithmetic on coefficient lists; the existence of such an
+no zero divisors, with cslib-frontier's arithmetic on coefficient lists; the existence of such an
 `f` comes from the Galois field of order `2^r`. A field element is written on `r` cells of a grid
 of `ℓ^(k-1)` cells, as in Definition 2.13; every vertex outside the `2(k - 1)ℓ` row vertices is a
 column.
@@ -92,7 +92,7 @@ reads the column pairs from the input table and runs a per-guess decoder
 
 The proof uses Sudan's algorithm, not Guruswami–Sudan; the parameters leave room for it.
 
-The running time is certified with complexitylib's polynomial-time calculus. The guesses are
+The running time is certified with cslib-frontier's polynomial-time calculus. The guesses are
 iterated with the loop theorem of [Machine/](Machine/), copied from BB20, whose cost is linear in
 the number of rounds. The parameter `T` is given to the machine in unary, so the exponent does not
 depend on `ε`.
@@ -116,9 +116,9 @@ depend on `ε`.
   independent standard Gaussians; a moment generating function bound controls their weighted sum,
   in place of the Hanson–Wright inequality.
 * **The algorithm** ([Spectral/Alg.lean](Spectral/Alg.lean)) tests whether
-  `2I - (X + Xᵀ)/2` is positive definite. It uses the exact test of
-  [../Background/SumOfSquares](../Background/SumOfSquares/README.md), which runs in polynomial
-  time. Entrywise error `1/n` moves the quadratic form by at most `‖v‖²`.
+  `2I - (X + Xᵀ)/2` is positive definite. It uses the exact test of the sum-of-squares solver of
+  [sos-lean](https://github.com/raresbuhai/sos-lean) (`SoS.Solver.PDTestRat.test`), which runs in
+  polynomial time. Entrywise error `1/n` moves the quadratic form by at most `‖v‖²`.
 
 ## Map of the files
 

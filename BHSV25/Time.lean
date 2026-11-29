@@ -1,12 +1,12 @@
 module
 
 public import BHSV25.Model
-public import Complexity.Computability.Machines.Turing.MultiTape.Combinators.Append
-public import Complexity.Computability.Machines.Turing.MultiTape.Combinators.Comp
-public import Complexity.Computability.Machines.Turing.MultiTape.Combinators.TidyZeroSpace
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
-public import Complexity.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Basic
-public import Complexity.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Append
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Comp
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.TidyZeroSpace
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Basic
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 
 /-!
@@ -27,7 +27,7 @@ When `F` depends on the input, the padding is computed from it instead
 (`BHSV25/TimePad.lean`).
 
 The fixed machine writes the framed parameter in front of its input and then runs `U`, with
-complexitylib's tidy combinators for constant outputs, the identity, concatenation and
+cslib-frontier's tidy combinators for constant outputs, the identity, concatenation and
 composition, whose time bounds are explicit.
 
 * `BHSV25.runsInTime_fix`: fixing the parameter of a polynomial-time machine;

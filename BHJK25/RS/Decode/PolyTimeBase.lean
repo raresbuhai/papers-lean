@@ -1,12 +1,12 @@
 module
 
 public import BHJK25.RS.Decode.Algo
-public import Complexity.Tactic.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
-public import Complexity.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Length
+public import CslibFrontier.Tactic.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length
 
 /-!
 # The per-guess decoder in polynomial time: field elements

@@ -7,7 +7,7 @@ public import BHJK25.RS.Decode.Frontier
 public import BHJK25.RS.Decode.Interp
 public import BHJK25.RS.Decode.PolyTimeInterp
 public import BHJK25.RS.Decode.PolyTimeRR
-public import Complexity.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
 
 /-!
 # The per-guess decoder

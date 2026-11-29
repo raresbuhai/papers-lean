@@ -2,7 +2,7 @@ module
 
 public import BB20.Learning.Algorithm
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Option
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Option
 import BB20.Machine.RunBounds
 import BB20.Machine.Loop
 

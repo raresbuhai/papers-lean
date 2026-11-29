@@ -1,7 +1,7 @@
 module
 
 public import BCFGJPSSV26.Greedy.PolyTime.AuxSearch
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.NatLength
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.NatLength
 
 /-!
 # Polynomial time of the core: the walk of step B

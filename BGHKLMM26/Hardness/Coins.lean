@@ -2,7 +2,7 @@ module
 
 public import BGHKLMM26.Hardness.Decoder
 public import BGHKLMM26.Hardness.TwoSided
-public import Complexity.Probability.PMF.Uniform
+public import CslibFrontier.Probability.PMF.Uniform
 
 /-!
 # The coins of the reduction

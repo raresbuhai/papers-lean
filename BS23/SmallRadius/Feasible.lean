@@ -2,24 +2,26 @@ module
 
 public import BS23.SmallRadius.Program
 public import BS23.SmallRadius.MomentSoS
-public import Background.SumOfSquares.GridMoments
-public import Background.SumOfSquares.SumSq
+public import SumOfSquaresSolver.GridMoments
 public import Mathlib.Analysis.Matrix.PosDef
 
 /-!
 # Feasibility of the program of a round
 
-The sum-of-squares solver needs a **valid** program (`SoS.Solver.Problem.Valid`): among other
-things, the program must have a real feasible point inside its ball. This file shows that the
-program of each round of the algorithm of [BS23, Theorem 1.3] (`BS23.SmallRadius.problem`, with its
-two-degree moment constraint) has one, on a good frame (`BS23.SmallRadius.SRFrame.Good`), as long as
-some cluster `c` keeps at least half of its points among the remaining ones.
+The analysis of the sum-of-squares solver needs a program that some pseudo-expectation satisfies
+(`SoS.Solver.Problem.Solvable`), for instance the evaluation at a real feasible point. This file
+shows that the program of each round of the algorithm of [BS23, Theorem 1.3]
+(`BS23.SmallRadius.problem`, with its two-degree moment constraint) has one, on a good frame
+(`BS23.SmallRadius.SRFrame.Good`), as long as some cluster `c` keeps at least half of its points
+among the remaining ones.
 
-**`BS23.SmallRadius.SRFrame.Good.valid_problem`.** For remaining points `idx : Fin n' ↪ Fin n`, a
-cluster `c` with `|S_c| ≤ 2 |T|`, `T = {i : ℓ_{idx i} = c}`, the coefficients `b = bOf z t Lb` of
-`B̃` on all the data, `m = t / s`, `K = (256 s)^t`, `Bd = 2^(4n²)` and a budget `Lb` that cuts
-nothing (`BS23.SmallRadius.Fits`), the program on the data `z_{idx i}` is valid.
-`BS23.SmallRadius.SRFrame.Good.valid_problem_list` is the same for the points of a list `Rem`
+**`BS23.SmallRadius.SRFrame.Good.solvable_problem`** (from the feasible point,
+`BS23.SmallRadius.SRFrame.Good.exists_feasible_point`). For remaining points
+`idx : Fin n' ↪ Fin n`, a cluster `c` with `|S_c| ≤ 2 |T|`, `T = {i : ℓ_{idx i} = c}`, the
+coefficients `b = bOf z t Lb` of `B̃` on all the data, `m = t / s`, `K = (256 s)^t`,
+`Bd = 2^(4n²)` and a budget `Lb` that cuts nothing (`BS23.SmallRadius.Fits`), the program on the
+data `z_{idx i}` is valid and satisfied by the evaluation at a point.
+`BS23.SmallRadius.SRFrame.Good.solvable_problem_list` is the same for the points of a list `Rem`
 without repetitions, with `T = S_c ∩ Rem`.
 
 The feasible point is the cluster itself: `wᵢ = 1_T(i)`, `μ = G m_c`, `σ = |T|`, `C_α` the
@@ -40,7 +42,7 @@ the moment equalities `Mom_γ = 0` say exactly that `∑_c (∑_β P_{βc} v^β)
   spectral theorem gives `Q = P Pᵀ` (`BS23.SmallRadius.exists_mul_transpose_eq`), with
   `∑ P_{βc}² = tr Q ≤ ∑_k ‖h_k‖₂²`.
 * **The ball.** By interpolation on the grid `{0, …, t}^d`
-  (`BS23.SmallRadius.sum_coeffNorm_sq_le_grid`, from `SoS.coeffNorm_sq_le_sum_grid`),
+  (`BS23.SmallRadius.sum_coeffNorm_sq_le_grid`, from `SoS.Solver.coeffNorm_sq_le_sum_grid`),
   `∑_k ‖h_k‖₂² ≤ gridConst d t · ∑_x (K |T|^m B̃ - H^m)(x)`, and on the grid the polynomial is at
   most `K n^m (d n² t)^(2t)` (`BS23.SmallRadius.SRFrame.Good.eval_feas_le`, using `|z_{ja}| ≤ n²`).
   The coefficients satisfy `∑ C_α² ≤ ‖H‖₁² ≤ (n (2n³)^(2s))²`
@@ -54,7 +56,7 @@ the moment equalities `Mom_γ = 0` say exactly that `∑_c (∑_β P_{βc} v^β)
 
 namespace BS23.SmallRadius
 
-open MvPolynomial Finset SoS Matrix
+open MvPolynomial Finset SoS SoS.Solver Matrix
 open BS23.Separating (lin lin_add isHomogeneous_lin coeffNorm1_lin_le eval_lin)
 
 /-! ### Polynomials from their coefficients on a list of exponent vectors -/
@@ -87,7 +89,7 @@ theorem mem_image_toFinsupp {D : ℕ} {Γ : List (List ℕ)}
     m ∈ Γ.toFinset.image (Mono.toFinsupp d) := by
   classical
   refine Finset.mem_image.2 ⟨List.ofFn m, List.mem_toFinset.2 ((memΓ _).2 ⟨List.length_ofFn, ?_⟩),
-    SoS.Poly.toFinsupp_ofFn m⟩
+    SoS.Solver.Poly.toFinsupp_ofFn m⟩
   rwa [List.sum_ofFn, ← Finsupp.degree_eq_sum]
 
 /-- **A polynomial from its coefficients**: `∑_{e ∈ Γ} p_e X^e = p` for `p` of degree at most `D`,
@@ -538,22 +540,26 @@ theorem eval_feas_le (hF : F.Good w R Csep s t) {x : Fin d → ℝ}
       _ ≤ B ^ (2 * t) * (n * t ^ t) := by nlinarith [pow_nonneg hB (2 * t)]
   nlinarith [mul_le_mul_of_nonneg_left h2 hK]
 
-/-- **The program of a round is feasible**. Let the frame be good, let the
-remaining points be `idx : Fin n' ↪ Fin n` (the program sees the data `z_{idx i}`), and let `c` be
-a cluster with `|S_c| ≤ 2 |T|`, where `T = {i : ℓ_{idx i} = c}` is its remaining part. Then the
-program with the coefficients `b = bOf z t Lb` of `B̃` on all the data, `m = t / s`,
-`K = (256 s)^t` and `Bd = 2^(4n²)` is valid, as long as nothing is cut (`Fits`).
+/-- **The feasible point of a cluster**. Let the frame be good, let the remaining points be
+`idx : Fin n' ↪ Fin n` (the program sees the data `z_{idx i}`), and let `c` be a cluster with
+`|S_c| ≤ 2 |T|`, where `T = {i : ℓ_{idx i} = c}` is its remaining part. Then the program with the
+coefficients `b = bOf z t Lb` of `B̃` on all the data, `m = t / s`, `K = (256 s)^t` and
+`Bd = 2^(4n²)` has a real point, with weights `wᵢ = 1_T(i)`, at which every constraint holds (the
+evaluation there satisfies the program in every degree), as long as nothing is cut (`Fits`).
 
 The feasible point: `w = 1_T`, `μ = G m_c`, `σ = |T|`, `C_α` the coefficients of
 `H(v) = ∑_{i ∈ T} ⟨z_i - μ, v⟩^(2s)`, and `P` a Gram factor of the sum of squares
 `K |T|^m B̃(v) - H(v)^m` (`isSumSq_feas` after the substitution `v ↦ Gᵀ v`, since
 `z_i - μ = G (g_i + e_i)` on `T`). Its size is bounded through the grid
 (`sum_coeffNorm_sq_le_grid`) and `ball_arith`. -/
-theorem valid_problem (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (t / s) Lb)
+theorem exists_feasible_point (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (t / s) Lb)
     {n' : ℕ} (idx : Fin n' → Fin n) (hidx : Function.Injective idx) (c : Fin k)
     (hT : (cluster F.ℓ c).card ≤ 2 * (univ.filter fun i => F.ℓ (idx i) = c).card) :
-    (problem (fun i => F.z (idx i)) (bOf F.z t Lb) s t (t / s) (((256 * s) ^ t : ℕ) : ℚ)
-      ((ballBd n : ℕ) : ℚ) Lb).Valid := by
+    ∃ y : Fin (lay n' d s t Lb).N → ℝ,
+      (∀ ℓ, (PseudoExpectation.ofPoint ℓ y).Satisfies
+        (problem (fun i => F.z (idx i)) (bOf F.z t Lb) s t (t / s) (((256 * s) ^ t : ℕ) : ℚ)
+          ((ballBd n : ℕ) : ℚ) Lb).system) ∧
+      ∀ i, y ((lay n' d s t Lb).wv i) = if F.ℓ (idx i) = c then 1 else 0 := by
   classical
   have hp := hF.params
   have hms : s * (t / s) = t := by rw [mul_comm]; exact hp.div_mul_s
@@ -615,7 +621,7 @@ theorem valid_problem (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (
   have hBsum : ((gams d t Lb).map fun γ' => C ((bOf F.z t Lb γ' : ℚ) : ℝ) *
       RawAlg.powE (X : Fin d → MvPolynomial (Fin d) ℝ) γ').sum = Btil := by
     have h := sum_bOf_mul_powE_of_fits (S := MvPolynomial (Fin d) ℝ) F.z hfit X
-    simp only [MvPolynomial.algebraMap_apply, eq_ratCast] at h
+    simp only [MvPolynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h
     rw [h, hBtil]
     push_cast
     rw [one_div]
@@ -638,8 +644,9 @@ theorem valid_problem (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (
     rw [hKr]
     push_cast
     ring
-  refine valid_of_eval (by have := hp.t_pos; omega)
-    ((lay n' d s t Lb).point yw yμ (T'.card : ℝ) yC P) ?_ ?_ ?_ ?_ ?_
+  refine ⟨(lay n' d s t Lb).point yw yμ (T'.card : ℝ) yC P, fun ℓ => ?_,
+    fun i => by simp only [Lay.point_wv, yw]⟩
+  refine satisfies_of_eval _ ?_ ?_ ?_ ?_ ?_ ℓ
   · rw [Lay.sum_point_sq]
     have hw : ∑ i, yw i ^ 2 ≤ n := by
       calc ∑ i, yw i ^ 2 ≤ ∑ _i : Fin (lay n' d s t Lb).n, (1 : ℝ) :=
@@ -735,6 +742,16 @@ theorem valid_problem (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (
       rfl
     exact key
 
+/-- **The program of a round is solvable**: valid, and satisfied by the evaluation at the
+feasible point of a cluster `c` with `|S_c| ≤ 2 |T|` (`exists_feasible_point`). -/
+theorem solvable_problem (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (t / s) Lb)
+    {n' : ℕ} (idx : Fin n' → Fin n) (hidx : Function.Injective idx) (c : Fin k)
+    (hT : (cluster F.ℓ c).card ≤ 2 * (univ.filter fun i => F.ℓ (idx i) = c).card) :
+    (problem (fun i => F.z (idx i)) (bOf F.z t Lb) s t (t / s) (((256 * s) ^ t : ℕ) : ℚ)
+      ((ballBd n : ℕ) : ℚ) Lb).Solvable := by
+  obtain ⟨y, hy, -⟩ := hF.exists_feasible_point hfit idx hidx c hT
+  exact ⟨problem_valid (by have := hF.params.t_pos; omega) (Nat.cast_nonneg _), _, hy _⟩
+
 /-- The remaining part of a cluster, for the remaining points listed by `Rem`:
 `|{i : ℓ_{Rem[i]} = c}| = |S_c ∩ Rem|`. -/
 theorem card_filter_get_eq {Rem : List (Fin n)} (hRem : Rem.Nodup) (ℓ : Fin n → Fin k)
@@ -754,15 +771,16 @@ theorem card_filter_get_eq {Rem : List (Fin n)} (hRem : Rem.Nodup) (ℓ : Fin n 
     obtain ⟨i, rfl⟩ := List.mem_iff_get.1 hjR
     exact ⟨i, hj, rfl⟩
 
-/-- **`valid_problem` for a list of remaining points**: the program on the data `z_j`, `j ∈ Rem`
-(in the order of `Rem`, without repetitions), is valid when some cluster keeps at least half of
-its points in `Rem`, `|S_c| ≤ 2 |S_c ∩ Rem|`. -/
-theorem valid_problem_list (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (t / s) Lb)
+/-- **`solvable_problem` for a list of remaining points**: the program on the data `z_j`,
+`j ∈ Rem` (in the order of `Rem`, without repetitions), is valid and satisfied by the evaluation at
+a point when some cluster keeps at least half of its points in `Rem`,
+`|S_c| ≤ 2 |S_c ∩ Rem|`. -/
+theorem solvable_problem_list (hF : F.Good w R Csep s t) {Lb : ℕ} (hfit : Fits d s t (t / s) Lb)
     {Rem : List (Fin n)} (hRem : Rem.Nodup) (c : Fin k)
     (hT : (cluster F.ℓ c).card ≤ 2 * (cluster F.ℓ c ∩ Rem.toFinset).card) :
     (problem (fun i : Fin Rem.length => F.z (Rem.get i)) (bOf F.z t Lb) s t (t / s)
-      (((256 * s) ^ t : ℕ) : ℚ) ((ballBd n : ℕ) : ℚ) Lb).Valid :=
-  hF.valid_problem hfit Rem.get (List.nodup_iff_injective_get.1 hRem) c
+      (((256 * s) ^ t : ℕ) : ℚ) ((ballBd n : ℕ) : ℚ) Lb).Solvable :=
+  hF.solvable_problem hfit Rem.get (List.nodup_iff_injective_get.1 hRem) c
     (by rwa [card_filter_get_eq hRem])
 
 end SRFrame.Good

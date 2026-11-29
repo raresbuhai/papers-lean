@@ -64,10 +64,10 @@ theorem prepared_system (MC : MomentCode) (hMC : MomentSpec MC)
     (hp : Prepared .identical M ε w η Δ D ω r ps)
     (hf : localBudget .identical k n d ps ≤ fuel) (hh : h < k - 1)
     (hl : leakage ω P I ≤ leakageBudget ps η h) (hP : w * n / 4 ≤ P.card) :
-    (system MC (args k ps x h P, fuel)).map (fun p ↦ SoS.toReal (p.toPoly d)) =
+    (system MC (args k ps x h P, fuel)).map (fun p ↦ (p.toPoly d)) =
       IdCov.system (IdCov.SubspaceAux.roundedMoments d (ps h).w
         (ps h).subspaceAccuracy
-        (fun q ↦ ((IdInput.run MC (args k ps x h P, fuel)).getD q []).toPoly d))
+        (fun q ↦ ratPoly d ((IdInput.run MC (args k ps x h P, fuel)).getD q [])))
           (IdCov.tDegree (ps h).w) (IdCov.epsilonSys (ps h).w (ps h).subspaceAccuracy) := by
   let a : Args := (args k ps x h P, fuel)
   obtain ⟨ht, he, _⟩ := fields k ps x fuel h P (by omega)
@@ -84,7 +84,8 @@ theorem prepared_system (MC : MomentCode) (hMC : MomentSpec MC)
   · intro s hs hs'
     obtain ⟨hr, he'⟩ := IdPrepared.enumeration ps fuel h M ε w η Δ D ω r hp hf hh
       (2 * s) (by omega)
-    exact congrArg SoS.toReal (IdPayload.prepared_agrees MC hMC ps x fuel h P
+    rw [← toReal_ratPoly]
+    exact congrArg toReal (IdPayload.prepared_agrees MC hMC ps x fuel h P
       M ε w η Δ D ω r I hI hx hp hf hh hl hP s ⟨hs, hs'⟩ hr he')
   · unfold IdCov.tDegree
     omega
@@ -98,9 +99,9 @@ theorem prepared_family (MC : MomentCode) (hMC : MomentSpec MC)
     (hf : localBudget .identical k n d ps ≤ fuel) (hh : h < k - 1)
     (hl : leakage ω P I ≤ leakageBudget ps η h) (hP : w * n / 4 ≤ P.card) :
     plainSystem ((system MC (args k ps x h P, fuel)).map
-      fun p ↦ SoS.toReal (p.toPoly d)) =
+      fun p ↦ (p.toPoly d)) =
       (IdCov.SubspaceAux.input k d (ps h).w (ps h).subspaceAccuracy
-        (fun q ↦ ((IdInput.run MC (args k ps x h P, fuel)).getD q []).toPoly d)).system :=
+        (fun q ↦ ratPoly d ((IdInput.run MC (args k ps x h P, fuel)).getD q []))).system :=
   congrArg plainSystem (prepared_system MC hMC ps x fuel h P M ε w η Δ D ω r I hI
     hx hp hf hh hl hP)
 
@@ -126,7 +127,7 @@ theorem prepared_rep (MC : MomentCode) (hMC : MomentSpec MC)
   obtain ⟨S, _, Q, hJ, _⟩ := IdInput.prepared_subspace MC hMC ps x fuel h P
     M ε w η Δ D ω r I hI hx hp hf hh hl hP
   apply IdSolver.represents NC hNC
-  · change (plainSystem ((system MC a).map fun p ↦ SoS.toReal (p.toPoly d))).Valid
+  · change (plainSystem ((system MC a).map fun p ↦ (p.toPoly d))).Valid
       (8 * IdInput.degree a)
     rw [hfamily, ht]
     exact hJ.1

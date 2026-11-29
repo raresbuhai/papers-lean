@@ -4,13 +4,13 @@ public import BS23.Colinear.Alg
 public import Background.PolyTime.Rat
 public import Background.PolyTime.Lists
 public import Mathlib.Data.List.GetD
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
 
 /-!
 # Polynomial time for the colinear algorithm: scalar tools
@@ -18,9 +18,9 @@ public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Poly
 Tools for `BS23/Colinear/PolyTime.lean`, which certifies that the algorithm of [BS23, Theorem
 1.2] (`BS23.Colinear.colinearAlg`) runs in polynomial time:
 
-* small certificates (`Turing.MultiTapeTM.ComputableInPolyTime`) missing from complexitylib and
-  `Background/PolyTime`: case distinctions on propositions, powers of rationals with a unary
-  exponent, natural ceilings and floors of rationals;
+* small certificates (`Turing.MultiTapeTM.ComputableInPolyTime`) missing from cslib-frontier and
+  `Background/PolyTime`: powers of rationals with a unary exponent, natural ceilings and floors
+  of rationals;
 * sums over `Fin n` and `Finset.range n` as sums of lists (`BS23.Colinear.PT.sum_fin_eq_list`);
 * the Hermite polynomials `BS23.hermite` as list programs (`BS23.Colinear.PT.hermL`), with their
   coefficients from factorials (`BS23.Colinear.PT.hermCoeffL`);
@@ -38,14 +38,6 @@ open Encoding (encRat)
 variable {α : Type} {input : α ↪ List Bool}
 
 /-! ### Small certificates -/
-
-/-- A case distinction on a decidable proposition. -/
-theorem ite_prop {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]
-    {f g : α → β} (hp : ComputableInPolyTime (fun a ↦ decide (p a)) input encBool)
-    (hf : ComputableInPolyTime f input encB) (hg : ComputableInPolyTime g input encB) :
-    ComputableInPolyTime (fun a ↦ if p a then f a else g a) input encB := by
-  have := ite' hp hf hg
-  simpa only [decide_eq_true_eq] using this
 
 /-- A unary natural, in binary. -/
 theorem toBinary' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
@@ -76,16 +68,16 @@ theorem rat_pow' {f : α → ℚ} {e : α → ℕ} (hf : ComputableInPolyTime f 
     (he : ComputableInPolyTime e input encUnary) :
     ComputableInPolyTime (fun a ↦ f a ^ e a) input encRat :=
   rat_of_numDen (g := fun a ↦ ((f a).num ^ e a, (f a).den ^ e a))
-    ((ComputableInPolyTime.of_tidy (ComputableTidilyInPolyTime.intBin_pow' (rat_num' hf).tidy
-      he.tidy)).prod (binary_pow' (rat_den' hf) he))
+    ((ComputableInPolyTime.intBin_pow' (rat_num' hf)
+      he).prod (binary_pow' (rat_den' hf) he))
     fun a ↦ by rw [Rat.num_pow, Rat.den_pow]
 
 /-- The natural ceiling of a rational, in binary. -/
 theorem rat_natCeil' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
     ComputableInPolyTime (fun a ↦ ⌈f a⌉₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (-⌊-f a⌋).toNat) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_toNat.comp
-      (ComputableTidilyInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)).tidy))
+    ComputableInPolyTime.intBin_toNat.comp
+      (ComputableInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hf)))
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_neg, neg_neg, Int.ceil_toNat]
 
@@ -93,7 +85,7 @@ theorem rat_natCeil' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat)
 theorem rat_natFloor' {f : α → ℚ} (hf : ComputableInPolyTime f input encRat) :
     ComputableInPolyTime (fun a ↦ ⌊f a⌋₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (⌊f a⌋).toNat) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_toNat.comp (rat_floor' hf).tidy)
+    ComputableInPolyTime.intBin_toNat.comp (rat_floor' hf)
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_toNat]
 
@@ -160,7 +152,7 @@ theorem hermCoeffL_polytime : ComputableInPolyTime (fun p : ℕ × ℕ ↦ hermC
     fst _ _
   have hf2i : ComputableInPolyTime (fun p : ℕ × ℕ ↦ (2 * p.2).factorial)
       (encPair encUnary encUnary) encNat := binary_factorial.comp h2i
-  refine binary_mul' (ite_prop (unary_le' h2i hm) (binDiv' (binary_factorial.comp hm)
+  refine binary_mul' (ite_decide (unary_le' h2i hm) (binDiv' (binary_factorial.comp hm)
     (binary_mul' hf2i (binary_factorial.comp (unary_sub' hm h2i)))) (const 0))
     (binDiv' hf2i (binary_mul' (binary_two_pow.comp (snd _ _))
       (binary_factorial.comp (snd _ _))))
@@ -246,7 +238,7 @@ theorem topScaleL_polytime : ComputableInPolyTime (fun p : ℚ × ℚ ↦ topSca
   unfold topScaleL
   have hr : ComputableInPolyTime (fun p : ℚ × ℚ ↦ 2 * p.1 ^ 2 * p.2) (encPair encRat encRat)
       encRat := rat_mul' (rat_mul' (const 2) (rat_sq' (fst _ _))) (snd _ _)
-  exact ite_prop (rat_le' (const 1) hr)
+  exact ite_decide (rat_le' (const 1) hr)
     (rat_two_pow' ((unary_div_const 2).comp (unary_add' (binary_clog_two.comp (rat_natCeil' hr))
       (const 1))))
     (rat_inv' (rat_two_pow' ((unary_div_const 2).comp

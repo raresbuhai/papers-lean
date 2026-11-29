@@ -24,33 +24,34 @@ open scoped BigOperators
 variable {d : ℕ}
 
 def gridConst (d e : ℕ) : ℕ :=
-  (d + 1) ^ e * SoS.interpBound e ^ (2 * d) * (e + 1) ^ d
+  (d + 1) ^ e * SoS.Solver.interpBound e ^ (2 * d) * (e + 1) ^ d
 
 
 private theorem monos_nodup (d e : ℕ) : (Rounding.monos d e).Nodup := by
-  exact (SoS.Mono.nodup_all d e).map_on fun a ha b hb h ↦
-    SoS.Mono.toFinsupp_inj (SoS.Mono.mem_all.1 ha).1 (SoS.Mono.mem_all.1 hb).1 h
+  exact (SoS.Solver.Mono.nodup_all d e).map_on fun a ha b hb h ↦
+    SoS.Solver.Mono.toFinsupp_inj (SoS.Solver.Mono.mem_all.1 ha).1
+      (SoS.Solver.Mono.mem_all.1 hb).1 h
 
 private theorem mem_monos {e : ℕ} {μ : Fin d →₀ ℕ} :
     μ ∈ Rounding.monos d e ↔ μ.degree ≤ e := by
   constructor
   · intro h
     obtain ⟨a, ha, rfl⟩ := List.mem_map.1 h
-    exact (SoS.Mono.degree_toFinsupp (SoS.Mono.mem_all.1 ha).1).trans_le
-      (SoS.Mono.mem_all.1 ha).2
+    exact (SoS.Solver.Mono.degree_toFinsupp (SoS.Solver.Mono.mem_all.1 ha).1).trans_le
+      (SoS.Solver.Mono.mem_all.1 ha).2
   · intro h
     let a := List.ofFn fun i : Fin d ↦ μ i
     have ha : a.length = d := by simp [a]
-    have he : SoS.Mono.toFinsupp d a = μ := by
+    have he : SoS.Solver.Mono.toFinsupp d a = μ := by
       ext i
-      simp [SoS.Mono.toFinsupp_apply, a]
+      simp [SoS.Solver.Mono.toFinsupp_apply, a]
     have hs : a.sum ≤ e := by
-      rw [← SoS.Mono.degree_toFinsupp ha, he]
+      rw [← SoS.Solver.Mono.degree_toFinsupp ha, he]
       exact h
-    exact List.mem_map.2 ⟨a, SoS.Mono.mem_all.2 ⟨ha, hs⟩, he⟩
+    exact List.mem_map.2 ⟨a, SoS.Solver.Mono.mem_all.2 ⟨ha, hs⟩, he⟩
 
 private theorem gridPoint_eq {e : ℕ} (x : Fin d → Fin (e + 1)) :
-    SoS.gridPoint x = fun i ↦ (x i : ℝ) := rfl
+    SoS.Solver.gridPoint x = fun i ↦ (x i : ℝ) := rfl
 
 /-- A bounded-degree sum of squares has a factor on the full monomial list. -/
 theorem gram_factor

@@ -1,8 +1,9 @@
 module
 
 public import BKS23.Algorithm
-public import Background.SumOfSquares.Algorithm.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import SumOfSquaresSolver.Algorithm.PolyTime
+public import Background.PolyTime.Rat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
 
 /-!
 # The algorithm runs in polynomial time
@@ -21,7 +22,8 @@ namespace BKS23.Algorithm
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS SoS.Solver SoS.Poly SoS.PolyTime
+open SoS SoS.Solver SoS.Solver.Poly
+open SoS.Solver.PolyTime (encProblemM encInputM toBinary')
 
 variable {α : Type} {input : α ↪ List Bool}
 
@@ -75,7 +77,8 @@ theorem singleN_polytime : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ s
     (encPair encUnary (encPair encUnary encNat)) (encList encNat) := by
   unfold singleN
   exact mapWithInput (by fun_prop)
-    (ite_prop (p := fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.2 = q.1.2.1) (by fun_prop) (by fun_prop) (const 0))
+    (ite_decide (condition := fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.2 = q.1.2.1) (by fun_prop) (by fun_prop)
+      (const 0))
 
 @[fun_prop]
 theorem singleN' {f g : α → ℕ} {h : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
@@ -97,22 +100,13 @@ theorem pairN_polytime : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ pai
       funext fun p ↦ Bool.decide_or _ _
     rw [heq]
     exact h'
-  exact mapWithInput (by fun_prop) (ite_prop h (const 1) (const 0))
+  exact mapWithInput (by fun_prop) (ite_decide h (const 1) (const 0))
 
 @[fun_prop]
 theorem pairN' {f g h : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
     (hg : ComputableInPolyTime g input encUnary) (hh : ComputableInPolyTime h input encUnary) :
     ComputableInPolyTime (fun a ↦ pairN (f a) (g a) (h a)) input (encList encNat) :=
   pairN_polytime.comp (g := fun a ↦ (f a, g a, h a)) (hf.prod (hg.prod hh))
-
-theorem neg_polytime : ComputableInPolyTime Clique.neg encRaw encRaw := by
-  unfold Clique.neg
-  exact mapWithInput (by fun_prop) (by fun_prop)
-
-@[fun_prop]
-theorem neg' {f : α → RawPoly} (hf : ComputableInPolyTime f input encRaw) :
-    ComputableInPolyTime (fun a ↦ Clique.neg (f a)) input encRaw :=
-  neg_polytime.comp hf
 
 @[fun_prop]
 theorem boolPolyN' {f g : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
@@ -148,26 +142,33 @@ theorem boundPolyN' {f g : α → ℕ} (hf : ComputableInPolyTime f input encUna
     mapWithInput (by fun_prop) (by fun_prop)
   fun_prop
 
-theorem constraintsN_polytime :
-    ComputableInPolyTime (fun x : ℕ × ℕ × List (ℕ × ℕ) ↦ constraintsN x.1 x.2.1 x.2.2)
+@[fun_prop]
+theorem inequalitiesN' {f g : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
+    (hg : ComputableInPolyTime g input encNat) :
+    ComputableInPolyTime (fun a ↦ inequalitiesN (f a) (g a)) input (encList encRaw) := by
+  unfold inequalitiesN
+  fun_prop
+
+theorem equalitiesN_polytime :
+    ComputableInPolyTime (fun x : ℕ × ℕ × List (ℕ × ℕ) ↦ equalitiesN x.1 x.2.1 x.2.2)
       (encPair encUnary (encPair encNat encE2)) (encList encRaw) := by
-  unfold constraintsN
+  unfold equalitiesN
   have h1 : ComputableInPolyTime (fun x : ℕ × ℕ × List (ℕ × ℕ) ↦
-      (List.range x.1).flatMap fun i ↦ [boolPolyN x.1 i, Clique.neg (boolPolyN x.1 i)])
+      (List.range x.1).map fun i ↦ boolPolyN x.1 i)
       (encPair encUnary (encPair encNat encE2)) (encList encRaw) :=
-    flatMapWithInput (by fun_prop) (by fun_prop)
+    mapWithInput (by fun_prop) (by fun_prop)
   have h2 : ComputableInPolyTime (fun x : ℕ × ℕ × List (ℕ × ℕ) ↦
-      x.2.2.flatMap fun e ↦ [edgePolyN x.1 e.1 e.2, Clique.neg (edgePolyN x.1 e.1 e.2)])
+      x.2.2.map fun e ↦ edgePolyN x.1 e.1 e.2)
       (encPair encUnary (encPair encNat encE2)) (encList encRaw) :=
-    flatMapWithInput (by fun_prop) (by fun_prop)
+    mapWithInput (by fun_prop) (by fun_prop)
   fun_prop
 
 @[fun_prop]
-theorem constraintsN' {f g : α → ℕ} {h : α → List (ℕ × ℕ)}
+theorem equalitiesN' {f g : α → ℕ} {h : α → List (ℕ × ℕ)}
     (hf : ComputableInPolyTime f input encUnary) (hg : ComputableInPolyTime g input encNat)
     (hh : ComputableInPolyTime h input encE2) :
-    ComputableInPolyTime (fun a ↦ constraintsN (f a) (g a) (h a)) input (encList encRaw) :=
-  constraintsN_polytime.comp (g := fun a ↦ (f a, g a, h a)) (hf.prod (hg.prod hh))
+    ComputableInPolyTime (fun a ↦ equalitiesN (f a) (g a) (h a)) input (encList encRaw) :=
+  equalitiesN_polytime.comp (g := fun a ↦ (f a, g a, h a)) (hf.prod (hg.prod hh))
 
 @[fun_prop]
 theorem objectiveN' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
@@ -181,7 +182,7 @@ theorem objectiveN' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary
 /-! ### The solver's input -/
 
 theorem solverInput_polytime : ComputableInPolyTime (fun x : Input × ℕ ↦ solverInput x.1 x.2)
-    (encPair encInput encUnary) SoS.Solver.encInput := by
+    (encPair encInput encUnary) encInputM := by
   have hn : ComputableInPolyTime (fun x : Input × ℕ ↦ numV x.1) (encPair encInput encUnary)
       encUnary := numV_polytime.comp (fst _ _)
   have hk : ComputableInPolyTime (fun x : Input × ℕ ↦ x.1.2.1) (encPair encInput encUnary)
@@ -194,23 +195,31 @@ theorem solverInput_polytime : ComputableInPolyTime (fun x : Input × ℕ ↦ so
     fun_prop
   have hP : ComputableInPolyTime (fun x : Input × ℕ ↦
       problemN (numV x.1) x.1.2.1 (deg x.2) (nonEdges (numV x.1) x.1.2.2))
-      (encPair encInput encUnary) encProblem := by
+      (encPair encInput encUnary) encProblemM := by
     unfold problemN deg
     have hnB : ComputableInPolyTime (fun x : Input × ℕ ↦ numV x.1) (encPair encInput encUnary)
         encNat := toBinary' hn
     have hdB : ComputableInPolyTime (fun x : Input × ℕ ↦ 8 * x.2 + 6) (encPair encInput encUnary)
         encNat := toBinary' (by fun_prop)
-    exact hnB.prod (hdB.prod ((constraintsN' hn hk (nonEdges' hn hb)).prod (objectiveN' hn)))
+    exact hnB.prod (hdB.prod (((inequalitiesN' hn hk).prod
+      (equalitiesN' hn hk (nonEdges' hn hb))).prod (objectiveN' hn)))
   unfold solverInput accη accγ
   fun_prop
 
 /-! ### The solver -/
 
 theorem core_run_polytime : ComputableInPolyTime
-    (fun p : (Input × ℕ) × ℕ ↦ SoS.Core.core (solverInput p.1.1 p.1.2, p.2))
-    (encPair (encPair encInput encUnary) encUnary) encRaw :=
-  core_polytime.comp (g := fun p : (Input × ℕ) × ℕ ↦ (solverInput p.1.1 p.1.2, p.2))
+    (fun p : (Input × ℕ) × ℕ ↦ Core.core (solverInput p.1.1 p.1.2, p.2))
+    (encPair (encPair encInput encUnary) encUnary) (encOption encRaw) :=
+  SoS.Solver.PolyTime.core_polytimeM.comp
+    (g := fun p : (Input × ℕ) × ℕ ↦ (solverInput p.1.1 p.1.2, p.2))
     ((solverInput_polytime.comp (fst _ _)).prod (snd _ _))
+
+theorem moments_polytime : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ moments p.1.1 p.1.2 p.2)
+    (encPair (encPair encInput encUnary) encUnary) encRaw := by
+  unfold moments
+  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput core_run_polytime.tidy
+    (ComputableTidilyInPolyTime.const []))
 
 /-! ### Tuples -/
 
@@ -443,10 +452,10 @@ theorem run_polytime : ComputableInPolyTime run (encPair (encPair encInput encUn
     numV_polytime.comp (g := fun p : (Input × ℕ) × ℕ ↦ p.1.1) (by fun_prop)
   have hb : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ p.1.1.2.2) enc encBits := by fun_prop
   have hk : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ p.1.1.2.1) enc encNat := by fun_prop
-  have hout := core_run_polytime
+  have hout := moments_polytime
   have hC : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦
       (tuples p.2 (numV p.1.1) (4 * p.1.2)).map
-        (roundSet (numV p.1.1) (SoS.Core.core (solverInput p.1.1 p.1.2, p.2))))
+        (roundSet (numV p.1.1) (moments p.1.1 p.1.2 p.2)))
       enc (encList encVs) :=
     mapWithInput (by fun_prop) (roundSet' (hn.comp (fst _ _)) (hout.comp (fst _ _)) (snd _ _))
   exact toBinaryLists.comp (cleanupL' hk (rootCeil' hn (by fun_prop)) (nonEdges' hn hb) hC)

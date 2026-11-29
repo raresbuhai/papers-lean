@@ -355,7 +355,7 @@ theorem goodLaw_signLaw : GoodLaw signLaw := by
     norm_num
     ring
   refine ⟨⟨?_⟩, hint _, ?_, ?_, ?_, ?_⟩
-  · simp only [signLaw, Measure.smul_apply, Measure.add_apply, measure_univ, smul_eq_mul]
+  · simp only [signLaw, smul_apply, add_apply, measure_univ, smul_eq_mul]
     rw [one_add_one_eq_two, one_div, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
   all_goals rw [hI]; norm_num
 

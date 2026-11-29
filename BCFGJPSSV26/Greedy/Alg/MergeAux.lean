@@ -147,7 +147,7 @@ theorem searchStep_iter {k : ℕ} {c : ℕ → ℕ} : ∀ (s lo : ℕ),
       have hs' : sandwich (c lo) (c (lo + 2 ^ s)) k = true := by
         rw [sandwich_iff]
         by_cases h1 : c lo < k <;> by_cases h2 : c (lo + 2 ^ s) < k <;> simp_all
-        all_goals omega
+        omega
       rcases searchStep_iter s lo hs' with ⟨lo', h1, h2, h3, h4, h5⟩ |
         ⟨lo', hi', g, h1, h2, h3, h4⟩
       · exact .inl ⟨lo', h1, h2, by omega, h4, h5⟩

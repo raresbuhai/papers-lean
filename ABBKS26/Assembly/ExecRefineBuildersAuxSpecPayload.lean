@@ -76,9 +76,9 @@ theorem prepared_agrees (F : FrameCode) (hF : FrameSpec F)
     (hf : localBudget .centered k n d ps ≤ fuel) (hh : h < k - 1)
     (hl : leakage ω P I ≤ leakageBudget ps η h) (hP : w * n / 4 ≤ P.card)
     (hnf : ¬ centeredFar F M ω r (ps h) fuel P I hI) :
-    (run F MC (args k ps x h P, fuel)).toPoly d =
+    ratPoly d (run F MC (args k ps x h P, fuel)) =
       roundPoly (Centered.momentPrecision d ((ps h).w / 2) (ps h).subspaceAccuracy)
-        ((SpecMoments.run F MC (args k ps x h P, fuel)).toPoly d) := by
+        (ratPoly d (SpecMoments.run F MC (args k ps x h P, fuel))) := by
   obtain ⟨hhom, _, hbound⟩ := SpecMoments.prepared_quartic F hF MC hMC ps x fuel h P
     M ε w η Δ D ω r I hI hx hp hf hh hl hP hnf
   have hw : field (args k ps x h P, fuel) 0 = (ps h).w := by

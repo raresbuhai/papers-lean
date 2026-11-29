@@ -86,8 +86,8 @@ theorem expected_gram_psd {σ : Type} {m : ℕ} (E : SoS.PseudoExpectation σ 2)
       rw [C_mul]
       ring
     have hpos := E.map_mul_self_nonneg (show 2 * q.totalDegree ≤ 2 by omega)
-    rw [he, E.map_sum] at hpos
-    simp only [E.map_sum, E.map_C_mul] at hpos
+    rw [he, map_sum E] at hpos
+    simp only [map_sum E, E.map_C_mul] at hpos
     simpa only [dotProduct, mulVec, Pi.star_apply, star_trivial, Finset.mul_sum,
       Finset.sum_mul, mul_assoc, mul_left_comm, mul_comm] using hpos
 
@@ -97,12 +97,12 @@ theorem expected_gram_sos {σ : Type} {m : ℕ} (E : SoS.PseudoExpectation σ 2)
     (v : Fin m → RPoly d) :
     IsSumSq (∑ i, ∑ j, C (E (p i * p j)) * v i * v j) := by
   have h := SoSKit.psd_quad _ (expected_gram_psd E p hp)
-  have hs := SoS.isSumSq_map (eval₂Hom (C : ℝ →+* RPoly d) v) h
+  have hs := h.map (eval₂Hom (C : ℝ →+* RPoly d) v)
   simpa [quad, map_sum] using hs
 
 /-- Apply the pseudo-expectation to the inner coefficients only. -/
 def expectCoeffs (E : SoS.PseudoExpectation ℕ 2) (p : Template d) : RPoly d :=
-  AddMonoidAlgebra.ofCoeff (Finsupp.mapRange E E.map_zero p.coeff)
+  AddMonoidAlgebra.ofCoeff (Finsupp.mapRange E (map_zero E) p.coeff)
 
 @[simp] theorem coeff_expectCoeffs (E : SoS.PseudoExpectation ℕ 2)
     (p : Template d) (μ : Fin d →₀ ℕ) :
@@ -118,7 +118,7 @@ theorem expectCoeffs_sum {ι : Type} (E : SoS.PseudoExpectation ℕ 2)
     (S : Finset ι) (p : ι → Template d) :
     expectCoeffs E (∑ i ∈ S, p i) = ∑ i ∈ S, expectCoeffs E (p i) := by
   ext μ
-  simp [E.map_sum]
+  simp [map_sum E]
 
 theorem expectCoeffs_embed (E : SoS.PseudoExpectation ℕ 2) (p : RPoly d) :
     expectCoeffs E (embedCoeff p) = p := by
@@ -212,26 +212,26 @@ theorem top_component_sos (p : RPoly d) (r : ℕ) (hp : IsSumSq p)
       (L.map fun q ↦ homogeneousComponent r q * homogeneousComponent r q) := by
     apply List.map_congr_left
     intro q hq
-    exact SoS.homogeneousComponent_mul_self (by have := hL q hq; omega)
+    exact MvPolynomial.homogeneousComponent_mul_self (by have := hL q hq; omega)
   rw [he]
   simpa only [List.map_map, Function.comp_def] using
-    SoS.isSumSq_sum_mul_self (L.map (homogeneousComponent r))
+    IsSumSq.list_sum_mul_self (L.map (homogeneousComponent r))
 
 theorem monos_degree (r : ℕ) (μ : Fin d →₀ ℕ) (hμ : μ ∈ monos d r) :
     μ.degree ≤ r := by
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp hμ
-  exact (SoS.Mono.degree_toFinsupp (SoS.Mono.mem_all.mp he).1).trans_le
-    (SoS.Mono.mem_all.mp he).2
+  exact (SoS.Solver.Mono.degree_toFinsupp (SoS.Solver.Mono.mem_all.mp he).1).trans_le
+    (SoS.Solver.Mono.mem_all.mp he).2
 
 theorem mem_monos_of_degree (r : ℕ) (μ : Fin d →₀ ℕ) (hμ : μ.degree ≤ r) :
     μ ∈ monos d r := by
   let e := List.ofFn μ
-  have he : SoS.Mono.toFinsupp d e = μ := SoS.Poly.toFinsupp_ofFn μ
+  have he : SoS.Solver.Mono.toFinsupp d e = μ := SoS.Solver.Poly.toFinsupp_ofFn μ
   have hlen : e.length = d := by simp [e]
   have hsum : e.sum ≤ r := by
-    rw [← SoS.Mono.degree_toFinsupp hlen, he]
+    rw [← SoS.Solver.Mono.degree_toFinsupp hlen, he]
     exact hμ
-  exact List.mem_map.mpr ⟨e, SoS.Mono.mem_all.mpr ⟨hlen, hsum⟩, he⟩
+  exact List.mem_map.mpr ⟨e, SoS.Solver.Mono.mem_all.mpr ⟨hlen, hsum⟩, he⟩
 
 theorem coefficient_constraints_mem (x : Fin n → Vec d) (J : List ℕ) (B : ℕ → ℝ)
     (ε ball : ℝ) (a : Fin J.length) (μ : Fin d →₀ ℕ) (hμ : μ ∈ monos d (2 * J[a])) :
@@ -276,12 +276,12 @@ theorem read_moment_sos (E : SoS.PseudoExpectation ℕ 2) (x : Fin n → Vec d)
     top_component_sos G r (readGram_sos E _ _)
       (readGram_degree E _ r _ fun μ hμ ↦ monos_degree r μ hμ)
   have hR : R.IsHomogeneous (2 * r) := homogeneousComponent_isHomogeneous _ _
-  have hE := SoS.isSumSq_l1 hR.neg
+  have hE := SoSKit.isSumSq_l1 hR.neg
   rw [SoS.coeffNorm1_neg, sub_neg_eq_add] at hE
   change IsSumSq (C (SoS.coeffNorm1 R) * nsq ^ r + R) at hE
   have hslack : IsSumSq (C (δ - SoS.coeffNorm1 R) * (nsq : RPoly d) ^ r) :=
     SoS.isSumSq_C_mul (sub_nonneg.mpr herr)
-      (SoS.isSumSq_pow (IsSumSq.sum_sq _ _) r)
+      ((IsSumSq.sum_sq _ _).pow r)
   have hs : IsSumSq (C δ * (nsq : RPoly d) ^ r + R) := by
     convert hE.add hslack using 1
     rw [C_sub]

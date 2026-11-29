@@ -57,50 +57,51 @@ theorem derivesAt_of_homogeneous (A : Rounding.FamilySystem d)
     (Ξ : Fin A.slots.length → Mat d) (deg : ℕ) (M : ℝ) (g : RPoly d)
     (hh : ∀ a, (inst A.families[A.slots[a]] (Ξ a)).IsHomogeneous
       A.families[A.slots[a]].totalDegree)
-    (h : SoS.DerivesNq (A.instances Ξ) deg M 1 g) : A.DerivesAt Ξ deg M g := by
+    (h : LinDerives (A.instances Ξ) deg M g) : A.DerivesAt Ξ deg M g := by
   classical
-  obtain ⟨P, hn, hq⟩ := h
-  let Q : SoS.Proof (A.instances Ξ) g deg := {
-    mult := fun S ↦ if SoS.System.prod (A.instances Ξ) S = 0 then 0 else P.mult S
-    isSOS_mult := fun S ↦ by
+  obtain ⟨P, hn0, hn⟩ := h
+  let Q : LinCert (A.instances Ξ) deg g := {
+    mult0 := P.mult0
+    mult := fun i ↦ if (A.instances Ξ).get i = 0 then 0 else P.mult i
+    isSumSq_mult0 := P.isSumSq_mult0
+    isSumSq_mult := fun i ↦ by
       split_ifs
-      · exact SoS.IsSOS.zero
-      · exact P.isSOS_mult S
-    degree_le := fun S hS ↦ by
-      split_ifs at hS ⊢ with hz
-      · exact (hS rfl).elim
-      · exact P.degree_le S hS
+      · exact IsSumSq.zero
+      · exact P.isSumSq_mult i
+    degree_mult0 := P.degree_mult0
+    degree_mult := fun i hi ↦ by
+      split_ifs at hi ⊢ with hz
+      · exact (hi rfl).elim
+      · exact P.degree_mult i hi
     eq_sum := by
-      apply P.eq_sum.trans
+      refine P.eq_sum.trans ?_
+      congr 1
       apply Finset.sum_congr rfl
-      intro S _
-      split_ifs with hz <;> simp [hz] }
+      intro i _
+      split_ifs with hz
+      · simp only [List.get_eq_getElem] at hz
+        simp [hz]
+      · rfl }
   have hget (a : Fin A.slots.length) :
       (A.instances Ξ).get (A.slotIndex Ξ a) = inst A.families[A.slots[a]] (Ξ a) := by
     simp [Rounding.FamilySystem.instances, Rounding.FamilySystem.slotIndex]
-  refine ⟨Q, ?_, ?_, ?_⟩
-  · intro S
-    dsimp only [Q]
+  refine ⟨Q, ⟨hn0, fun i ↦ ?_⟩, ?_⟩
+  · dsimp only [Q]
     split_ifs
-    · simpa using (SoS.coeffNorm1_nonneg _).trans (hn S)
-    · exact hn S
-  · intro S hS
-    dsimp only [Q]
-    split_ifs <;> simp [hq S hS]
+    · simpa using (SoS.coeffNorm1_nonneg _).trans hn0
+    · exact hn i
   · intro a ha
     have hz : inst A.families[A.slots[a]] (Ξ a) ≠ 0 := by
       intro hz
       apply ha
-      have hp : SoS.System.prod (A.instances Ξ) {A.slotIndex Ξ a} = 0 := by
-        simpa only [SoS.System.prod, Finset.prod_singleton] using (hget a).trans hz
+      have hp : (A.instances Ξ).get (A.slotIndex Ξ a) = 0 := (hget a).trans hz
       simp only [Q, hp, ite_true]
-    have hd := Q.degree_le {A.slotIndex Ξ a} ha
-    simpa only [SoS.System.degree, Finset.sum_singleton, hget,
-      (hh a).totalDegree hz] using hd
+    have hd := Q.degree_mult (A.slotIndex Ξ a) ha
+    simpa only [hget, (hh a).totalDegree hz] using hd
 
 theorem system_derivesAt (F : FrameModel k d) (εq εh M : ℝ) (E : Mat d)
     (g : RPoly d)
-    (h : SoS.DerivesNq ((system (psi F) εq εh).instances (fun _ ↦ E)) 8 M 1 g) :
+    (h : LinDerives ((system (psi F) εq εh).instances (fun _ ↦ E)) 8 M g) :
     (system (psi F) εq εh).DerivesAt (fun _ ↦ E) 8 M g := by
   apply derivesAt_of_homogeneous _ _ _ _ _ ?_ h
   intro a

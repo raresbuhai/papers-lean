@@ -118,7 +118,7 @@ theorem derives_slacken (A : FamilySystem d) (P : Mat d) (ε ε' M X : ℝ)
     A.Derives 8 (M + ε') X (C ε' - quad P) := by
   obtain ⟨Ξ, hΞ, h⟩ := h
   have hs : A.DerivesAt Ξ 8 ε' (C (ε' - ε)) := by
-    apply FamilySystem.DerivesAt.ofIsSOS A Ξ
+    apply FamilySystem.DerivesAt.of_isSumSq A Ξ
       (SoS.isSumSq_C (sub_nonneg.mpr hε')) (by rw [totalDegree_C]; omega)
     rw [SoS.coeffNorm1_C, abs_of_nonneg (sub_nonneg.mpr hε')]
     linarith only [hε]

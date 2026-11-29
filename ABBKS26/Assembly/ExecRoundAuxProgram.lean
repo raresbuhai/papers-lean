@@ -44,8 +44,8 @@ def trace (d : ℕ) (A : MatrixL) : ℚ :=
 
 /-- Rational determinants use the existing polynomial-time integer determinant. -/
 def determinant (A : MatrixL) : ℚ :=
-  (detRows (SoS.PDTestRat.scale A) : ℚ) /
-    (SoS.PDTestRat.commonDen A : ℚ) ^ A.length
+  (detRows (SoS.Solver.PDTestRat.scale A) : ℚ) /
+    (SoS.Solver.PDTestRat.commonDen A : ℚ) ^ A.length
 
 def replaceRow (A : MatrixL) (i j : ℕ) : MatrixL :=
   table A.length fun r c ↦ if r = i then (if c = j then 1 else 0) else ent A r c
@@ -95,10 +95,11 @@ def solverFuel (P : SoS.Solver.Problem) (fuel : ℕ) : ℕ :=
 def solve (a : RoundArgs) (fuel : ℕ) (Q : MatrixL) : SoS.Solver.Output :=
   let P := objective a Q
   let η := accuracy a P
-  SoS.Core.core ((P, η, η), solverFuel P fuel)
+  SoS.Solver.Core.core ((P, η, η), solverFuel P fuel)
 
 def moments (a : RoundArgs) (out : SoS.Solver.Output) : MatrixL :=
-  table a.2.1 fun i j ↦ SoS.Poly.coeff a.1.numVars out (pairExponent a.1.numVars i j)
+  table a.2.1 fun i j ↦
+    SoS.Solver.Poly.coeff a.1.numVars (out.getD []) (pairExponent a.1.numVars i j)
 
 /-- One PD witness is projected, scaled into the half-unit annulus, and rounded. -/
 def candidate (a : RoundArgs) (B : Points) (y : List ℤ) : Vector :=
@@ -125,7 +126,7 @@ def greedyStep (a : RoundArgs) (fuel : ℕ) (M : MatrixL)
   let A := table a.2.1 fun i j ↦
     (if i = j then greedyThreshold a.2.2.1 a.2.2.2.1 else 0) -
       ent (multiply a.2.1 (multiply a.2.1 C M) C) i j
-  match SoS.PDTestRat.test A with
+  match SoS.Solver.PDTestRat.test A with
   | none => (true, s.2)
   | some y =>
     let v := candidate a s.2 y

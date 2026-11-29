@@ -73,7 +73,7 @@ theorem layout_bound (d : ℕ) (p : RawPoly) (εq εh ε Bd : ℚ) :
 /-- Arbitrary specified nested builders represent this concrete centered family. -/
 theorem build_rep (N : NestedCode) (hN : NestedSpec N)
     (d : ℕ) (p : RawPoly) (εq εh ε Bd : ℚ)
-    (hp : ∀ z ∈ p, (SoS.Poly.expo d z.1).sum ≤ 4)
+    (hp : ∀ z ∈ p, (SoS.Solver.Poly.expo d z.1).sum ≤ 4)
     (hh : (p.toPoly d).IsHomogeneous 4) :
     RawRep (nestedInput (query d p εq εh ε Bd))
       (zeroObjective (N.build (query d p εq εh ε Bd))) := by
@@ -86,7 +86,7 @@ theorem build_rep (N : NestedCode) (hN : NestedSpec N)
 theorem solverDegree_le {d : ℕ} (A : FamilySystem d) (hA : A.Valid 8) :
     solverDegree A 8 ≤ 26 := by
   have hb : (A.families.map MvPolynomial.totalDegree).foldl max 0 ≤ 8 := by
-    apply SoS.Poly.foldl_max_le_iff.mpr
+    apply SoS.Solver.Poly.foldl_max_le_iff.mpr
     refine ⟨by norm_num, ?_⟩
     intro n hn
     obtain ⟨f, hf, rfl⟩ := List.mem_map.mp hn

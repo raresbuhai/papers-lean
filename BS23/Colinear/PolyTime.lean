@@ -2,7 +2,7 @@ module
 
 public import BS23.Colinear.PolyTimeScore
 public import BS23.Colinear.PolyTimeOneDim
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO
 
 /-!
 # The colinear algorithm runs in polynomial time
@@ -17,7 +17,7 @@ public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO
   `BS23/Colinear/PolyTimeLinAlg.lean`, `BS23/Colinear/PolyTimeScore.lean` and
   `BS23/Colinear/PolyTimeOneDim.lean`.
 * **Polynomial time.** Every step of the list program has a certificate
-  (`Turing.MultiTapeTM.ComputableInPolyTime`, complexitylib's `fun_prop` calculus), so the whole
+  (`Turing.MultiTapeTM.ComputableInPolyTime`, cslib-frontier's `fun_prop` calculus), so the whole
   program runs in polynomial time (`BS23.Colinear.PT.algL_polytime`). The Hermite degrees are at
   most `M = 40 (logInv wmin + 1)`, in unary, which is linear in the length of the encoding of
   `wmin`; every rational the program computes has polynomial size, since it is a closed-form
@@ -181,7 +181,7 @@ theorem algL_polytime : ComputableInPolyTime algL encX encOutput := by
     (snd _ _).comp (snd _ _)
   have hz : ComputableInPolyTime (fun x : ℕ × ℚ × Points ↦ List.replicate x.2.2.length 0) encX
       (encList encNat) := replicate (len' hP) (const 0)
-  exact ite_prop (binary_le' hk (const 1)) hz
+  exact ite_decide (binary_le' hk (const 1)) hz
     (optionElimWithInput (selectBestL' (unary_mul' (const 40) (unary_add' (logInv' hw) (const 1)))
       (len' hP) (dim' hP) (csOf' hP) (covOf' hP) (basOf' hP)) hz branchL_polytime)
 

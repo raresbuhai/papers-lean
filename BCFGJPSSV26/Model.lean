@@ -2,7 +2,7 @@ module
 
 public import Background.Encoding
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
-public import Complexity.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Logic.Equiv.Fin.Basic
@@ -12,7 +12,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 
 The definitions that the main theorems of [BCFGJPSSV26a] and [BCFGJPSSV26b]
 (`BCFGJPSSV26/Challenge.lean`) are stated in. Together with what they import (Mathlib, CSLib's
-multitape Turing machines, and complexitylib's polynomial time), they are what a reader has to
+multitape Turing machines, and cslib-frontier's polynomial time), they are what a reader has to
 check to know what the theorems say.
 
 * **Instances** (`BCFGJPSSV26.Instance`): `n` clients and `m` facilities, the points of a

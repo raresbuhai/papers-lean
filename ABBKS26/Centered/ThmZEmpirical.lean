@@ -17,7 +17,7 @@ open Common Matrix MvPolynomial Rounding
 variable {d : ℕ}
 
 def empiricalPsi (w μ : ℚ) (p : QPoly d) : RPoly d :=
-  SoS.toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
+  toReal (roundPoly (momentPrecision d w μ) p) - 3 * nsq ^ 2
 
 /-- Exact family shape; coefficient rounding is performed once on the original quartic. -/
 structure CenteredEmpiricalShape (w r μ : ℚ) (p : QPoly d)

@@ -583,14 +583,14 @@ theorem one_le_wmin_mul_two_pow_logInv {wmin : ℚ} (hw : 0 < wmin) :
   calc (1 : ℝ) = wmin * (wmin : ℝ)⁻¹ := (mul_inv_cancel₀ hw'.ne').symm
     _ ≤ wmin * 2 ^ logInv wmin := mul_le_mul_of_nonneg_left h3 hw'.le
 
-/-- **The program is valid** (feasibility, [BS23, §4]). For an input `x = ⟨q, wmin, ỹ⟩` (any
-failure probability `q`) of a rounded sample `ỹ` of `n > 0` points of a mixture with
-`Σ = M.S ≻ 0`, with `s = sDeg x`, `t = tDeg ratio x`: if the empirical covariance of the rounded
-points is positive definite, every cluster has at least `wmin n / 2` points, the empirical moments
-of `⟨ĝⱼ, b⟩` of degrees `2s` and `2t` in every cluster are within `δ ‖b‖^(2p)` of the Gaussian
-ones with `δ ≤ 1`, and some pair of components is at distance
-`sqNormIn Σ (μ_a - μ_b) ≥ max(128 s, 16 t)`, then the program `progOf ratio x Lb` is valid for
-every budget `Lb ≥ (dim + 1)^(2t)`. -/
+/-- **The program is valid and satisfied** (feasibility, [BS23, §4]). For an input
+`x = ⟨q, wmin, ỹ⟩` (any failure probability `q`) of a rounded sample `ỹ` of `n > 0` points of a
+mixture with `Σ = M.S ≻ 0`, with `s = sDeg x`, `t = tDeg ratio x`: if the empirical covariance of
+the rounded points is positive definite, every cluster has at least `wmin n / 2` points, the
+empirical moments of `⟨ĝⱼ, b⟩` of degrees `2s` and `2t` in every cluster are within
+`δ ‖b‖^(2p)` of the Gaussian ones with `δ ≤ 1`, and some pair of components is at distance
+`sqNormIn Σ (μ_a - μ_b) ≥ max(128 s, 16 t)`, then the program `progOf ratio x Lb` is valid and
+satisfied for every budget `Lb ≥ (dim + 1)^(2t)`. -/
 theorem progOf_valid_of_sample (M : Mixture k d) (hS : M.S.PosDef) (r : Rounding k d)
     (ω : Fin n → Fin k × EuclideanSpace ℝ (Fin d)) (hn : 0 < n)
     (hC : (empCov (yt r ω)).PosDef) {q wmin : ℚ} (hwmin : 0 < wmin) {x : BipartitionInput}
@@ -604,7 +604,7 @@ theorem progOf_valid_of_sample (M : Mixture k d) (hS : M.S.PosDef) (r : Rounding
     {a₀ b₀ : Fin k} (hsep_s : 128 * (sDeg x : ℝ) ≤ sqNormIn M.S (M.μ a₀ - M.μ b₀))
     (hsep_t : 16 * (tDeg ratio x : ℝ) ≤ sqNormIn M.S (M.μ a₀ - M.μ b₀))
     {Lb : ℕ} (hLb : (dim x.points + 1) ^ (2 * tDeg ratio x) ≤ Lb) :
-    (progOf ratio x Lb).Valid := by
+    Solvable (progOf ratio x Lb) := by
   subst hx
   have hws : 1 ≤ (wmin : ℝ) * 2 ^ (sDeg ⟨q, wmin, roundedSample r ω⟩ - 1) := by
     rw [sDeg, Nat.add_sub_cancel]
@@ -619,7 +619,7 @@ theorem progOf_valid_of_sample (M : Mixture k d) (hS : M.S.PosDef) (r : Rounding
     rfl
   obtain ⟨v, h1, h2, h3⟩ := exists_feasible_transport (roundedSample r ω)
     (length_roundedSample r ω) (dim_roundedSample r ω hn) hY hfeas
-  refine progOf_valid hratio hLb h1 ?_ ?_
+  refine progOf_solvable hratio hLb h1 ?_ ?_
   · rw [xR_eq_whiten]
     exact h2
   · rw [xR_eq_whiten]

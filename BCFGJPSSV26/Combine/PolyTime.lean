@@ -3,8 +3,8 @@ module
 public import BCFGJPSSV26.Combine.Algorithm
 public import Background.BlackBox
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.EraseDupsBy
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
 
 /-!
 # The algorithm of Theorem 1.1 runs in polynomial time

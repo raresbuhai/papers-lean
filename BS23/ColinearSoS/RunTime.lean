@@ -16,7 +16,7 @@ On an input `x` with coins `c`, the machine
 * reads `(k, wmin, points)` off the input with the coins, ignoring the coins;
 * writes the budget `Lgc x = (d + 5)^(2t + 1)`, `t = 256 (L + 1)`, in unary: it computes it in
   binary in polynomial time in `|x|` (`BS23.ColinearSoS.RTc.lgY_polytime`; the exponent
-  `2t + 1` is computed in unary from `wmin`) and converts it, in time `O((Lgc x + 1)²)`
+  `2t + 1` is computed in unary from `wmin`) and converts it, in time `O(Lgc x + 1)`
   (`Turing.MultiTapeTM.ComputableInO.natToUnary`);
 * runs the list program `BS23.ColinearSoS.PTc.colL` on the input with the budget, in time
   polynomial in `|x| + Lgc x` (`BS23.ColinearSoS.PTc.colL_polytime`).
@@ -179,7 +179,7 @@ theorem colinearSoSAlg_runsInTime :
     have : lgY (a.1.k, a.1.wmin, a.1.points) ≤ (lgY (a.1.k, a.1.wmin, a.1.points) + 1) ^ 2 := by
       nlinarith
     omega
-  obtain ⟨c, hc, -⟩ := hall.mono K hb hb'
+  obtain ⟨c, hc, -⟩ := hall.mono K hb' hb'
   refine ⟨1540 * E, c, ?_⟩
   have heq : colinearSoSAlg = fun xr ↦ colL (padF xr) := funext colinearSoSAlg_eq_colL
   rw [heq]

@@ -3,8 +3,8 @@ module
 public import BHSV25.Net.GSGrid
 public import BHSV25.Net.Machine
 public import BHSV25.Net.Ball
-public import Complexity.Computability.Circuit.Rational.Runtime.Determinant
-public import Complexity.Computability.PolyTime.Int.Table
+public import CslibFrontier.Computability.Circuit.Rational.Runtime.Determinant
+public import CslibFrontier.Computability.PolyTime.Int.Table
 public import Mathlib.Data.Nat.Sqrt
 
 /-!
@@ -18,7 +18,7 @@ eigenspace (`bottom`), the exponent `E` of the filter, the number `T` of rounds,
 1. **The filter**: the exact integer power `Q = M^E` of `M = d I - A` (bottom) or `M = A`
    (absolute), by `BHSV25.Net.powL`, and the Gram matrix `G = (Q_u ⬝ Q_v)` of its rows.
 2. **Greedy selection** of `T` rows (`BHSV25.Net.greedySel` with the scores
-   `det G_(S ++ [v])`, computed by complexitylib's division-free determinant
+   `det G_(S ++ [v])`, computed by cslib-frontier's division-free determinant
    `Cslib.Circuits.Rational.detRows`).
 3. **Gram–Schmidt by Cramer's rule**: the leading determinants `Δ_l` of the chosen rows, the
    integer rows `r̃_l = Δ_l Q_(S_l) - ∑_(j<l) γ_(l,j) Q_(S_j)` with `γ_(l,j)` the Cramer

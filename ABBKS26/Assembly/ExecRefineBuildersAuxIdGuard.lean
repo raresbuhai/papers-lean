@@ -36,7 +36,7 @@ theorem run_polytime (g : Args → Statistics)
       (fun a : Args ↦ decide (a.1.2.2.2.2.1 < a.1.2.1)) encArgs encBool :=
     binary_lt' (by fun_prop) (by fun_prop)
   unfold run
-  apply FrameAux.Linear.ite_prop hc
+  apply ite_decide hc
   · apply ComputableInPolyTime.prod
     · apply mapWithInput hg
       exact IdLinear.run_polytime_of (by fun_prop)

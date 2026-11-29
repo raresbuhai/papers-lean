@@ -1,120 +1,42 @@
 module
 
-public import Background.SumOfSquares.Moments
-public import Background.SumOfSquares.Normed
+public import SumOfSquares.PseudoExpectation
+public import SumOfSquares.Norms
+public import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # Bounds for pseudo-expectations
 
-Facts about a degree-`ℓ` pseudo-expectation `Ẽ` that use only its positivity on squares, one
-constraint at a time with multiplier `1`, and an explicit ball constraint. They suffice for
-analyses in which the pseudo-expectation found by the solver is used directly, with no
-sum-of-squares proofs from the constraints.
+Facts about a degree-`ℓ` pseudo-expectation `Ẽ` of sos-lean (`SoS.PseudoExpectation`) that use
+only its positivity on squares, for the analyses of [BS23], in which the pseudo-expectation found
+by the solver is used directly, with no sum-of-squares proofs from the constraints.
 
-* **Coefficient norms.** `SoS.coeffNorm1_aeval_le`: substituting polynomials with `‖φᵢ‖₁ ≤ β`,
-  `β ≥ 1`, multiplies `‖·‖₁` by at most `β^deg`. `SoS.abs_eval_le_of_isHomogeneous`: a homogeneous
-  `p` of degree `r` has `|p(b)| ≤ ‖p‖₁ M^r` when every `|bᵢ| ≤ M`, so in particular
-  `|p(b)| ≤ ‖p‖₁ ‖b‖₂^r`.
-* **Bounded values.** `SoS.PseudoExpectation.abs_apply_le`: if `ℓ` is even and `Ẽ` satisfies an
-  explicit ball `B - ∑ i, xᵢ² ≥ 0` up to `η`, then `|Ẽ f| ≤ ‖f‖₁ c^(ℓ / 2)` for `deg f ≤ ℓ`, with
-  `c = 1 + |B| + η ‖B - ∑ i, xᵢ²‖₂` (from the bound on the moments,
-  `SoS.PseudoExpectation.abs_apply_monomial_le`).
-* **One constraint.** `SoS.PseudoExpectation.ApproxSatisfies.neg_le_apply_of_mem`: a constraint
-  `f ≥ 0` satisfied up to `η` has `Ẽ f ≥ -η ‖f‖₂`.
-* **Weak triangle inequality.** `SoS.two_pow_mul_add_pow_eq_sum`: in every commutative ring,
+* **Values.** `BS23.abs_eval_le_of_isHomogeneous_sum_abs`: a homogeneous `p` of degree `r` has
+  `|p(b)| ≤ ‖p‖₁ (∑ᵢ |bᵢ|)^r`.
+* **Weak triangle inequality.** `BS23.two_pow_mul_add_pow_eq_sum`: in every commutative ring,
   `2^(2s-1) (A^(2s) + B^(2s)) = ∑_{k ≤ s} C(2s, 2k) ((A + B)^(s-k) (A - B)^k)²` for `s ≥ 1`, so
   `Ẽ (A + B)^(2s) ≤ 2^(2s-1) (Ẽ A^(2s) + Ẽ B^(2s))` when `2 s deg A, 2 s deg B ≤ ℓ`
-  (`SoS.PseudoExpectation.apply_add_pow_le`).
-* **Jensen for powers of a sum of squares.** `SoS.pow_sub_mul_add_eq_sq_mul_sum`: the identity
+  (`BS23.PE.apply_add_pow_le`).
+* **Jensen for powers of a sum of squares.** `BS23.pow_sub_mul_add_eq_sq_mul_sum`: the identity
   `Z^(m+1) - (m+1) Z + m = (Z - 1)² ∑_{j < m} (j + 1) Z^(m-1-j)`. With `Z = X^s / t^s` for a sum
   of squares `X`, it gives `Ẽ X^s ≤ t^s` from `Ẽ X^(rs) ≤ t^(rs)` at degree `r s deg X ≤ ℓ`
-  (`SoS.PseudoExpectation.apply_pow_le_of_apply_pow_mul_le`).
+  (`BS23.PE.apply_pow_le_of_apply_pow_mul_le`).
 -/
 
 @[expose] public section
 
-namespace SoS
+namespace BS23
 
-open MvPolynomial Finset
+open MvPolynomial Finset SoS
 
 variable {σ : Type*}
 
-/-! ### Coefficient norms -/
-
-/-- Substituting polynomials `φ i` with `‖φ i‖₁ ≤ β`, `β ≥ 1`, for the variables multiplies
-`‖·‖₁` by at most `β^deg`. -/
-theorem coeffNorm1_aeval_le {τ : Type*} (φ : σ → MvPolynomial τ ℝ) {β : ℝ} (hβ : 1 ≤ β)
-    (hφ : ∀ i, coeffNorm1 (φ i) ≤ β) (p : MvPolynomial σ ℝ) :
-    coeffNorm1 (aeval φ p) ≤ coeffNorm1 p * β ^ p.totalDegree := by
-  classical
-  conv_lhs => rw [p.as_sum, map_sum]
-  refine (coeffNorm1_sum_le _ _).trans ?_
-  rw [coeffNorm1, Finset.sum_mul]
-  refine Finset.sum_le_sum fun m hm ↦ ?_
-  have h1 : coeffNorm1 (m.prod fun i k ↦ φ i ^ k) ≤ β ^ p.totalDegree := by
-    rw [Finsupp.prod]
-    refine (coeffNorm1_prod_le _ _).trans ?_
-    calc ∏ i ∈ m.support, coeffNorm1 (φ i ^ m i) ≤ ∏ i ∈ m.support, β ^ m i :=
-          Finset.prod_le_prod₀ (fun i _ ↦ coeffNorm1_nonneg _) fun i _ ↦
-            (coeffNorm1_pow_le _ _).trans (pow_le_pow_left₀ (coeffNorm1_nonneg _) (hφ i) _)
-      _ = β ^ (m.sum fun _ e ↦ e) := by rw [Finset.prod_pow_eq_pow_sum, Finsupp.sum]
-      _ ≤ β ^ p.totalDegree := pow_le_pow_right₀ hβ (le_totalDegree hm)
-  rw [aeval_monomial, algebraMap_eq, coeffNorm1_C_mul]
-  exact mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
-
-/-- A monomial `bᵐ` is at most `M^deg m` in absolute value when every `|bᵢ| ≤ M`. -/
-theorem abs_prod_pow_le {b : σ → ℝ} {M : ℝ} (hb : ∀ i, |b i| ≤ M) (m : σ →₀ ℕ) :
-    |∏ i ∈ m.support, b i ^ m i| ≤ M ^ m.degree := by
-  rw [Finset.abs_prod, show m.degree = ∑ i ∈ m.support, m i from rfl,
-    ← Finset.prod_pow_eq_pow_sum]
-  exact Finset.prod_le_prod₀ (fun i _ ↦ abs_nonneg _) fun i _ ↦ by
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hb i) _
-
-/-- A homogeneous polynomial `p` of degree `r` has `|p(b)| ≤ ‖p‖₁ M^r` when every `|bᵢ| ≤ M`. -/
-theorem abs_eval_le_of_isHomogeneous {p : MvPolynomial σ ℝ} {r : ℕ} (hp : p.IsHomogeneous r)
-    {b : σ → ℝ} {M : ℝ} (hb : ∀ i, |b i| ≤ M) : |eval b p| ≤ coeffNorm1 p * M ^ r := by
-  rw [eval_eq, coeffNorm1, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m hm ↦ ?_)
-  have hdeg : m.degree = r := not_not.1 fun h ↦ mem_support_iff.1 hm (hp.coeff_eq_zero h)
-  rw [abs_mul, ← hdeg]
-  exact mul_le_mul_of_nonneg_left (abs_prod_pow_le hb m) (abs_nonneg _)
-
-/-- Every polynomial `p` has `|p(b)| ≤ ‖p‖₁ M^deg p` when every `|bᵢ| ≤ M` and `M ≥ 1`. -/
-theorem abs_eval_le {p : MvPolynomial σ ℝ} {b : σ → ℝ} {M : ℝ} (hM : 1 ≤ M)
-    (hb : ∀ i, |b i| ≤ M) : |eval b p| ≤ coeffNorm1 p * M ^ p.totalDegree := by
-  rw [eval_eq, coeffNorm1, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m hm ↦ ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left ((abs_prod_pow_le hb m).trans
-    (pow_le_pow_right₀ hM (le_totalDegree hm))) (abs_nonneg _)
-
-/-- `|p(b)| ≤ ‖p‖₁ (∑ i, |bᵢ|)^r` for `p` homogeneous of degree `r`. -/
+/-- `|p(b)| ≤ ‖p‖₁ (∑ᵢ |bᵢ|)^r` for `p` homogeneous of degree `r`. -/
 theorem abs_eval_le_of_isHomogeneous_sum_abs [Fintype σ] {p : MvPolynomial σ ℝ} {r : ℕ}
     (hp : p.IsHomogeneous r) (b : σ → ℝ) :
     |eval b p| ≤ coeffNorm1 p * (∑ i, |b i|) ^ r :=
   abs_eval_le_of_isHomogeneous hp fun i ↦
     Finset.single_le_sum (f := fun j ↦ |b j|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
-
-/-- `|p(b)| ≤ ‖p‖₁ ‖b‖₂^r` for `p` homogeneous of degree `r`. -/
-theorem abs_eval_le_of_isHomogeneous_sqrt [Fintype σ] {p : MvPolynomial σ ℝ} {r : ℕ}
-    (hp : p.IsHomogeneous r) (b : σ → ℝ) :
-    |eval b p| ≤ coeffNorm1 p * Real.sqrt (∑ i, b i ^ 2) ^ r :=
-  abs_eval_le_of_isHomogeneous hp fun i ↦ Real.abs_le_sqrt
-    (Finset.single_le_sum (f := fun j ↦ b j ^ 2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i))
-
-/-! ### Sums of squares -/
-
-theorem isSumSq_pow {R : Type*} [CommSemiring R] {x : R} (hx : IsSumSq x) (n : ℕ) :
-    IsSumSq (x ^ n) := by
-  induction n with
-  | zero => rw [pow_zero]; exact IsSumSq.one
-  | succ n ih => rw [pow_succ]; exact ih.mul hx
-
-/-- A nonnegative real constant is a sum of squares. -/
-theorem isSumSq_C {c : ℝ} (hc : 0 ≤ c) : IsSumSq (C c : MvPolynomial σ ℝ) := by
-  have := IsSOS.const (σ := σ) hc
-  rwa [IsSOS, toReal_real] at this
 
 /-! ### Two identities -/
 
@@ -207,48 +129,9 @@ theorem pow_sub_mul_add_eq_sq_mul_sum' {R : Type*} [CommRing R] (Z : R) {r : ℕ
   rw [add_sub_cancel_right]
   exact pow_sub_mul_add_eq_sq_mul_sum Z m
 
-namespace PseudoExpectation
+namespace PE
 
-variable {K : Type*} [Field K] [Algebra K ℝ] {ℓ : ℕ}
-
-/-! ### Bounded values -/
-
-/-- **Bounded values.** If `ℓ` is even and `Ẽ` satisfies an explicit bound `B - ∑ i, xᵢ² ≥ 0` up
-to `η`, then `|Ẽ f| ≤ ‖f‖₁ c^(ℓ / 2)` for every `f` of degree at most `ℓ`, where
-`c = 1 + |B| + η ‖B - ∑ i, xᵢ²‖₂`. -/
-theorem abs_apply_le [Fintype σ] (hℓ : Even ℓ) (E : PseudoExpectation σ ℓ)
-    {A : System σ K} {η : ℝ} (hη : 0 ≤ η) (hE : E.ApproxSatisfies A η 0) {B : K}
-    (hB : (C B - ∑ i, X i ^ 2) ∈ A) {f : MvPolynomial σ ℝ} (hf : f.totalDegree ≤ ℓ) :
-    |E f| ≤ coeffNorm1 f * (1 + |algebraMap K ℝ B| +
-      η * coeffNorm (toReal (C B - ∑ i, X i ^ 2 : MvPolynomial σ K))) ^ (ℓ / 2) := by
-  rw [E.coe_apply, apply_eq_sum_coeff_mul, coeffNorm1, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m hm ↦ ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left
-    (E.abs_apply_monomial_le hℓ hη hE hB ((le_totalDegree hm).trans hf)) (abs_nonneg _)
-
-/-! ### One constraint -/
-
-/-- A constraint `fᵢ ≥ 0` that `Ẽ` satisfies up to `η` has `Ẽ fᵢ ≥ -η ‖fᵢ‖₂` (the multiplier
-`1`). -/
-theorem ApproxSatisfies.neg_le_apply_get {E : PseudoExpectation σ ℓ} {A : System σ K} {η : ℝ}
-    {r : ℕ} (hE : E.ApproxSatisfies A η r) (i : Fin A.length)
-    (hdeg : max (A.get i).totalDegree r ≤ ℓ) :
-    -(η * coeffNorm (toReal (A.get i))) ≤ E (toReal (A.get i)) := by
-  have h := hE {i} 1 IsSumSq.one (by rwa [Finset.sum_singleton, totalDegree_one, zero_add])
-  have hn : coeffNorm (1 : MvPolynomial σ ℝ) = 1 := by rw [← C_1, coeffNorm_C, abs_one]
-  rwa [Finset.prod_singleton, hn, mul_one, one_mul, System.prod, Finset.prod_singleton] at h
-
-/-- A constraint `f ≥ 0` of `A` that `Ẽ` satisfies up to `η` has `Ẽ f ≥ -η ‖f‖₂`. -/
-theorem ApproxSatisfies.neg_le_apply_of_mem {E : PseudoExpectation σ ℓ} {A : System σ K}
-    {η : ℝ} {r : ℕ} (hE : E.ApproxSatisfies A η r) {f : MvPolynomial σ K} (hf : f ∈ A)
-    (hdeg : max f.totalDegree r ≤ ℓ) : -(η * coeffNorm (toReal f)) ≤ E (toReal f) := by
-  obtain ⟨i, rfl⟩ := List.mem_iff_get.1 hf
-  exact hE.neg_le_apply_get i hdeg
-
-/-! ### The weak triangle inequality -/
-
-variable (E : PseudoExpectation σ ℓ)
+variable {ℓ : ℕ} (E : PseudoExpectation σ ℓ)
 
 /-- `Ẽ A^(2s) ≥ 0` when `2 s deg A ≤ ℓ`. -/
 theorem apply_pow_two_mul_nonneg {A : MvPolynomial σ ℝ} {e s : ℕ} (hA : A.totalDegree ≤ e)
@@ -276,13 +159,13 @@ theorem apply_add_pow_le {A B : MvPolynomial σ ℝ} {e s : ℕ} (hA : A.totalDe
     · rw [mul_zero, Nat.choose_zero_right, Nat.cast_one, one_mul, pow_zero, mul_one,
         Nat.sub_zero, ← pow_mul, mul_comm]
   have hE := congrArg E hid
-  rw [map_add, E.map_sum, show (2 : MvPolynomial σ ℝ) ^ (2 * s - 1) = C (2 ^ (2 * s - 1)) by
-    rw [map_pow, map_ofNat], map_C_mul, map_add] at hE
+  rw [map_add, map_sum, show (2 : MvPolynomial σ ℝ) ^ (2 * s - 1) = C (2 ^ (2 * s - 1)) by
+    rw [map_pow, map_ofNat], PseudoExpectation.map_C_mul, map_add] at hE
   have hdAB : (A + B).totalDegree ≤ e := (totalDegree_add A B).trans (max_le hA hB)
   have hdAB' : (A - B).totalDegree ≤ e := (totalDegree_sub A B).trans (max_le hA hB)
   have hnn : 0 ≤ ∑ k ∈ range s, E (C ((2 * s).choose (2 * (k + 1)) : ℝ) * (g k * g k)) := by
     refine sum_nonneg fun k hk ↦ ?_
-    rw [map_C_mul]
+    rw [PseudoExpectation.map_C_mul]
     refine mul_nonneg (Nat.cast_nonneg _) (E.map_mul_self_nonneg ?_)
     have hk : k + 1 ≤ s := mem_range.1 hk
     have hg : (g k).totalDegree ≤ s * e := by
@@ -299,14 +182,14 @@ theorem apply_add_pow_le {A B : MvPolynomial σ ℝ} {e s : ℕ} (hA : A.totalDe
 theorem apply_add_pow_le_of_totalDegree_le_one {A B : MvPolynomial σ ℝ} {s : ℕ}
     (hA : A.totalDegree ≤ 1) (hB : B.totalDegree ≤ 1) (hs : 2 * s ≤ ℓ) :
     E ((A + B) ^ (2 * s)) ≤ 2 ^ (2 * s - 1) * (E (A ^ (2 * s)) + E (B ^ (2 * s))) :=
-  E.apply_add_pow_le hA hB (by rwa [mul_one])
+  apply_add_pow_le E hA hB (by rwa [mul_one])
 
 /-- The weak triangle inequality, reversed: `Ẽ A^(2s) ≤ 2^(2s-1) (Ẽ (A + B)^(2s) + Ẽ B^(2s))`. -/
 theorem apply_pow_le_add {A B : MvPolynomial σ ℝ} {e s : ℕ} (hA : A.totalDegree ≤ e)
     (hB : B.totalDegree ≤ e) (hs : 2 * s * e ≤ ℓ) :
     E (A ^ (2 * s)) ≤ 2 ^ (2 * s - 1) * (E ((A + B) ^ (2 * s)) + E (B ^ (2 * s))) := by
   have hAB : (A + B).totalDegree ≤ e := (totalDegree_add A B).trans (max_le hA hB)
-  have h := E.apply_add_pow_le (B := -B) hAB (by rwa [totalDegree_neg]) hs
+  have h := apply_add_pow_le E (B := -B) hAB (by rwa [totalDegree_neg]) hs
   rwa [add_neg_cancel_right, (even_two_mul s).neg_pow] at h
 
 /-! ### Jensen for powers of a sum of squares -/
@@ -326,11 +209,11 @@ theorem apply_pow_le_of_apply_pow_mul_le {X : MvPolynomial σ ℝ} (hX : IsSumSq
   rw [show ((m : MvPolynomial σ ℝ) + 1) = C ((m : ℝ) + 1) by simp,
     show (m : MvPolynomial σ ℝ) = C (m : ℝ) by simp] at hid
   -- The right side is a sum of squares.
-  have hZsos : IsSumSq Z := (isSumSq_C hc0.le).mul (isSumSq_pow hX s)
+  have hZsos : IsSumSq Z := (isSumSq_C hc0.le).mul (hX.pow s)
   have hsos : IsSumSq ((Z - 1) ^ 2 *
       ∑ j ∈ range m, ((j : MvPolynomial σ ℝ) + 1) * Z ^ (m - 1 - j)) := by
     refine IsSumSq.mul (by rw [sq]; exact IsSumSq.mul_self _)
-      (IsSumSq.sum fun j _ ↦ IsSumSq.mul ?_ (isSumSq_pow hZsos _))
+      (IsSumSq.sum fun j _ ↦ IsSumSq.mul ?_ (hZsos.pow _))
     rw [show ((j : MvPolynomial σ ℝ) + 1) = C ((j : ℝ) + 1) by simp]
     exact isSumSq_C (by positivity)
   -- Both sides have degree at most `(m + 1) s e ≤ ℓ`.
@@ -355,7 +238,8 @@ theorem apply_pow_le_of_apply_pow_mul_le {X : MvPolynomial σ ℝ} (hX : IsSumSq
     exact E.nonneg_of_isSumSq hsos (hid ▸ hdeg)
   have hZpow : Z ^ (m + 1) = C (c ^ (m + 1)) * X ^ ((m + 1) * s) := by
     rw [hZ, mul_pow, ← map_pow, ← pow_mul, mul_comm s]
-  rw [map_add, map_sub, map_C_mul, map_C, hZpow, map_C_mul, hZ, map_C_mul] at h0
+  rw [map_add, map_sub, PseudoExpectation.map_C_mul, PseudoExpectation.map_C, hZpow,
+    PseudoExpectation.map_C_mul, hZ, PseudoExpectation.map_C_mul] at h0
   have hcv : c ^ (m + 1) * E (X ^ ((m + 1) * s)) ≤ 1 := by
     calc c ^ (m + 1) * E (X ^ ((m + 1) * s)) ≤ c ^ (m + 1) * t ^ ((m + 1) * s) :=
           mul_le_mul_of_nonneg_left h (pow_nonneg hc0.le _)
@@ -369,6 +253,6 @@ theorem apply_pow_le_of_apply_pow_mul_le {X : MvPolynomial σ ℝ} (hX : IsSumSq
     _ ≤ t ^ s * 1 := mul_le_mul_of_nonneg_left hcu (pow_nonneg ht.le _)
     _ = t ^ s := mul_one _
 
-end PseudoExpectation
+end PE
 
-end SoS
+end BS23

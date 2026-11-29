@@ -183,7 +183,7 @@ theorem eq_zero_of_sum_mul_eq (hM : IsModel M) {π : Fin k → ℝ} (hπ : IsSta
     intro a
     have h := congrFun hw a
     simp only [hy, hz, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h
-    rwa [sub_eq_zero, mul_div_assoc', div_left_inj' (Real.sqrt_pos.2 (hπ.1 a)).ne'] at h
+    rwa [sub_eq_zero, mul_div_assoc', div_left_inj₀ (Real.sqrt_pos.2 (hπ.1 a)).ne'] at h
   have ht0 : t = 0 := by
     have h : ∑ a, q a = t * ∑ a, π a := by
       rw [Finset.mul_sum]

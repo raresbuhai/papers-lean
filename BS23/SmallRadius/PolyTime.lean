@@ -15,7 +15,7 @@ with `Lb` in unary (`BS23.SmallRadius.PT.srCoreL_polytime`).
   `e = min (n + 1) (4t)` (`BS23.SmallRadius.PT.guardL`), which decides the same as
   `BS23.SmallRadius.numGuardB` (`BS23.SmallRadius.PT.guardL_eq`) and only computes numbers of
   `O(n log d)` bits. The leading principal minors of the second moment are integer determinants
-  of the leading blocks of the scaled table (complexitylib's polynomial-time `detRows`), which
+  of the leading blocks of the scaled table (cslib-frontier's polynomial-time `detRows`), which
   have the signs of the minors (`BS23.SmallRadius.PT.leadPosL_iff`).
 * **The whitening** (`BS23.SmallRadius.PT.whitenL`) reuses the list programs of the colinear
   algorithm for the second moment and its orthogonal basis (by determinants); the powers
@@ -35,9 +35,9 @@ with `Lb` in unary (`BS23.SmallRadius.PT.srCoreL_polytime`).
 
 namespace BS23.SmallRadius.PT
 
-open MvPolynomial SoS SoS.Solver SoS.Poly RawAlg Matrix
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly RawAlg Matrix
 open Turing.MultiTapeTM ComputableInPolyTime
-open Encoding (encRat)
+open _root_.Encoding (encRat)
 open BS23.Colinear BS23.Colinear.PT
 open Cslib (rowEntry tabulateTable rowEntry_tabulateTable_of_lt)
 open Cslib.Circuits.Rational (detRows detRows_eq_det_of_rowEntry)
@@ -98,23 +98,23 @@ def leadRows (S : List (List ℤ)) (i : ℕ) : List (List ℤ) :=
 /-- All leading principal minors of the table `C` are positive, by integer determinants of the
 leading blocks of the scaled table. -/
 def leadPosL (d : ℕ) (C : List (List ℚ)) : Bool :=
-  (List.range d).all fun i => decide (0 < detRows (leadRows (SoS.PDTestRat.scale C) i))
+  (List.range d).all fun i => decide (0 < detRows (leadRows (SoS.Solver.PDTestRat.scale C) i))
 
 theorem detRows_leadRows {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC : RepT C M)
     (i : Fin d) :
-    (detRows (leadRows (SoS.PDTestRat.scale C) i) : ℚ) =
-      (SoS.PDTestRat.commonDen C : ℚ) ^ (i.val + 1) * (lead M i).det := by
-  set D := SoS.PDTestRat.commonDen C
+    (detRows (leadRows (SoS.Solver.PDTestRat.scale C) i) : ℚ) =
+      (SoS.Solver.PDTestRat.commonDen C : ℚ) ^ (i.val + 1) * (lead M i).det := by
+  set D := SoS.Solver.PDTestRat.commonDen C
   set N : Matrix (Fin (i.val + 1)) (Fin (i.val + 1)) ℤ := Matrix.of fun r c =>
-    rowEntry (SoS.PDTestRat.scale C) r c
-  have h1 : detRows (leadRows (SoS.PDTestRat.scale C) i) = N.det :=
+    rowEntry (SoS.Solver.PDTestRat.scale C) r c
+  have h1 : detRows (leadRows (SoS.Solver.PDTestRat.scale C) i) = N.det :=
     detRows_eq_det_of_rowEntry N (by simp [leadRows]) fun r c => by
       rw [leadRows, rowEntry_tabulateTable_of_lt _ r.2 c.2]
       rfl
   have h2 : N.map (Int.cast : ℤ → ℚ) = (D : ℚ) • lead M i := by
     ext r c
     simp only [Matrix.map_apply, N, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [SoS.PDTestRat.rowEntry_scale]
+    rw [SoS.Solver.PDTestRat.rowEntry_scale]
     congr 1
     exact hC (Fin.castLE i.isLt r) (Fin.castLE i.isLt c)
   rw [h1, Int.cast_det, h2, det_smul, Fintype.card_fin]
@@ -123,19 +123,19 @@ theorem detRows_leadRows {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} 
 theorem leadPosL_iff {C : List (List ℚ)} {M : Matrix (Fin d) (Fin d) ℚ} (hC : RepT C M) :
     leadPosL d C = true ↔ LeadMinorsPos M := by
   rw [leadPosL, List.all_eq_true, LeadMinorsPos]
-  have hD : (0 : ℚ) < SoS.PDTestRat.commonDen C := by
-    exact_mod_cast SoS.PDTestRat.commonDen_pos C
+  have hD : (0 : ℚ) < SoS.Solver.PDTestRat.commonDen C := by
+    exact_mod_cast SoS.Solver.PDTestRat.commonDen_pos C
   constructor
   · intro h i
     have h1 := h i (List.mem_range.2 i.2)
     rw [decide_eq_true_iff] at h1
-    have h2 : (0 : ℚ) < detRows (leadRows (SoS.PDTestRat.scale C) i) := by exact_mod_cast h1
+    have h2 : (0 : ℚ) < detRows (leadRows (SoS.Solver.PDTestRat.scale C) i) := by exact_mod_cast h1
     rw [detRows_leadRows hC i] at h2
     exact pos_of_mul_pos_right h2 (pow_pos hD _).le
   · intro h i hi
     rw [decide_eq_true_iff]
     have h2 := detRows_leadRows hC ⟨i, List.mem_range.1 hi⟩
-    have h3 : (0 : ℚ) < detRows (leadRows (SoS.PDTestRat.scale C) i) := by
+    have h3 : (0 : ℚ) < detRows (leadRows (SoS.Solver.PDTestRat.scale C) i) := by
       rw [h2]
       exact mul_pos (pow_pos hD _) (h _)
     exact_mod_cast h3
@@ -220,10 +220,10 @@ def layR (Q : RoundPar) (d : ℕ) (Rem : List ℕ) : Lay := lay Rem.length d Q.s
 def probR (Q : RoundPar) (d : ℕ) (Z : List (List ℚ)) (bR : RawPoly) (Rem : List ℕ) : Problem :=
   problemL Rem.length d (remL Z Rem) bR Q.s Q.t Q.m Q.K Q.Bd Q.Lb
 
-/-- The solver output of the round on `Rem`. -/
+/-- The solver output of the round on `Rem`, with `none` read as the zero polynomial. -/
 def outL (Q : RoundPar) (d : ℕ) (Z : List (List ℚ)) (bR : RawPoly) (Rem : List ℕ) : RawPoly :=
-  SoS.Core.core ((probR Q d Z bR Rem, accOf Q.ne (probR Q d Z bR Rem),
-    accOf Q.ne (probR Q d Z bR Rem)), Q.Lb)
+  (Core.core ((probR Q d Z bR Rem, accOf Q.ne (probR Q d Z bR Rem),
+    accOf Q.ne (probR Q d Z bR Rem)), Q.Lb)).getD []
 
 /-- The pivot of the round on `Rem`, for the coin value `u`. -/
 def pivL (Q : RoundPar) (d : ℕ) (Z : List (List ℚ)) (bR : RawPoly) (Rem : List ℕ) (u : ℕ) : ℕ :=
@@ -252,12 +252,12 @@ theorem remL_rep {z : Fin n → Fin d → ℚ} {Z : List (List ℚ)} (hZ : RepT 
 theorem roundL_eq (Q : RoundPar) {z : Fin n → Fin d → ℚ} {Z : List (List ℚ)} (hZ : RepT Z z)
     (bR : RawPoly) (Rem : List (Fin n)) (u : ℕ) :
     roundL Q d Z bR (Rem.map Fin.val) u =
-      (srRound Q z (SoS.Poly.coeff d bR) Rem u).map Fin.val := by
-  have hP : probR Q d Z bR (Rem.map Fin.val) = roundProb Q z (SoS.Poly.coeff d bR) Rem := by
+      (srRound Q z (Poly.coeff d bR) Rem u).map Fin.val := by
+  have hP : probR Q d Z bR (Rem.map Fin.val) = roundProb Q z (Poly.coeff d bR) Rem := by
     unfold probR
     rw [List.length_map, problemL_eq (remL_rep hZ Rem)]
     rfl
-  have hout : outL Q d Z bR (Rem.map Fin.val) = roundOut Q z (SoS.Poly.coeff d bR) Rem := by
+  have hout : outL Q d Z bR (Rem.map Fin.val) = roundOut Q z (Poly.coeff d bR) Rem := by
     unfold outL
     rw [hP]
     rfl
@@ -272,7 +272,7 @@ theorem roundL_eq (Q : RoundPar) {z : Fin n → Fin d → ℚ} {Z : List (List �
     rw [srRound_eq]
     have hpiv : pivL Q d Z bR (Rem.map Fin.val) u =
         (pick (fun i : Fin Rem.length =>
-          max (mwRead (remLay Q Rem d).N (roundOut Q z (SoS.Poly.coeff d bR) Rem) i) 0)
+          max (mwRead (remLay Q Rem d).N (roundOut Q z (Poly.coeff d bR) Rem) i) 0)
           Q.nb u : ℕ) := by
       unfold pivL
       rw [hout, hN, List.length_map, ← pickL_eq]
@@ -315,17 +315,17 @@ theorem mem_map_val_iff {C : List (Fin n)} {i : Fin n} : (i : ℕ) ∈ C.map Fin
 theorem foldl_peelStepL (Q : RoundPar) (hQ : Q.ne = n) {z : Fin n → Fin d → ℚ}
     {Z : List (List ℚ)} (hZ : RepT Z z) (bR : RawPoly) (c : List Bool) :
     ∀ r, (List.range r).foldl (peelStepL Q d Z bR c) (initL Q.ne) =
-      ((peelRem Q z (SoS.Poly.coeff d bR) (blockNat c Q.nb) r).map Fin.val,
-        List.ofFn (peelLab Q z (SoS.Poly.coeff d bR) (blockNat c Q.nb) r))
+      ((peelRem Q z (Poly.coeff d bR) (blockNat c Q.nb) r).map Fin.val,
+        List.ofFn (peelLab Q z (Poly.coeff d bR) (blockNat c Q.nb) r))
   | 0 => by
     rw [List.range_zero, List.foldl_nil, peelRem_zero, peelLab_zero, initL, hQ,
       List.map_coe_finRange_eq_range, List.ofFn_const]
   | r + 1 => by
     rw [List.range_succ, List.foldl_append, foldl_peelStepL Q hQ hZ bR c r, List.foldl_cons,
       List.foldl_nil, peelStepL, blockL_eq, roundL_eq Q hZ, peelRem_succ]
-    have hC : srRound Q z (SoS.Poly.coeff d bR)
-        (peelRem Q z (SoS.Poly.coeff d bR) (blockNat c Q.nb) r) (blockNat c Q.nb r) =
-        peelC Q z (SoS.Poly.coeff d bR) (blockNat c Q.nb) r := rfl
+    have hC : srRound Q z (Poly.coeff d bR)
+        (peelRem Q z (Poly.coeff d bR) (blockNat c Q.nb) r) (blockNat c Q.nb r) =
+        peelC Q z (Poly.coeff d bR) (blockNat c Q.nb) r := rfl
     rw [hC]
     refine Prod.ext ?_ ?_
     · dsimp only
@@ -377,7 +377,7 @@ theorem srCoreL_eq (x : RadiusInput) (c : List Bool) (Lb : ℕ) : srCoreL x c Lb
 theorem wScaleL' {q : α → ℚ} (hq : ComputableInPolyTime q input encRat) :
     ComputableInPolyTime (fun a => wScaleL (q a)) input encRat := by
   unfold wScaleL
-  exact ite_prop (rat_le' (const 1) hq)
+  exact ite_decide (rat_le' (const 1) hq)
     (rat_inv' (rat_two_pow' ((unary_div_const 2).comp (binary_log_two.comp (rat_natFloor' hq)))))
     (rat_two_pow' ((unary_div_const 2).comp
       (unary_add' (binary_clog_two.comp (rat_natCeil' (rat_inv' hq))) (const 1))))
@@ -406,7 +406,7 @@ theorem whitenL' {p n d : α → ℕ} {P : α → List (List ℚ)}
       (dotL' hd2 hBa (row' hP2 ((snd _ _).comp (fst _ _)))))))
 
 theorem leadRows_polytime : ComputableInPolyTime (fun p : List (List ℤ) × ℕ => leadRows p.1 p.2)
-    (encPair SoS.PDTestRows.encRows encUnary) SoS.PDTestRows.encRows := by
+    (encPair SoS.Solver.PDTestRows.encRows encUnary) SoS.Solver.PDTestRows.encRows := by
   unfold leadRows
   fun_prop
 
@@ -414,15 +414,16 @@ theorem leadPosL' {d : α → ℕ} {C : α → List (List ℚ)} (hd : Computable
     (hC : ComputableInPolyTime C input encM) :
     ComputableInPolyTime (fun a => leadPosL (d a) (C a)) input encBool := by
   unfold leadPosL
-  have hS : ComputableInPolyTime (fun p : α × ℕ => SoS.PDTestRat.scale (C p.1))
-      (encPair input encUnary) SoS.PDTestRows.encRows :=
-    SoS.PDTestRat.scale_polytime.comp (hC.comp (fst _ _))
-  have hL : ComputableInPolyTime (fun p : α × ℕ => leadRows (SoS.PDTestRat.scale (C p.1)) p.2)
-      (encPair input encUnary) SoS.PDTestRows.encRows :=
-    leadRows_polytime.comp (g := fun p : α × ℕ => (SoS.PDTestRat.scale (C p.1), p.2))
+  have hS : ComputableInPolyTime (fun p : α × ℕ => SoS.Solver.PDTestRat.scale (C p.1))
+      (encPair input encUnary) SoS.Solver.PDTestRows.encRows :=
+    SoS.Solver.PDTestRat.scale_polytime.comp (hC.comp (fst _ _))
+  have hL : ComputableInPolyTime
+      (fun p : α × ℕ => leadRows (SoS.Solver.PDTestRat.scale (C p.1)) p.2)
+      (encPair input encUnary) SoS.Solver.PDTestRows.encRows :=
+    leadRows_polytime.comp (g := fun p : α × ℕ => (SoS.Solver.PDTestRat.scale (C p.1), p.2))
       (hS.prod (snd _ _))
   exact .of_tidy (ComputableTidilyInPolyTime.allWithInput (range.comp hd).tidy
-    (intLt' (const 0) (SoS.PDTestRows.detRows' hL)).tidy)
+    (intLt' (const 0) (SoS.Solver.PDTestRows.detRows' hL)).tidy)
 
 theorem clog2' {f : α → ℕ} (hf : ComputableInPolyTime f input encNat) :
     ComputableInPolyTime (fun a => Nat.clog 2 (f a)) input encUnary :=
@@ -446,7 +447,7 @@ theorem maxB' {f g : α → ℕ} (hf : ComputableInPolyTime f input encNat)
   have e : (fun a => max (f a) (g a)) = fun a => if f a ≤ g a then g a else f a :=
     funext fun a => max_def _ _
   rw [e]
-  exact ite_prop (binary_le' hf hg) hg hf
+  exact ite_decide (binary_le' hf hg) hg hf
 
 /-- The degree `t`, in binary. -/
 theorem tDeg' {w R : α → ℚ} (hw : ComputableInPolyTime w input encRat)
@@ -591,34 +592,34 @@ theorem remL' {Z : α → List (List ℚ)} {Rem : α → List ℕ} (hZ : Computa
   exact mapWithInput hRem (row' (hZ.comp (fst _ _)) (snd _ _))
 
 theorem accOf' {ne : α → ℕ} {P : α → Problem} (hne : ComputableInPolyTime ne input encUnary)
-    (hP : ComputableInPolyTime P input SoS.PolyTime.encProblemM) :
+    (hP : ComputableInPolyTime P input SoS.Solver.PolyTime.encProblemM) :
     ComputableInPolyTime (fun a => accOf (ne a) (P a)) input encRat := by
   unfold accOf accExp
   have hlen : ComputableInPolyTime (fun a => (encProblem (P a)).length) input encUnary := by
     simp only [BS23.Separating.PT.encProblem_eq]
-    exact (encoding_length SoS.PolyTime.encProblemM).comp hP
+    exact (encoding_length SoS.Solver.PolyTime.encProblemM).comp hP
   exact rat_div' (const 1) (rat_two_pow' (sq' (unary_add' (unary_add' hne hlen) (const 2))))
 
 theorem mwRead' {N i : α → ℕ} {out : α → RawPoly} (hN : ComputableInPolyTime N input encUnary)
     (hout : ComputableInPolyTime out input encRaw) (hi : ComputableInPolyTime i input encUnary) :
     ComputableInPolyTime (fun a => mwRead (N a) (out a) (i a)) input encRat := by
   unfold mwRead
-  exact SoS.Poly.coeff' hN hout (unitExp' hN hi (const 1))
+  exact SoS.Solver.Poly.coeff' hN hout (unitExp' hN hi (const 1))
 
 theorem pairExp' {N i j : α → ℕ} (hN : ComputableInPolyTime N input encUnary)
     (hi : ComputableInPolyTime i input encUnary) (hj : ComputableInPolyTime j input encUnary) :
     ComputableInPolyTime (fun a => pairExp (N a) (i a) (j a)) input encE := by
   unfold pairExp
   exact mapWithInput (range.comp hN)
-    (binAdd' (ite_prop (decide_eq' (snd _ _) (hi.comp (fst _ _))) (const 1) (const 0))
-      (ite_prop (decide_eq' (snd _ _) (hj.comp (fst _ _))) (const 1) (const 0)))
+    (binAdd' (ite_decide (decide_eq' (snd _ _) (hi.comp (fst _ _))) (const 1) (const 0))
+      (ite_decide (decide_eq' (snd _ _) (hj.comp (fst _ _))) (const 1) (const 0)))
 
 theorem mwwRead' {N i j : α → ℕ} {out : α → RawPoly} (hN : ComputableInPolyTime N input encUnary)
     (hout : ComputableInPolyTime out input encRaw) (hi : ComputableInPolyTime i input encUnary)
     (hj : ComputableInPolyTime j input encUnary) :
     ComputableInPolyTime (fun a => mwwRead (N a) (out a) (i a) (j a)) input encRat := by
   unfold mwwRead
-  exact SoS.Poly.coeff' hN hout (pairExp' hN hi hj)
+  exact SoS.Solver.Poly.coeff' hN hout (pairExp' hN hi hj)
 
 section RoundP
 
@@ -636,7 +637,7 @@ theorem probR' (hQ : ComputableInPolyTime Q input encPar)
     (hZ : ComputableInPolyTime Z input encM) (hbR : ComputableInPolyTime bR input encRaw)
     (hRem : ComputableInPolyTime Rem input (encList encUnary)) :
     ComputableInPolyTime (fun a => probR (Q a) (d a) (Z a) (bR a) (Rem a)) input
-      SoS.PolyTime.encProblemM :=
+      SoS.Solver.PolyTime.encProblemM :=
   problemL' ((length_list encUnary).comp hRem) hd (remL' hZ hRem) hbR (par_s' hQ) (par_t' hQ)
     (par_m' hQ) (par_K' hQ) (par_Bd' hQ) (par_Lb' hQ)
 
@@ -648,10 +649,11 @@ theorem outL' (hQ : ComputableInPolyTime Q input encPar)
   unfold outL
   have hP := probR' hQ hd hZ hbR hRem
   have hacc := accOf' (par_ne' hQ) hP
-  exact BS23.Separating.PT.sosCore' (f := fun a => (probR (Q a) (d a) (Z a) (bR a) (Rem a),
-    accOf (Q a).ne (probR (Q a) (d a) (Z a) (bR a) (Rem a)),
-    accOf (Q a).ne (probR (Q a) (d a) (Z a) (bR a) (Rem a)))) (hP.prod (hacc.prod hacc))
-    (par_Lb' hQ)
+  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput
+    (BS23.Separating.PT.sosCore' (f := fun a => (probR (Q a) (d a) (Z a) (bR a) (Rem a),
+      accOf (Q a).ne (probR (Q a) (d a) (Z a) (bR a) (Rem a)),
+      accOf (Q a).ne (probR (Q a) (d a) (Z a) (bR a) (Rem a)))) (hP.prod (hacc.prod hacc))
+      (par_Lb' hQ)).tidy (ComputableTidilyInPolyTime.const []))
 
 theorem pivL' {u : α → ℕ} (hQ : ComputableInPolyTime Q input encPar)
     (hd : ComputableInPolyTime d input encUnary) (hZ : ComputableInPolyTime Z input encM)
@@ -700,7 +702,7 @@ theorem roundL' {u : α → ℕ} (hQ : ComputableInPolyTime Q input encPar)
   have hout1 := outL' hQ1 hd1 hZ1 hbR1 hRem1
   have hpiv1 := pivL' hQ1 hd1 hZ1 hbR1 hRem1 hu1
   have hlen := (length_list encUnary).comp hRem
-  exact ite_prop (decide_eq' hlen (const 0)) (const [])
+  exact ite_decide (decide_eq' hlen (const 0)) (const [])
     (mapWithInput (filterWithInput (range.comp hlen)
       (rat_le' (mwRead' hN1 hout1 hpiv1) (rat_mul' (const 2) (mwwRead' hN1 hout1 hpiv1 (snd _ _)))))
       (listGetDWithInput hRem1 (snd _ _) 0))
@@ -718,7 +720,7 @@ theorem blockL' {c : α → List Bool} {b r : α → ℕ} (hc : ComputableInPoly
     mapWithInput (range.comp hb) (ite' (bitsGetDWithInput (hc.comp (fst _ _))
       (unary_add' (unary_mul' (hr.comp (fst _ _)) (hb.comp (fst _ _))) (snd _ _)) false)
       (twoPow' (snd _ _)) (const 0))
-  exact .of_tidy (ComputableTidilyInPolyTime.binary_sum.comp hmap.tidy)
+  exact ComputableInPolyTime.binary_sum.comp hmap
 
 /-- The data of the peeling: the parameters, the dimension, the table, `B̃` and the coins. -/
 abbrev PeelPar := RoundPar × ℕ × List (List ℚ) × RawPoly × List Bool
@@ -760,7 +762,7 @@ theorem peelStepL_polytime : ComputableInPolyTime
   have hC := roundL' hQ hd hZ hbR hRem (blockL' hc (par_nb' hQ) hr)
   have hC1 := hC.comp (fst encStepIn encUnary)
   exact (filterWithInput hRem (decide_not (decide_mem hC1 (snd _ _)))).prod
-    (mapWithInput (range.comp (par_ne' hQ)) (ite_prop (decide_mem hC1 (snd _ _))
+    (mapWithInput (range.comp (par_ne' hQ)) (ite_decide (decide_mem hC1 (snd _ _))
       (toBinary' (hr.comp (fst _ _))) (listGetDWithInput (hlab.comp (fst _ _)) (snd _ _) 0)))
 
 theorem getD_le_of_forall {l : List ℕ} {B : ℕ} (h : ∀ x ∈ l, x ≤ B) (i : ℕ) : l.getD i 0 ≤ B := by

@@ -13,7 +13,7 @@ neighbours in `U`, then
   `B(H) ⊢ |x|^(4t) |y| ≤ F_t⁴ |V| C⁴`, in degree `8t + 6`
 
 (`BKS23.Biclique.Axioms.certificate`), where `F_t = ∑_m a(t, m) ≤ (2t + 1)^t` is the sum of the
-coefficients of `|x|^t = ∑_{m ≤ t} a(t, m) e_m` (`SoS.Boolean.pow_sub_esymm`). For
+coefficients of `|x|^t = ∑_{m ≤ t} a(t, m) e_m` (`BKS23.Boolean.pow_sub_esymm`). For
 `p`-biased characters this is the paper's bound `(1000t)^(10t) n (n/k)^4` (`p = 1/2`) or its
 analogue for `p ≥ 1/2`, with `F_t⁴ ≤ (2t + 1)^(4t)` in place of `(1000t)^(10t)`.
 
@@ -25,7 +25,7 @@ not formalized here), and this polynomial is nonnegative on `ℝ` only for even 
 ([README](README.md), item 5). We use instead the exact expansion `|x|^t = ∑_m a(t, m) e_m` with
 nonnegative coefficients (Boolean axioms), the certificates of all levels `m ≤ t`
 (`BKS23.Biclique.Axioms.level`; level `0` is `|y| ≤ |V|`), and the inequality
-`(∑ aₘ zₘ)⁴ ≤ (∑ aₘ)³ ∑ aₘ zₘ⁴` (`BKS23.Biclique.isSOS_jensen`, two Cauchy–Schwarz steps). The
+`(∑ aₘ zₘ)⁴ ≤ (∑ aₘ)³ ∑ aₘ zₘ⁴` (`BKS23.Biclique.isSumSq_jensen`, two Cauchy–Schwarz steps). The
 levels below `t` only need the balancedness of smaller sets, which the random graphs have as well.
 -/
 
@@ -71,32 +71,33 @@ theorem cs_identity {ι : Type*} (s : Finset ι) (a : ι → ℝ) (z : ι → Mv
   rw [e4, e2, e3, e1]
   linear_combination (-(∑ i ∈ s, ∑ j ∈ s, C (a i) * C (a j) * z j ^ 2)) * h2
 
-theorem isSOS_cs {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i)
+theorem isSumSq_cs {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i)
     (z : ι → MvPolynomial σ ℝ) :
-    IsSOS ((∑ i ∈ s, C (a i)) * (∑ i ∈ s, C (a i) * z i ^ 2) - (∑ i ∈ s, C (a i) * z i) ^ 2) := by
+    IsSumSq ((∑ i ∈ s, C (a i)) * (∑ i ∈ s, C (a i) * z i ^ 2) - (∑ i ∈ s, C (a i) * z i) ^ 2) := by
   rw [cs_identity]
-  exact IsSOS.sum _ fun i hi ↦ IsSOS.sum _ fun j hj ↦
-    (IsSOS.const (by have := ha i hi; have := ha j hj; positivity)).mul (IsSOS.sq _)
+  exact IsSumSq.sum fun i hi ↦ IsSumSq.sum fun j hj ↦
+    isSumSq_C_mul (by have := ha i hi; have := ha j hj; positivity) (IsSumSq.sq _)
 
 /-- **Jensen's inequality for the fourth power**, as a sum of squares: for `aᵢ ≥ 0`,
 `(∑ aᵢ)³ ∑ aᵢ zᵢ⁴ - (∑ aᵢ zᵢ)⁴` is a sum of squares. It is
 `(∑ a)² [(∑ a)(∑ a z⁴) - (∑ a z²)²] + (P - Q)(P + Q)` with `P = (∑ a)(∑ a z²)` and
 `Q = (∑ a z)²`, and `P - Q` is Cauchy–Schwarz. -/
-theorem isSOS_jensen {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i)
+theorem isSumSq_jensen {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i)
     (z : ι → MvPolynomial σ ℝ) :
-    IsSOS (C ((∑ i ∈ s, a i) ^ 3) * ∑ i ∈ s, C (a i) * z i ^ 4 - (∑ i ∈ s, C (a i) * z i) ^ 4) := by
+    IsSumSq (C ((∑ i ∈ s, a i) ^ 3) * ∑ i ∈ s, C (a i) * z i ^ 4 -
+      (∑ i ∈ s, C (a i) * z i) ^ 4) := by
   set A : MvPolynomial σ ℝ := ∑ i ∈ s, C (a i)
   set P := A * ∑ i ∈ s, C (a i) * z i ^ 2
   set Q := (∑ i ∈ s, C (a i) * z i) ^ 2
   have hA : C (∑ i ∈ s, a i) = A := map_sum C a s
-  have hAs : IsSOS A := by
+  have hAs : IsSumSq A := by
     rw [← hA]
-    exact IsSOS.const (sum_nonneg ha)
-  have h₁ := isSOS_cs s ha (fun i ↦ z i ^ 2)
-  have h₂ := isSOS_cs s ha z
-  have hP : IsSOS P := hAs.mul (IsSOS.sum _ fun i hi ↦ (IsSOS.const (ha i hi)).mul (IsSOS.sq _))
-  have hQ : IsSOS Q := IsSOS.sq _
-  have key := ((IsSOS.sq A).mul h₁).add (h₂.mul (hP.add hQ))
+    exact isSumSq_C (sum_nonneg ha)
+  have h₁ := isSumSq_cs s ha (fun i ↦ z i ^ 2)
+  have h₂ := isSumSq_cs s ha z
+  have hP : IsSumSq P := hAs.mul (IsSumSq.sum fun i hi ↦ isSumSq_C_mul (ha i hi) (IsSumSq.sq _))
+  have hQ : IsSumSq Q := IsSumSq.sq _
+  have key := ((IsSumSq.sq A).mul h₁).add (h₂.mul (hP.add hQ))
   convert key using 1
   rw [map_pow, hA]
   simp only [← pow_mul]
@@ -157,8 +158,8 @@ end PBiasedChars
 
 /-! ### The certificate -/
 
-variable [Fintype σ] [DecidableEq σ] {A : System σ ℝ} {U : Finset σ} {adj : σ → σ → Prop}
-  {k : ℝ}
+variable [Fintype σ] [DecidableEq σ] {A : System σ} {U : Finset σ} {adj : σ → σ → Prop}
+  {k : ℝ} {q : ℕ}
 
 /-- Characters for level `m` of the bipartite graph `adj` (see `BKS23/Biclique.lean`), with all
 sizes at most `W`, `λ = a² (k - d) - Δ ≥ 1/W`, and `Γ / λ ≤ c`. -/
@@ -190,11 +191,11 @@ variable {W c d : ℝ}
 
 /-- One level, with the common bound `c`: `e_m⁴ |y| ≤ |V| c⁴`. Level `0` is `|y| ≤ |V|`. -/
 theorem level_le (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
-    (hU : (U.card : ℝ) ≤ W) (hV : (Uᶜ.card : ℝ) ≤ W) {t m : ℕ} (hm : m ≤ t) (ht : (t : ℝ) ≤ W)
-    (hc : 1 ≤ c) (hcW : c ≤ W) (hdW : d ≤ W)
+    (hU : (U.card : ℝ) ≤ W) (hV : (Uᶜ.card : ℝ) ≤ W) (hk : |k| ≤ W) {t m : ℕ} (hm : m ≤ t)
+    (ht : (t : ℝ) ≤ W) (hc : 1 ≤ c) (hcW : c ≤ W) (hdW : d ≤ W)
     (hd : ∀ v ∈ Uᶜ, ((U.filter (adj · v)).card : ℝ) ≤ d)
     (hchar : ∀ m ∈ Icc 1 t, Nonempty (Characters U adj k d W c m)) :
-    DerivesN A (6 * t + 6) (W ^ (6 * t + 26))
+    Derives A (6 * t + 6) q (W ^ (6 * t + 26))
       (C (Uᶜ.card * c ^ 4) - esymmOn U m ^ 4 * ∑ v ∈ Uᶜ, X v) := by
   have hW0 : (0 : ℝ) ≤ W := by linarith
   have hc0 : (0 : ℝ) ≤ c := by linarith
@@ -205,9 +206,9 @@ theorem level_le (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
       _ = W ^ 5 := by ring
   rcases Nat.eq_zero_or_pos m with rfl | hm1
   · -- `|V| C⁴ - |y| = |V| (C⁴ - 1) + ∑_v (1 - y_v)`, with `1 - y = (1 - y)² - (y² - y)`.
-    have hone : ∀ v ∈ Uᶜ, DerivesN A (6 * t + 6) 5 (1 - X v) := by
+    have hone : ∀ v ∈ Uᶜ, Derives A (6 * t + 6) q 6 (1 - X v) := by
       intro v _
-      have h₁ := DerivesN.ofIsSOS A (IsSOS.sq (1 - X v)) (k := 6 * t + 6) (M := 4)
+      have h₁ := Derives.of_isSumSq A (q := q) (IsSumSq.sq (1 - X v)) (k := 6 * t + 6) (Z := 4)
         ((totalDegree_pow _ 2).trans (by
           have := (totalDegree_sub (1 : MvPolynomial σ ℝ) (X v)).trans
             (max_le (by simp) (by rw [totalDegree_X]))
@@ -215,24 +216,24 @@ theorem level_le (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
         ((coeffNorm1_pow_le _ 2).trans (by
           nlinarith [coeffNorm1_one_sub_X_le (σ := σ) v,
             coeffNorm1_nonneg (1 - X v : MvPolynomial σ ℝ)]))
-      exact ((h₁.add ((hA.bool.eq v).2.mono (by omega) le_rfl)).mono le_rfl
+      exact ((h₁.add ((hA.bool.eq v).neg.derives.mono (by omega) le_rfl)).mono le_rfl
         (by norm_num)).congr (by ring)
-    have h₁ := DerivesN.sum Uᶜ hone
+    have h₁ := Derives.sum Uᶜ hone
     have hc4 : (1 : ℝ) ≤ c ^ 4 := one_le_pow₀ hc
-    have h₂ := DerivesN.ofIsSOS A (IsSOS.const (mul_nonneg hV0 (sub_nonneg.2 hc4)))
-      (k := 6 * t + 6) (M := W ^ 5) (by rw [totalDegree_C]; omega) (by
+    have h₂ := Derives.of_isSumSq A (q := q) (isSumSq_C (mul_nonneg hV0 (sub_nonneg.2 hc4)))
+      (k := 6 * t + 6) (Z := W ^ 5) (by rw [totalDegree_C]; omega) (by
         rw [coeffNorm1_C, abs_of_nonneg (mul_nonneg hV0 (sub_nonneg.2 hc4))]
         nlinarith)
     refine ((h₁.add h₂).mono le_rfl ?_).congr ?_
     · rw [sum_const, nsmul_eq_mul]
-      have h3 : (5 : ℝ) ≤ W ^ 3 := le_pow_of_le_two_pow hW (by norm_num)
-      have : (Uᶜ.card : ℝ) * 5 ≤ W ^ 25 := by
-        calc (Uᶜ.card : ℝ) * 5 ≤ W * W ^ 3 := mul_le_mul hV h3 (by norm_num) hW0
+      have h3 : (6 : ℝ) ≤ W ^ 3 := le_pow_of_le_two_pow hW (by norm_num)
+      have : (Uᶜ.card : ℝ) * 6 ≤ W ^ 25 := by
+        calc (Uᶜ.card : ℝ) * 6 ≤ W * W ^ 3 := mul_le_mul hV h3 (by norm_num) hW0
           _ = W ^ 4 := by ring
           _ ≤ W ^ 25 := pow_le_pow_of_two_le hW (by omega)
       calc _ ≤ W ^ 26 := add_le_pow_succ hW this (pow_le_pow_of_two_le hW (by omega))
         _ ≤ _ := pow_le_pow_of_two_le hW (by omega)
-    · have he0 : esymmOn U 0 = 1 := by simp [esymmOn]
+    · have he0 : esymmOn U 0 = 1 := by simp [esymmOn_eq]
       have hsum : ∑ v ∈ Uᶜ, (1 - X v : MvPolynomial σ ℝ) = (Uᶜ.card : MvPolynomial σ ℝ) -
           ∑ v ∈ Uᶜ, X v := by
         rw [sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one]
@@ -243,13 +244,13 @@ theorem level_le (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
       ring
   · obtain ⟨ch⟩ := hchar m (mem_Icc.2 ⟨hm1, hm⟩)
     have hmW : (m : ℝ) ≤ W := (Nat.cast_le.2 hm).trans ht
-    have hl := hA.level hW hU hV hmW ch.abs_a_le ch.Γ_nonneg ch.Γ_le ch.Δ_nonneg ch.Δ_le hdW
-      ch.abs_u_le ch.full ch.diag ch.off hd ch.lam_pos ch.one_le_lam
+    have hl := hA.level (q := q) hW hU hV hmW ch.abs_a_le ch.Γ_nonneg ch.Γ_le ch.Δ_nonneg ch.Δ_le
+      hdW ch.abs_u_le ch.full ch.diag ch.off hd ch.lam_pos ch.one_le_lam hk
     set r := ch.Γ / (ch.a ^ 2 * (k - d) - ch.Δ)
     have hr0 : 0 ≤ r := div_nonneg ch.Γ_nonneg ch.lam_pos.le
     have hr4 : r ^ 4 ≤ c ^ 4 := pow_le_pow_left₀ hr0 ch.ratio_le 4
     have hgap : 0 ≤ (Uᶜ.card : ℝ) * (c ^ 4 - r ^ 4) := mul_nonneg hV0 (sub_nonneg.2 hr4)
-    have h₂ := DerivesN.ofIsSOS A (IsSOS.const hgap) (k := 6 * t + 6) (M := W ^ 5)
+    have h₂ := Derives.of_isSumSq A (q := q) (isSumSq_C hgap) (k := 6 * t + 6) (Z := W ^ 5)
       (by rw [totalDegree_C]; omega) (by
         rw [coeffNorm1_C, abs_of_nonneg hgap]
         nlinarith [pow_nonneg hr0 4])
@@ -264,13 +265,13 @@ theorem level_le (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
 
 /-- **The biclique certificate** [BKS23, `thm:certification-density-half`,
 `thm:certification-large-p` (2)]: `|x|^(4t) |y| ≤ F_t⁴ |V| c⁴` in degree `8t + 6`, where
-`F_t = ∑_{m ≤ t} a(t, m) ≤ (2t + 1)^t` (`SoS.sum_stirlingCoeff_le`). -/
+`F_t = ∑_{m ≤ t} a(t, m) ≤ (2t + 1)^t` (`BKS23.sum_stirlingCoeff_le`). -/
 theorem certificate (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
-    (hU : (U.card : ℝ) + 1 ≤ W) (hV : (Uᶜ.card : ℝ) ≤ W) {t : ℕ} (ht : 2 * (t : ℝ) + 1 ≤ W)
-    (hc : 1 ≤ c) (hcW : c ≤ W) (hdW : d ≤ W)
+    (hU : (U.card : ℝ) + 1 ≤ W) (hV : (Uᶜ.card : ℝ) ≤ W) (hk : |k| ≤ W) {t : ℕ}
+    (ht : 2 * (t : ℝ) + 1 ≤ W) (hc : 1 ≤ c) (hcW : c ≤ W) (hdW : d ≤ W)
     (hd : ∀ v ∈ Uᶜ, ((U.filter (adj · v)).card : ℝ) ≤ d)
     (hchar : ∀ m ∈ Icc 1 t, Nonempty (Characters U adj k d W c m)) :
-    DerivesN A (8 * t + 6) (W ^ (15 * t + 28))
+    Derives A (8 * t + 6) q (W ^ (15 * t + 28))
       (C ((∑ m ∈ range (t + 1), (stirlingCoeff t m : ℝ)) ^ 4 * Uᶜ.card * c ^ 4) -
         (∑ u ∈ U, X u) ^ (4 * t) * ∑ v ∈ Uᶜ, X v) := by
   set a : ℕ → ℝ := fun m ↦ (stirlingCoeff t m : ℝ) with hadef
@@ -313,16 +314,16 @@ theorem certificate (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
   have hY : coeffNorm1 Y ≤ W := (coeffNorm1_sum_le _ _).trans (by simpa [coeffNorm1_X] using hV)
   have hYd : Y.totalDegree ≤ 1 := totalDegree_finsetSum_le fun i _ ↦ by rw [totalDegree_X]
   -- (F2) `∑_m a(t, m) (|V| c⁴ - e_m⁴ |y|) ≥ 0`, times `F³`.
-  have h₂ := DerivesN.sum (range (t + 1)) fun m hm ↦
-    (hA.level_le hW hU' hV (mem_range_succ_iff.1 hm) ht' hc hcW hdW hd hchar).smul (ha0 m)
-  have h₂' := (h₂.smul (pow_nonneg hF0 3)).mono (k' := 8 * t + 6) (by omega)
-    (M' := W ^ (10 * t + 26)) (by
+  have h₂ := Derives.sum (range (t + 1)) fun m hm ↦ Derives.C_mul (ha0 m)
+    (hA.level_le (q := q) hW hU' hV hk (mem_range_succ_iff.1 hm) ht' hc hcW hdW hd hchar)
+  have h₂' := (h₂.C_mul (pow_nonneg hF0 3)).mono (k' := 8 * t + 6) (by omega)
+    (Z' := W ^ (10 * t + 26)) (by
       rw [← sum_mul]
       calc F ^ 3 * (F * W ^ (6 * t + 26)) ≤ (W ^ t) ^ 3 * (W ^ t * W ^ (6 * t + 26)) := by
             gcongr
         _ = W ^ (10 * t + 26) := by ring)
   -- (F3) Jensen, times `|y| ≥ 0`.
-  have hJ := isSOS_jensen (range (t + 1)) (fun m _ ↦ ha0 m) (esymmOn U)
+  have hJ := isSumSq_jensen (range (t + 1)) (fun m _ ↦ ha0 m) (esymmOn U)
   set Q := C (F ^ 3) * ∑ m ∈ range (t + 1), C (a m) * esymmOn U m ^ 4 - E ^ 4 with hQdef
   have hQ : coeffNorm1 Q ≤ W ^ (8 * t + 1) := by
     refine (coeffNorm1_sub_le _ _).trans (add_le_pow_succ hW ?_ ?_)
@@ -350,13 +351,13 @@ theorem certificate (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
     exact totalDegree_finsetSum_le fun m hm ↦ (totalDegree_mul _ _).trans (by
       rw [totalDegree_C, zero_add]
       exact (totalDegree_pow _ 4).trans (by have := hed m hm; omega))
-  have hyv : ∀ v ∈ Uᶜ, DerivesN A 2 5 (X v) := fun v _ ↦ by
-    have := hA.bool.nonneg {v}
+  have hyv : ∀ v ∈ Uᶜ, Derives A 2 q 5 (X v) := fun v _ ↦ by
+    have := hA.bool.nonneg (q := q) {v}
     rw [card_singleton] at this
     simp only [xS, prod_singleton] at this
     exact this.mono le_rfl (by norm_num)
-  have h₃ := (DerivesN.sum Uᶜ fun v hv ↦ (hyv v hv).mulSOS hJ).mono (k' := 8 * t + 6)
-    (by omega) (M' := W ^ (8 * t + 5)) (by
+  have h₃ := (Derives.sum Uᶜ fun v hv ↦ Derives.mul_left hJ (hyv v hv)).mono (k' := 8 * t + 6)
+    (by omega) (Z' := W ^ (8 * t + 5)) (by
       have h5 : (5 : ℝ) ≤ W ^ 3 := le_pow_of_le_two_pow hW (by norm_num)
       have := sum_le_pow hW Uᶜ (a := 8 * t + 4) (c := 1) (f := fun _ ↦ coeffNorm1 Q * 5)
         (fun _ _ ↦ by
@@ -405,22 +406,26 @@ theorem certificate (hA : Axioms A U adj k) [DecidableRel adj] (hW : 2 ≤ W)
       ((hEp 3).trans (by omega)))
     · exact (totalDegree_mul _ _).trans (by have := hsp (2 * t); omega)
     · exact (totalDegree_mul _ _).trans (by have := hsp t; have := hEp 2; omega)
-  have h₅ := (hst.mul r).2.mono (k' := 8 * t + 6) (by omega) (M' := W ^ (15 * t + 12)) (by
-    have h1 := add_one_sq_le_pow hW (coeffNorm1_nonneg r) hr
-    have h2 : Boolean.powNorm U.card t ≤ W ^ (3 * t + 2) := by
-      unfold Boolean.powNorm
-      have hN : (U.card : ℝ) + 1 ≤ W := hU
-      have h4t : 4 * (t : ℝ) ^ 2 ≤ W ^ 2 := by
-        calc 4 * (t : ℝ) ^ 2 ≤ (2 * t + 1) ^ 2 := by nlinarith
-          _ ≤ W ^ 2 := pow_le_pow_left₀ (by positivity) ht 2
-      calc 4 * (t : ℝ) ^ 2 * ((U.card : ℝ) + 1) ^ (2 * t) * (2 * t + 1) ^ t
-          ≤ W ^ 2 * W ^ (2 * t) * W ^ t := by
-            gcongr
-        _ = W ^ (3 * t + 2) := by ring
-    calc (coeffNorm1 r + 1) ^ 2 * Boolean.powNorm U.card t
-        ≤ W ^ (2 * (6 * t + 4) + 2) * W ^ (3 * t + 2) :=
-          mul_le_mul h1 h2 (Boolean.powNorm_nonneg _ _) (pow_nonneg_of_two_le hW _)
-      _ = W ^ (15 * t + 12) := by ring)
+  have h₅ := (DerivesEq.mul_left r hst).neg.derives (q := q) |>.mono (k' := 8 * t + 6)
+    (by omega) (Z' := W ^ (15 * t + 12)) (by
+    -- `t (t - 1) |U|^(t-1) ≤ W^(t + 2)`.
+    have htt0 : 0 ≤ (t : ℝ) * (t - 1) := by
+      rcases Nat.eq_zero_or_pos t with h | h
+      · simp [h]
+      · have : (1 : ℝ) ≤ t := by exact_mod_cast h
+        nlinarith
+    have htt : (t : ℝ) * (t - 1) ≤ W ^ 2 := by nlinarith
+    have hUp : (U.card : ℝ) ^ (t - 1) ≤ W ^ t :=
+      (pow_le_pow_left₀ (Nat.cast_nonneg _) hU' _).trans (pow_le_pow_of_two_le hW (by omega))
+    have h2 : (t : ℝ) * (t - 1) * U.card ^ (t - 1) ≤ W ^ (t + 2) := by
+      calc (t : ℝ) * (t - 1) * U.card ^ (t - 1) ≤ W ^ 2 * W ^ t :=
+            mul_le_mul htt hUp (by positivity) (pow_nonneg_of_two_le hW _)
+        _ = W ^ (t + 2) := by ring
+    calc coeffNorm1 r * ((t : ℝ) * (t - 1) * U.card ^ (t - 1))
+        ≤ W ^ (6 * t + 4) * W ^ (t + 2) :=
+          mul_le_mul hr h2 (by positivity) (pow_nonneg_of_two_le hW _)
+      _ = W ^ (7 * t + 6) := by ring
+      _ ≤ W ^ (15 * t + 12) := pow_le_pow_of_two_le hW (by omega))
   -- Assembly.
   refine ((h₂'.add h₃).add h₅).mono le_rfl ?_ |>.congr ?_
   · exact add_le_pow_succ hW (add_le_pow_succ hW (pow_le_pow_of_two_le hW (by omega))
@@ -512,7 +517,7 @@ level `m = 1, …, t` with `λ_m = ((1-p)/p)^m (k - d) - Δ m ≥ 1/W` and
 For `p = 1/2` the characters are `±1` and `λ_m = k - d - Δ m`. -/
 theorem Axioms.certificate_pBiased (hA : Axioms A U adj k) {W c d : ℝ} {t : ℕ} {Δ : ℕ → ℝ}
     (hp : 0 < p) (hp1 : p < 1) (hW : 2 ≤ W) (hU : (U.card : ℝ) + 1 ≤ W)
-    (hV : (Uᶜ.card : ℝ) ≤ W) (ht : 2 * (t : ℝ) + 1 ≤ W) (hc : 1 ≤ c) (hcW : c ≤ W)
+    (hV : (Uᶜ.card : ℝ) ≤ W) (hk : |k| ≤ W) (ht : 2 * (t : ℝ) + 1 ≤ W) (hc : 1 ≤ c) (hcW : c ≤ W)
     (hdW : d ≤ W) (hd : ∀ v ∈ Uᶜ, ((U.filter (adj · v)).card : ℝ) ≤ d)
     (hMW : ∀ m ∈ Icc 1 t, charMax p ^ m ≤ W) (hΓW : ∀ m ∈ Icc 1 t, Uᶜ.card * charMax p ^ m ≤ W)
     (hΔ : ∀ m ∈ Icc 1 t, 0 ≤ Δ m ∧ Δ m ≤ W)
@@ -521,10 +526,10 @@ theorem Axioms.certificate_pBiased (hA : Axioms A U adj k) {W c d : ℝ} {t : �
     (hlam : ∀ m ∈ Icc 1 t, 1 ≤ W * (((1 - p) / p) ^ m * (k - d) - Δ m))
     (hratio : ∀ m ∈ Icc 1 t,
       Uᶜ.card * charMax p ^ m / (((1 - p) / p) ^ m * (k - d) - Δ m) ≤ c) :
-    DerivesN A (8 * t + 6) (W ^ (15 * t + 28))
+    Derives A (8 * t + 6) q (W ^ (15 * t + 28))
       (C ((∑ m ∈ range (t + 1), (stirlingCoeff t m : ℝ)) ^ 4 * Uᶜ.card * c ^ 4) -
         (∑ u ∈ U, X u) ^ (4 * t) * ∑ v ∈ Uᶜ, X v) :=
-  hA.certificate hW hU hV ht hc hcW hdW hd fun m hm ↦
+  hA.certificate hW hU hV hk ht hc hcW hdW hd fun m hm ↦
     ⟨pBiased hp hp1 (hMW m hm) (hΓW m hm) (hΔ m hm).1 (hΔ m hm).2 (hbal m hm) (hlam m hm)
       (hratio m hm)⟩
 

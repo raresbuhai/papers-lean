@@ -1238,7 +1238,7 @@ private theorem reference_quadratic_variance (D : Reference n k d) (st : FilterS
     dsimp only [x, t, b, qform]
     ring
   have hmy : E y = E x + qform A δ := by
-    rw [hy, E.map_add, E.map_sub, E.map_smul, E.map_smul, ht0, hE]
+    rw [hy, map_add E, map_sub E, map_smul E, map_smul E, ht0, hE]
     simp only [smul_eq_mul, mul_zero, mul_one, sub_zero]
   have hvar : E (fun l ↦ (y l - E y) ^ 2) ≤
       (9 / 8 : ℝ) * E (fun l ↦ (x l - E x) ^ 2) + 36 * E (t ^ 2) := by
@@ -1250,7 +1250,7 @@ private theorem reference_quadratic_variance (D : Reference n k d) (st : FilterS
         change (x l - 2 * t l + qform A δ * 1 - (E x + qform A δ)) ^ 2 ≤
           (9 / 8 : ℝ) * (x l - E x) ^ 2 + 36 * t l ^ 2
         nlinarith only [sq_nonneg (x l - E x + 16 * t l)]
-      _ = _ := by rw [E.map_add, E.map_smul, E.map_smul]; rfl
+      _ = _ := by rw [map_add E, map_smul E, map_smul E]; rfl
   have ht2 : E (t ^ 2) = qform (st.frame * D.cov * st.frameᵀ) b := by
     rw [qform_conjugate, reference_cov_qform]
     change (D.reference.card : ℝ)⁻¹ * (∑ l ∈ D.reference, t l ^ 2) = _
@@ -2026,7 +2026,7 @@ private theorem pass_quadratic_mean_shift (D : Reference n k d) (st : FilterStat
     dsimp only [f, t]
     ring
   have hG : E g = (A * M).trace + qform A δ := by
-    rw [hg, E.map_add, E.map_sub, E.map_smul, E.map_smul, ht, hM,
+    rw [hg, map_add E, map_sub E, map_smul E, map_smul E, ht, hM,
       FilterAux.average_one D.reference hi.1.2.2.2.2.1]
     simp only [smul_eq_mul, mul_zero, mul_one, sub_zero]
   change (W⁻¹ * (∑ l ∈ D.block, st.weights l *

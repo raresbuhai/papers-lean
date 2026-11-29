@@ -136,7 +136,7 @@ theorem childNode_valid {m W ℓ : ℕ} {nd : Node} (hv : S.Valid m W ℓ nd) (h
   have hj : j ≤ W := by
     obtain ⟨i, hi⟩ : ∃ i, (Q₁.coeff j).coeff i ≠ 0 := by
       by_contra h
-      exact h0 (Polynomial.ext fun i ↦ by by_contra hi; exact h ⟨i, hi⟩)
+      exact h0 (by ext i; by_contra hi; exact h ⟨i, hi⟩)
     exact Nat.lt_succ_iff.mp (S.lt_of_coeff_coeff_toBP_ne_zero hi).1
   have hc := congrArg (fun P ↦ P.coeff j) hv'
   simp only [coeff_C_mul, RR.child_coeff] at hc

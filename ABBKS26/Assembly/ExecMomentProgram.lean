@@ -34,11 +34,43 @@ structure MomentCode where
 
 /-- Both the degree-two solver call and recovery retain the original rational sample. -/
 def momentL (M : MomentCode) (q : MomentInput) : List SoS.Solver.RawPoly :=
-  M.recover (q, SoS.Core.core (M.prepare q))
+  M.recover (q, SoS.Solver.Core.core (M.prepare q))
+
+/-- The rational polynomial that a list of terms stands for; its real image is
+`SoS.Solver.RawPoly.toPoly` (`toReal_ratPoly`). -/
+noncomputable def ratPoly (n : ℕ) (p : SoS.Solver.RawPoly) : QPoly n :=
+  (p.map fun t ↦ MvPolynomial.C t.2 * ∏ i : Fin n, MvPolynomial.X i ^ t.1.getD i 0).sum
+
+@[simp] theorem toReal_ratPoly (n : ℕ) (p : SoS.Solver.RawPoly) :
+    toReal (ratPoly n p) = p.toPoly n := by
+  simp only [ratPoly, SoS.Solver.RawPoly.toPoly, toReal, map_list_sum, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro t _
+  simp
+
+/-- `ratPoly` as a sum of monomials, as `SoS.Solver.Poly.toPoly_eq_sum`. -/
+theorem ratPoly_eq_sum (n : ℕ) (p : SoS.Solver.RawPoly) :
+    ratPoly n p = (p.map fun t ↦ MvPolynomial.monomial
+      (SoS.Solver.Mono.toFinsupp n (SoS.Solver.Poly.expo n t.1)) t.2).sum := by
+  apply MvPolynomial.map_injective (algebraMap ℚ ℝ) (algebraMap ℚ ℝ).injective
+  change toReal _ = toReal _
+  rw [toReal_ratPoly, SoS.Solver.Poly.toPoly_eq_sum, toReal, map_list_sum, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro t _
+  simp [MvPolynomial.map_monomial]
+
+/-- The coefficients of `ratPoly`, as `SoS.Solver.Poly.coeff_toPoly`. -/
+theorem coeff_ratPoly {n : ℕ} (p : SoS.Solver.RawPoly) {m : List ℕ} (hm : m.length = n) :
+    (ratPoly n p).coeff (SoS.Solver.Mono.toFinsupp n m) = SoS.Solver.Poly.coeff n p m := by
+  apply Rat.cast_injective (α := ℝ)
+  rw [← SoS.Solver.Poly.coeff_toPoly p hm, ← toReal_ratPoly, toReal, MvPolynomial.coeff_map]
+  rfl
 
 noncomputable def momentProc (M : MomentCode) : MomentProc :=
   fun x N J w ε fuel r ↦
-    ((momentL M ((pointsOf x, indexList N, J.sort (· ≤ ·), w, ε), fuel)).getD r []).toPoly _
+    ratPoly _ ((momentL M ((pointsOf x, indexList N, J.sort (· ≤ ·), w, ε), fuel)).getD r [])
 
 /-- A sharper sufficient budget than the coarse original `MomentContract` hypothesis. -/
 noncomputable def momentFuel (n d : ℕ) (J : Finset ℕ) : ℕ :=
@@ -55,7 +87,7 @@ def MomentAdequate (run : MomentProc) : Prop :=
     (∀ j, sqnorm (D.model.mean j) ≤ 2 / w) →
     (∀ j, LE (D.model.cov j) ((1.1 / (w : ℝ)) • (1 : Mat d))) →
     momentFuel n d J ≤ fuel →
-    Certified D.model (fun r ↦ SoS.toReal (run x D.block J w ε fuel r)) J
+    Certified D.model (fun r ↦ toReal (run x D.block J w ε fuel r)) J
       (fun r ↦ 250 * ε * momentBudget w r + 3 * θ ^ 2 * momentBudget w r)
 
 namespace MomentProgram
@@ -93,7 +125,7 @@ def scale (c : ℚ) (p : RawPoly) : RawPoly := p.map fun t ↦ (t.1, c * t.2)
 
 /-- Sequential multiplication bounds coefficient bits linearly in the order. -/
 def power (d : ℕ) (p : RawPoly) (r : ℕ) : RawPoly :=
-  (fun q ↦ SoS.Coords.mulRaw d q p)^[r] (constant 1)
+  (fun q ↦ SoS.Solver.Coords.mulRaw d q p)^[r] (constant 1)
 
 def linear (d : ℕ) (x : Vector) : RawPoly :=
   (List.range d).map fun i ↦ (unitExp d i 1, x.getD i 0)
@@ -103,7 +135,7 @@ def normSq (d : ℕ) : RawPoly :=
 
 /-- Exactly the offsets in `Robust.momentGramOffset`, without real coefficients. -/
 def gramOffset (n d : ℕ) (J : List ℕ) (a : ℕ) : ℕ :=
-  n + ((J.take a).map fun r ↦ (SoS.Mono.all d r).length ^ 2).sum
+  n + ((J.take a).map fun r ↦ (SoS.Solver.Mono.all d r).length ^ 2).sum
 
 def numVars (n d : ℕ) (J : List ℕ) : ℕ := gramOffset n d J J.length
 
@@ -113,11 +145,11 @@ def budget (w : ℚ) (r : ℕ) : ℚ := 4 * (20 * r / w) ^ r
 /-- The coefficient of `v^μ` in the row-major Gram factor expansion.
 The column index is shared by the two entries; both row indices range independently. -/
 def gramCoeff (v d start r : ℕ) (μ : List ℕ) : RawPoly :=
-  let L := SoS.Mono.all d r
+  let L := SoS.Solver.Mono.all d r
   L.zipIdx.flatMap fun a ↦ L.zipIdx.flatMap fun b ↦
-    if SoS.Poly.addE d a.1 b.1 = μ then
+    if SoS.Solver.Poly.addE d a.1 b.1 = μ then
       (List.range L.length).map fun c ↦
-        (SoS.Poly.addE v (unitExp v (start + a.2 * L.length + c) 1)
+        (SoS.Solver.Poly.addE v (unitExp v (start + a.2 * L.length + c) 1)
           (unitExp v (start + b.2 * L.length + c) 1), 1)
     else []
 
@@ -126,23 +158,29 @@ def coefficient (d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ)
     (a : ℕ) (μ : List ℕ) : RawPoly :=
   let r := J.getD a 0
   let v := numVars pts.length d J
-  constant (budget w r * pts.length * SoS.Poly.coeff d (power d (normSq d) r) μ) ++
+  constant (budget w r * pts.length * SoS.Solver.Poly.coeff d (power d (normSq d) r) μ) ++
     (pts.zipIdx.map fun p ↦
-      (unitExp v p.2 1, -SoS.Poly.coeff d (power d (linear d p.1) (2 * r)) μ)) ++
+      (unitExp v p.2 1, -SoS.Solver.Poly.coeff d (power d (linear d p.1) (2 * r)) μ)) ++
     scale (-1) (gramCoeff v d (gramOffset pts.length d J a) r μ)
 
-/-- Explicit ball, weight interval, mass, and paired coefficient constraints, in that order. -/
-def constraints (d : ℕ) (pts : Points) (J : List ℕ) (w ε ball : ℚ) : List RawPoly :=
+/-- The inequalities: the explicit ball, the weight intervals, and the mass, in that order. -/
+def inequalities (d : ℕ) (pts : Points) (J : List ℕ) (ε ball : ℚ) : List RawPoly :=
   let v := numVars pts.length d J
   [constant ball ++ (List.range v).map (fun i ↦ (unitExp v i 2, -1))] ++
     (List.range pts.length).flatMap (fun i ↦
       [[(unitExp v i 1, 1)], constant 1 ++ [(unitExp v i 1, -1)]]) ++
     [(List.range pts.length).map (fun i ↦ (unitExp v i 1, 1)) ++
-      constant (-((1 - ε) * pts.length))] ++
-    (List.range J.length).flatMap (fun a ↦
-      (SoS.Mono.all d (2 * J.getD a 0)).flatMap fun μ ↦
-        let c := coefficient d pts J w a μ
-        [c, scale (-1) c])
+      constant (-((1 - ε) * pts.length))]
+
+/-- The equalities: one coefficient equation per order and monomial of twice that degree. -/
+def equalities (d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ) : List RawPoly :=
+  (List.range J.length).flatMap fun a ↦
+    (SoS.Solver.Mono.all d (2 * J.getD a 0)).map (coefficient d pts J w a)
+
+/-- The inequality and equality constraints of the moment program. -/
+def constraints (d : ℕ) (pts : Points) (J : List ℕ) (w ε ball : ℚ) :
+    List RawPoly × List RawPoly :=
+  (inequalities d pts J ε ball, equalities d pts J w)
 
 /-- A dyadic ball whose exponent is polynomial in data bits and the largest order. -/
 def ball (a : MomentArgs) : ℚ :=
@@ -155,8 +193,9 @@ def problem (a : MomentArgs) : Problem :=
   let J := orders a
   (numVars pts.length d J, 2, constraints d pts J a.2.2.2.1 a.2.2.2.2 (ball a), [], [])
 
-/-- The fallback also has degree two and an explicit ball in zero numVars. -/
-def fallback : Problem := (0, 2, [constant 1], [], [])
+/-- The fallback also has degree two, one variable, and the explicit ball `1 - x²`. -/
+def fallback : Problem :=
+  (1, 2, ([constant 1 ++ (List.range 1).map (fun i ↦ (unitExp 1 i 2, -1))], []), [], [])
 
 def guardedProblem (q : MomentInput) : Problem :=
   if enabled q then problem q.1 else fallback
@@ -172,9 +211,9 @@ def prepare (q : MomentInput) : SoS.Solver.Input × ℕ :=
   ((guardedProblem q, accuracy q, accuracy q),
     ((SoS.Solver.encProblem (guardedProblem q)).length + 2) ^ 3)
 
-/-- Read a degree-one pseudo-moment and clip it in rational arithmetic. -/
+/-- Read a degree-one pseudo-moment and clip it in rational arithmetic (`none` reads as `0`). -/
 def readWeight (v : ℕ) (out : SoS.Solver.Output) (i : ℕ) : ℚ :=
-  min (max (SoS.Poly.coeff v out (unitExp v i 1)) 0) 1
+  min (max (SoS.Solver.Poly.coeff v (out.getD []) (unitExp v i 1)) 0) 1
 
 /-- Normalized rational moments; the solver's rational rounding is retained exactly. -/
 def recover (qout : MomentInput × SoS.Solver.Output) : List RawPoly :=
@@ -291,18 +330,17 @@ theorem accuracy_pos (q : MomentInput) : 0 < accuracy q := by
 
 /-- Constant lists have their advertised polynomial value in every dimension. -/
 theorem constant_toPoly (v : ℕ) (c : ℚ) :
-    (constant c).toPoly v = C c := by
+    (constant c).toPoly v = C (c : ℝ) := by
   simp [constant, SoS.Solver.RawPoly.toPoly]
 
 /-- Scaling a raw polynomial scales its interpretation, with duplicate terms retained. -/
 theorem scale_toPoly (v : ℕ) (c : ℚ) (p : RawPoly) :
-    (scale c p).toPoly v = C c * p.toPoly v := by
-  simp only [scale, SoS.Solver.RawPoly.toPoly, List.map_map,
-    ← List.sum_map_mul_left]
+    (scale c p).toPoly v = C (c : ℝ) * p.toPoly v := by
+  simp only [scale, SoS.Solver.RawPoly.toPoly, List.map_map, ← List.sum_map_mul_left]
   congr 1
   apply List.map_congr_left
   intro t _
-  simp [mul_assoc]
+  simp [mul_assoc, Rat.cast_mul, C_mul]
 
 /-- Sequential raw powers agree with polynomial powers. -/
 theorem power_toPoly (d : ℕ) (p : RawPoly) (r : ℕ) :
@@ -310,46 +348,46 @@ theorem power_toPoly (d : ℕ) (p : RawPoly) (r : ℕ) :
   induction r with
   | zero => simp [power, constant_toPoly]
   | succ r ih =>
-    rw [power, Function.iterate_succ_apply', SoS.Coords.toPoly_mulRaw]
+    rw [power, Function.iterate_succ_apply', SoS.Solver.Coords.toPoly_mulRaw]
     change (power d p r).toPoly d * p.toPoly d = _
     rw [ih, pow_succ]
 
 /-- A dense single-variable exponent vector decodes to the corresponding finitely supported one. -/
 theorem unitExp_toFinsupp (v i e : ℕ) (hi : i < v) :
-    SoS.Mono.toFinsupp v (unitExp v i e) = Finsupp.single ⟨i, hi⟩ e := by
+    SoS.Solver.Mono.toFinsupp v (unitExp v i e) = Finsupp.single ⟨i, hi⟩ e := by
   ext j
   simp [unitExp, List.getD_eq_getElem?_getD, Finsupp.single_apply, Fin.ext_iff,
     eq_comm]
 
 /-- Interpreting a singleton term needs only an in-range variable index. -/
 theorem unit_toPoly (v i e : ℕ) (c : ℚ) (hi : i < v) :
-    SoS.Solver.RawPoly.toPoly v [(unitExp v i e, c)] = C c * X ⟨i, hi⟩ ^ e := by
-  rw [SoS.Poly.toPoly_eq_sum']
-  simp [SoS.Poly.termPoly, unitExp_toFinsupp v i e hi, X_pow_eq_monomial,
+    SoS.Solver.RawPoly.toPoly v [(unitExp v i e, c)] = C (c : ℝ) * X ⟨i, hi⟩ ^ e := by
+  rw [SoS.Solver.Poly.toPoly_eq_sum']
+  simp [SoS.Solver.Poly.termPoly, unitExp_toFinsupp v i e hi, X_pow_eq_monomial,
     C_mul_monomial]
 
 /-- The finite variable decoder, followed by the natural-index embedding. -/
 noncomputable def decode (v : ℕ) (p : RawPoly) : Rounding.NPoly :=
-  rename Fin.val (SoS.toReal (p.toPoly v))
+  rename Fin.val (p.toPoly v)
 
 theorem decode_constant (v : ℕ) (c : ℚ) : decode v (constant c) = C (c : ℝ) := by
-  simp [decode, constant_toPoly, SoS.toReal]
+  simp [decode, constant_toPoly]
 
 theorem decode_append (v : ℕ) (p q : RawPoly) :
     decode v (p ++ q) = decode v p + decode v q := by
-  simp [decode, SoS.Poly.toPoly_append, SoS.toReal_add]
+  simp [decode, SoS.Solver.Poly.toPoly_append]
 
 theorem decode_scale (v : ℕ) (c : ℚ) (p : RawPoly) :
     decode v (scale c p) = C (c : ℝ) * decode v p := by
-  simp [decode, scale_toPoly, SoS.toReal]
+  simp [decode, scale_toPoly]
 
 theorem decode_unit (v i e : ℕ) (c : ℚ) (hi : i < v) :
     decode v [(unitExp v i e, c)] = C (c : ℝ) * X i ^ e := by
-  simp [decode, unit_toPoly v i e c hi, SoS.toReal]
+  simp [decode, unit_toPoly v i e c hi]
 
 /-- The raw linear form uses every coordinate once, with zero-padding for short rows. -/
 theorem linear_toPoly (d : ℕ) (x : Vector) :
-    (linear d x).toPoly d = ∑ i : Fin d, C (x.getD i.val 0) * X i := by
+    (linear d x).toPoly d = ∑ i : Fin d, C ((x.getD i.val 0 : ℚ) : ℝ) * X i := by
   have h : linear d x = List.ofFn (fun i : Fin d ↦ (unitExp d i.val 1, x.getD i.val 0)) := by
     apply List.ext_getElem (by simp [linear])
     intro i hi hi'
@@ -372,27 +410,26 @@ theorem normSq_toPoly (d : ℕ) : (normSq d).toPoly d = ∑ i : Fin d, X i ^ 2 :
   intro i _
   have ht := unit_toPoly d i.val 2 1 i.isLt
   simpa only [Function.comp_def, SoS.Solver.RawPoly.toPoly, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, add_zero, C_1, one_mul] using ht
+    List.sum_cons, List.sum_nil, add_zero, Rat.cast_one, C_1, one_mul] using ht
 
 /-- Coefficient reading commutes with the rational-to-real map. -/
 theorem coeff_real (d : ℕ) (p : RawPoly) (μ : List ℕ) (hμ : μ.length = d) :
-    (SoS.Poly.coeff d p μ : ℝ) =
-      (SoS.toReal (p.toPoly d)).coeff (SoS.Mono.toFinsupp d μ) := by
-  rw [← SoS.Poly.coeff_toPoly p hμ]
-  simp [SoS.toReal, coeff_map]
+    (SoS.Solver.Poly.coeff d p μ : ℝ) =
+      (p.toPoly d).coeff (SoS.Solver.Mono.toFinsupp d μ) :=
+  (SoS.Solver.Poly.coeff_toPoly p hμ).symm
 
 /-- The decoder respects termwise products. -/
 theorem decode_mul (v : ℕ) (p q : RawPoly) :
-    decode v (SoS.Coords.mulRaw v p q) = decode v p * decode v q := by
-  simp [decode, SoS.Coords.toPoly_mulRaw, SoS.toReal]
+    decode v (SoS.Solver.Coords.mulRaw v p q) = decode v p * decode v q := by
+  simp [decode, SoS.Solver.Coords.toPoly_mulRaw]
 
 /-- Two unit exponents give the product of the two indexed unknowns. -/
 theorem decode_pair (v i j : ℕ) (hi : i < v) (hj : j < v) :
-    decode v [(SoS.Poly.addE v (unitExp v i 1) (unitExp v j 1), 1)] =
+    decode v [(SoS.Solver.Poly.addE v (unitExp v i 1) (unitExp v j 1), 1)] =
       X i * X j := by
   have h := decode_mul v [(unitExp v i 1, 1)] [(unitExp v j 1, 1)]
   rw [decode_unit v i 1 1 hi, decode_unit v j 1 1 hj] at h
-  simpa [SoS.Coords.mulRaw] using h
+  simpa [SoS.Solver.Coords.mulRaw] using h
 
 /-- Flattening a raw list program becomes a finite sum under interpretation. -/
 theorem decode_flatMap {α : Type} (v : ℕ) (l : List α) (f : α → RawPoly) :
@@ -442,8 +479,8 @@ theorem decode_map_list {α : Type} (v : ℕ) (l : List α) (f : α → List ℕ
 
 /-- Prefix blocks fit within the total allocated variable count. -/
 theorem gram_block (n d : ℕ) (J : List ℕ) (a : ℕ) (ha : a < J.length) :
-    gramOffset n d J a + (SoS.Mono.all d (J.getD a 0)).length ^ 2 ≤ numVars n d J := by
-  let sizes := J.map fun r ↦ (SoS.Mono.all d r).length ^ 2
+    gramOffset n d J a + (SoS.Solver.Mono.all d (J.getD a 0)).length ^ 2 ≤ numVars n d J := by
+  let sizes := J.map fun r ↦ (SoS.Solver.Mono.all d r).length ^ 2
   have hlen : a < sizes.length := by simpa [sizes] using ha
   have hsplit := List.sum_take_add_sum_drop sizes (a + 1)
   have hstep := List.sum_take_succ sizes a hlen
@@ -460,30 +497,30 @@ theorem gram_index (v start m a c : ℕ) (ha : a < m) (hc : c < m)
 
 /-- The Gram coefficient loops match the coefficient of the analytic square expansion. -/
 theorem gramCoeff_decode (v d start r : ℕ) (μ : List ℕ) (hμ : μ.length = d)
-    (hblock : start + (SoS.Mono.all d r).length ^ 2 ≤ v) :
+    (hblock : start + (SoS.Solver.Mono.all d r).length ^ 2 ≤ v) :
     decode v (gramCoeff v d start r μ) =
-      (Rounding.gram start (Rounding.monos d r)).coeff (SoS.Mono.toFinsupp d μ) := by
-  let L := SoS.Mono.all d r
-  let F := SoS.Mono.toFinsupp d μ
+      (Rounding.gram start (Rounding.monos d r)).coeff (SoS.Solver.Mono.toFinsupp d μ) := by
+  let L := SoS.Solver.Mono.all d r
+  let F := SoS.Solver.Mono.toFinsupp d μ
   have hidx (a c : Fin L.length) : start + a.val * L.length + c.val < v :=
     gram_index v start L.length a.val c.val a.isLt c.isLt hblock
   have hcoeff (a b : List ℕ) :
-      SoS.Mono.toFinsupp d a + SoS.Mono.toFinsupp d b = F ↔
-        SoS.Poly.addE d a b = μ := by
-    rw [← SoS.Poly.toFinsupp_addE]
-    exact ⟨SoS.Mono.toFinsupp_inj (SoS.Poly.length_addE d a b) hμ,
-      congrArg (SoS.Mono.toFinsupp d)⟩
+      SoS.Solver.Mono.toFinsupp d a + SoS.Solver.Mono.toFinsupp d b = F ↔
+        SoS.Solver.Poly.addE d a b = μ := by
+    rw [← SoS.Solver.Poly.toFinsupp_addE]
+    exact ⟨SoS.Solver.Mono.toFinsupp_inj (SoS.Solver.Poly.length_addE d a b) hμ,
+      congrArg (SoS.Solver.Mono.toFinsupp d)⟩
   have hgram : (Rounding.gram start (Rounding.monos d r)).coeff F =
       ∑ a : Fin L.length, ∑ b : Fin L.length,
-        if SoS.Poly.addE d L[a] L[b] = μ then
+        if SoS.Solver.Poly.addE d L[a] L[b] = μ then
           ∑ c : Fin L.length,
             (X (start + a.val * L.length + c.val) : Rounding.NPoly) *
               X (start + b.val * L.length + c.val) else 0 := by
     let M := Rounding.monos d r
     have hlen : M.length = L.length := by simp [M, L, Rounding.monos]
     have hmono (a : Fin M.length) :
-        M[a] = SoS.Mono.toFinsupp d L[(finCongr hlen a).val] := by
-      change ((SoS.Mono.all d r).map (SoS.Mono.toFinsupp d))[a.val] = _
+        M[a] = SoS.Solver.Mono.toFinsupp d L[(finCongr hlen a).val] := by
+      change ((SoS.Solver.Mono.all d r).map (SoS.Solver.Mono.toFinsupp d))[a.val] = _
       rw [List.getElem_map]
       rfl
     calc
@@ -495,7 +532,7 @@ theorem gramCoeff_decode (v d start r : ℕ) (μ : List ℕ) (hμ : μ.length = 
           C_mul_monomial, monomial_mul_monomial, mul_one, coeff_monomial]
         rfl
       _ = ∑ c : Fin L.length, ∑ a : Fin L.length, ∑ b : Fin L.length,
-          if SoS.Poly.addE d L[a] L[b] = μ then
+          if SoS.Solver.Poly.addE d L[a] L[b] = μ then
             (X (start + a.val * L.length + c.val) : Rounding.NPoly) *
               X (start + b.val * L.length + c.val) else 0 := by
         apply Fintype.sum_equiv (finCongr hlen)
@@ -535,19 +572,19 @@ theorem coefficient_decode (d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ)
     (a : Fin J.length) (μ : List ℕ) (hμ : μ.length = d) :
     decode (numVars pts.length d J) (coefficient d pts J w a.val μ) =
       (momentTemplate (realPoints d pts) J (fun r ↦ (budget w r : ℝ)) a).coeff
-        (SoS.Mono.toFinsupp d μ) := by
+        (SoS.Solver.Mono.toFinsupp d μ) := by
   let v := numVars pts.length d J
   let r := J[a.val]
-  let F := SoS.Mono.toFinsupp d μ
+  let F := SoS.Solver.Mono.toFinsupp d μ
   have hn : pts.length ≤ v := by dsimp [v, numVars, gramOffset]; omega
-  have hnorm : SoS.toReal ((power d (normSq d) r).toPoly d) = (nsq : RPoly d) ^ r := by
-    simp [power_toPoly, normSq_toPoly, SoS.toReal, nsq]
+  have hnorm : ((power d (normSq d) r).toPoly d) = (nsq : RPoly d) ^ r := by
+    simp [power_toPoly, normSq_toPoly, nsq]
   have hlin (i : Fin pts.length) :
-      SoS.toReal ((power d (linear d pts[i]) (2 * r)).toPoly d) =
+      ((power d (linear d pts[i]) (2 * r)).toPoly d) =
         lin (realPoints d pts i) ^ (2 * r) := by
-    simp [power_toPoly, linear_toPoly, SoS.toReal, lin, realPoints]
+    simp [power_toPoly, linear_toPoly, lin, realPoints]
   have hdata : decode v (pts.zipIdx.map fun p ↦
-      (unitExp v p.2 1, -SoS.Poly.coeff d (power d (linear d p.1) (2 * r)) μ)) =
+      (unitExp v p.2 1, -SoS.Solver.Poly.coeff d (power d (linear d p.1) (2 * r)) μ)) =
       -(∑ i : Fin pts.length, X i.val *
         C ((lin (realPoints d pts i) ^ (2 * r)).coeff F)) := by
     rw [decode_map_list, sum_zipIdx]
@@ -618,11 +655,38 @@ theorem mass_decode (n v : ℕ) (ε : ℚ) (hn : n ≤ v) :
   rw [h]
   simp [sub_eq_add_neg]
 
-/-- Reification matches every constraint, including the exact offsets and both equality signs. -/
-theorem constraints_reify (d : ℕ) (pts : Points) (J : List ℕ) (w ε ball : ℚ) :
-    (constraints d pts J w ε ball).map
-      (fun p ↦ rename Fin.val (SoS.toReal (p.toPoly (numVars pts.length d J)))) =
-    momentConstraints (realPoints d pts) J (fun r ↦ (budget w r : ℝ)) ε ball := by
+/-- The inequalities of `momentConstraints`: the ball, the weight intervals and the mass. -/
+noncomputable def naturalIneqs (n d : ℕ) (J : List ℕ) (ε ball : ℝ) : List Rounding.NPoly :=
+  [C ball - ∑ i ∈ Finset.range (momentVars n d J), X i ^ 2] ++
+    (List.finRange n).flatMap (fun i ↦
+      [(X i.val : Rounding.NPoly), 1 - (X i.val : Rounding.NPoly)]) ++
+    [(∑ i : Fin n, X i.val) - C ((1 - ε) * n)]
+
+/-- The coefficient equations of `momentConstraints`, each listed once. -/
+noncomputable def naturalEqs {n d : ℕ} (x : Fin n → Vec d) (J : List ℕ) (B : ℕ → ℝ) :
+    List Rounding.NPoly :=
+  (List.finRange J.length).flatMap fun a ↦
+    (Rounding.monos d (2 * J[a])).map fun μ ↦ (momentTemplate x J B a).coeff μ
+
+/-- `momentConstraints` lists the inequalities, then both signs of every equation. -/
+theorem momentConstraints_split {n d : ℕ} (x : Fin n → Vec d) (J : List ℕ) (B : ℕ → ℝ)
+    (ε ball : ℝ) :
+    momentConstraints x J B ε ball =
+      naturalIneqs n d J ε ball ++ (naturalEqs x J B).flatMap fun c ↦ [c, -c] := by
+  simp only [momentConstraints, naturalIneqs, naturalEqs, List.flatMap_assoc,
+    List.flatMap_map]
+
+theorem mem_momentConstraints {n d : ℕ} (x : Fin n → Vec d) (J : List ℕ) (B : ℕ → ℝ)
+    (ε ball : ℝ) (f : Rounding.NPoly) :
+    f ∈ momentConstraints x J B ε ball ↔
+      f ∈ naturalIneqs n d J ε ball ∨ ∃ c ∈ naturalEqs x J B, f = c ∨ f = -c := by
+  rw [momentConstraints_split]
+  simp only [List.mem_append, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false]
+
+/-- Reification matches every inequality, including the exact ball dimension. -/
+theorem inequalities_reify (d : ℕ) (pts : Points) (J : List ℕ) (ε ball : ℚ) :
+    (inequalities d pts J ε ball).map (decode (numVars pts.length d J)) =
+      naturalIneqs pts.length d J ε ball := by
   let v := numVars pts.length d J
   have hn : pts.length ≤ v := by dsimp [v, numVars, gramOffset]; omega
   have hweights :
@@ -638,53 +702,149 @@ theorem constraints_reify (d : ℕ) (pts : Points) (J : List ℕ) (w ε ball : �
     rw [decode_unit v i.val 1 1 (i.isLt.trans_le hn),
       decode_unit v i.val 1 (-1) (i.isLt.trans_le hn)]
     simp [sub_eq_add_neg]
-  have hcoeffs :
-      ((List.range J.length).flatMap (fun a ↦
-        (SoS.Mono.all d (2 * J.getD a 0)).flatMap fun μ ↦
-          let c := coefficient d pts J w a μ
-          [c, scale (-1) c])).map (decode v) =
-      (List.finRange J.length).flatMap (fun a ↦
-        (Rounding.monos d (2 * J[a])).flatMap fun μ ↦
-          let c := (momentTemplate (realPoints d pts) J (fun r ↦ (budget w r : ℝ)) a).coeff μ
-          [c, -c]) := by
-    rw [map_flatMap_range]
-    apply flatMap_congr_mem
-    intro a _
-    rw [List.getD_eq_getElem _ _ a.isLt]
-    simp only [Rounding.monos, List.flatMap_map, List.map_flatMap]
-    apply flatMap_congr_mem
-    intro μ hμ
-    have h := coefficient_decode d pts J w a μ (SoS.Mono.mem_all.mp hμ).1
-    simp only [List.map_cons, List.map_nil, decode_scale, Rat.cast_neg, Rat.cast_one,
-      C_neg, C_1, neg_one_mul]
-    rw [h]
-    rfl
-  change (constraints d pts J w ε ball).map (decode v) = _
-  simp only [constraints, List.map_append, List.map_cons, List.map_nil]
-  rw [ball_decode, hweights, mass_decode _ _ ε hn, hcoeffs]
+  change (inequalities d pts J ε ball).map (decode v) = _
+  simp only [inequalities, List.map_append, List.map_cons, List.map_nil]
+  rw [ball_decode, hweights, mass_decode _ _ ε hn]
   rw [show v = momentVars pts.length d J by
     simp only [v, numVars, momentVars, gramOffset_agrees]]
   rfl
 
-/-- The exact number of constraints counts both signs of every coefficient equation. -/
-theorem constraints_length (d : ℕ) (pts : Points) (J : List ℕ) (w ε b : ℚ) :
-    (constraints d pts J w ε b).length =
-      2 + 2 * pts.length + 2 * (J.map fun r ↦ (SoS.Mono.all d (2 * r)).length).sum := by
-  have hsum : ((List.range J.length).map fun a ↦
-      2 * (SoS.Mono.all d (2 * J.getD a 0)).length).sum =
-      2 * (J.map fun r ↦ (SoS.Mono.all d (2 * r)).length).sum := by
-    rw [sum_range, SoS.Coords.sum_map_getElem, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro a _
-    rw [List.getD_eq_getElem _ _ a.isLt]
-    rfl
-  simp only [constraints, List.length_append, List.length_cons, List.length_nil,
-    List.length_flatMap]
-  simp only [List.map_const', List.sum_replicate, smul_eq_mul]
-  simp only [Nat.reduceAdd, List.length_range]
-  simp_rw [Nat.mul_comm _ 2]
-  rw [hsum]
-  omega
+/-- Reification matches every coefficient equation, with the exact Gram offsets. -/
+theorem equalities_reify (d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ) :
+    (equalities d pts J w).map (decode (numVars pts.length d J)) =
+      naturalEqs (realPoints d pts) J (fun r ↦ (budget w r : ℝ)) := by
+  rw [equalities, map_flatMap_range]
+  apply flatMap_congr_mem
+  intro a _
+  rw [List.getD_eq_getElem _ _ a.isLt]
+  simp only [Rounding.monos, List.map_map]
+  apply List.map_congr_left
+  intro μ hμ
+  exact coefficient_decode d pts J w a μ (SoS.Solver.Mono.mem_all.mp hμ).1
+
+/-- The exact number of coefficient equations. -/
+theorem equalities_length (d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ) :
+    (equalities d pts J w).length =
+      (J.map fun r ↦ (SoS.Solver.Mono.all d (2 * r)).length).sum := by
+  simp only [equalities, List.length_flatMap, List.length_map]
+  rw [sum_range, SoS.Solver.Coords.sum_map_getElem]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [List.getD_eq_getElem _ _ a.isLt]
+  rfl
+
+private theorem zero_ne_single' (i k : ℕ) (hk : k ≠ 0) :
+    (0 : ℕ →₀ ℕ) ≠ Finsupp.single i k :=
+  (Finsupp.single_ne_zero.mpr hk).symm
+
+private theorem coeff_two_ball (V : ℕ) (hV : 0 < V) (b : ℝ) :
+    (C b - ∑ i ∈ Finset.range V, X i ^ 2 : Rounding.NPoly).coeff (Finsupp.single 0 2) = -1 := by
+  simp [coeff_X_pow, coeff_C, Finsupp.single_eq_single_iff, hV, zero_ne_single']
+
+private theorem coeff_two_X (i : ℕ) :
+    (X i : Rounding.NPoly).coeff (Finsupp.single 0 2) = 0 := by
+  simp [coeff_X, Finsupp.single_eq_single_iff]
+
+private theorem coeff_two_one_sub (i : ℕ) :
+    (1 - X i : Rounding.NPoly).coeff (Finsupp.single 0 2) = 0 := by
+  simp [coeff_X, coeff_one, Finsupp.single_eq_single_iff, zero_ne_single']
+
+private theorem coeff_two_mass (n : ℕ) (c : ℝ) :
+    ((∑ i : Fin n, X i.val) - C c : Rounding.NPoly).coeff (Finsupp.single 0 2) = 0 := by
+  simp [coeff_X, coeff_C, Finsupp.single_eq_single_iff, zero_ne_single']
+
+private theorem coeff_zero_mass (n : ℕ) (c : ℝ) :
+    ((∑ i : Fin n, X i.val) - C c : Rounding.NPoly).coeff 0 = -c := by
+  simp [coeff_X, coeff_C]
+
+private theorem coeff_one_mass (n : ℕ) (c : ℝ) (i : ℕ) (hi : i < n) :
+    ((∑ i : Fin n, X i.val) - C c : Rounding.NPoly).coeff (Finsupp.single i 1) = 1 := by
+  have hs : (∑ j : Fin n, (X j.val : Rounding.NPoly)).coeff (Finsupp.single i 1) = 1 := by
+    rw [coeff_sum, Finset.sum_eq_single ⟨i, hi⟩]
+    · simp [coeff_X]
+    · intro j _ hj
+      have hj' : j.val ≠ i := fun h ↦ hj (Fin.ext h)
+      simp [coeff_X, Finsupp.single_left_inj one_ne_zero, hj']
+    · simp
+  rw [coeff_sub, hs, coeff_C, ite_eq_right (zero_ne_single' i 1 one_ne_zero), sub_zero]
+
+private theorem coeff_one_one_sub (i : ℕ) :
+    (1 - X i : Rounding.NPoly).coeff (Finsupp.single i 1) = -1 := by
+  simp [coeff_X, coeff_one, zero_ne_single']
+
+/-- With at least one point and `ε ≠ 1`, no inequality is listed twice. -/
+theorem naturalIneqs_nodup (n d : ℕ) (J : List ℕ) (ε b : ℝ) (hn : 0 < n) (hε : ε ≠ 1) :
+    (naturalIneqs n d J ε b).Nodup := by
+  have hV : 0 < momentVars n d J := hn.trans_le (by simp [momentVars, momentGramOffset])
+  have hc0 : (1 - ε) * (n : ℝ) ≠ 0 :=
+    mul_ne_zero (sub_ne_zero.mpr (Ne.symm hε)) (Nat.cast_ne_zero.mpr hn.ne')
+  have hW2 : ∀ g ∈ (List.finRange n).flatMap
+      (fun i ↦ [(X i.val : Rounding.NPoly), 1 - X i.val]),
+      g.coeff (Finsupp.single 0 2) = 0 := by
+    intro g hg
+    simp only [List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hg
+    obtain ⟨i, _, rfl | rfl⟩ := hg
+    · exact coeff_two_X _
+    · exact coeff_two_one_sub _
+  unfold naturalIneqs
+  rw [List.nodup_append, List.nodup_append]
+  refine ⟨⟨List.nodup_singleton _, ?_, ?_⟩, List.nodup_singleton _, ?_⟩
+  · rw [List.nodup_flatMap]
+    refine ⟨fun i _ ↦ ?_, ?_⟩
+    · refine List.nodup_cons.mpr ⟨?_, List.nodup_singleton _⟩
+      intro h
+      simp only [List.mem_singleton] at h
+      have := congrArg (fun p : Rounding.NPoly ↦ p.coeff 0) h
+      simp at this
+    · refine (List.nodup_finRange n).imp ?_
+      intro i j hij g hgi hgj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hgi hgj
+      rcases hgi with rfl | rfl <;> rcases hgj with h | h
+      · exact hij (Fin.ext (X_injective h))
+      · have := congrArg (fun p : Rounding.NPoly ↦ p.coeff 0) h
+        simp at this
+      · have := congrArg (fun p : Rounding.NPoly ↦ p.coeff 0) h
+        simp at this
+      · exact hij (Fin.ext (X_injective (sub_right_injective h)))
+  · intro a ha g hg h
+    simp only [List.mem_singleton] at ha
+    subst ha
+    have := congrArg (fun p : Rounding.NPoly ↦ p.coeff (Finsupp.single 0 2)) h
+    rw [coeff_two_ball _ hV, hW2 g hg] at this
+    norm_num at this
+  · intro a ha g hg h
+    simp only [List.mem_singleton] at hg
+    subst hg
+    rw [List.mem_append, List.mem_singleton] at ha
+    rcases ha with rfl | ha
+    · have := congrArg (fun p : Rounding.NPoly ↦ p.coeff (Finsupp.single 0 2)) h
+      rw [coeff_two_ball _ hV, coeff_two_mass] at this
+      norm_num at this
+    · simp only [List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at ha
+      obtain ⟨i, _, rfl | rfl⟩ := ha
+      · have := congrArg (fun p : Rounding.NPoly ↦ p.coeff 0) h
+        rw [coeff_zero_X, coeff_zero_mass] at this
+        exact hc0 (neg_eq_zero.mp this.symm)
+      · have := congrArg (fun p : Rounding.NPoly ↦ p.coeff (Finsupp.single i.val 1)) h
+        rw [coeff_one_one_sub, coeff_one_mass _ _ _ i.isLt] at this
+        norm_num at this
+
+/-- Every constant inequality has a nonnegative constant: only the ball can be constant. -/
+theorem naturalIneqs_const (n d : ℕ) (J : List ℕ) (ε b : ℝ) (hn : 0 < n) (hb : 0 ≤ b) :
+    ∀ g ∈ naturalIneqs n d J ε b, g.totalDegree = 0 → 0 ≤ g.coeff 0 := by
+  intro g hg hdeg
+  unfold naturalIneqs at hg
+  simp only [List.mem_append, List.mem_flatMap, List.mem_cons, List.not_mem_nil,
+    or_false] at hg
+  rcases hg with (rfl | ⟨i, _, rfl | rfl⟩) | rfl
+  · simp [coeff_C, coeff_X_pow, hb]
+  · simp
+  · simp
+  · exfalso
+    rw [totalDegree_eq_zero_iff_eq_C] at hdeg
+    have := congrArg (fun p : Rounding.NPoly ↦ p.coeff (Finsupp.single 0 1)) hdeg
+    rw [coeff_one_mass _ _ _ hn] at this
+    simp [coeff_C, zero_ne_single'] at this
 
 private theorem maxDegree_polytime : ComputableInPolyTime maxDegree encIndices encNat :=
   MomentExpansion.maximum_polytime
@@ -719,7 +879,7 @@ private theorem blockPoints_polytime : ComputableInPolyTime blockPoints
     encMomentArgs encPoints := by
   have hz : ComputableInPolyTime (fun a : MomentArgs ↦ a.1.zipIdx)
       encMomentArgs (encList (encPair encVector encUnary)) :=
-    .of_tidy ((ComputableTidilyInPolyTime.zipIdx encVector).comp (fst _ _).tidy)
+    (ComputableInPolyTime.zipIdx encVector).comp (fst _ _)
   have hf : ComputableInPolyTime
       (fun a : MomentArgs ↦ a.1.zipIdx.filter fun p ↦ p.2 ∈ a.2.1)
       encMomentArgs (encList (encPair encVector encUnary)) := by
@@ -785,12 +945,12 @@ private theorem blockPoints_polytime : ComputableInPolyTime blockPoints
     {L d r : α → ℕ} (hL : ComputableInPolyTime L input encUnary)
     (hd : ComputableInPolyTime d input encUnary)
     (hr : ComputableInPolyTime r input encUnary) :
-    ComputableInPolyTime (fun a ↦ SoS.Mono.allB (L a) (d a) (r a))
+    ComputableInPolyTime (fun a ↦ SoS.Solver.Mono.allB (L a) (d a) (r a))
       input (encList (encList encNat)) :=
   MomentExpansion.allB_polytime.comp (hL.prod (hd.prod hr))
 
 private def gramOffsetB (L n d : ℕ) (J : List ℕ) (a : ℕ) : ℕ :=
-  n + ((J.take a).map fun r ↦ (SoS.Mono.allB L d r).length ^ 2).sum
+  n + ((J.take a).map fun r ↦ (SoS.Solver.Mono.allB L d r).length ^ 2).sum
 
 @[fun_prop] private theorem gramOffsetB_polytime {α : Type} {input : α ↪ List Bool}
     {L n d a : α → ℕ} {J : α → List ℕ}
@@ -810,11 +970,11 @@ private def gramOffsetB (L n d : ℕ) (J : List ℕ) (a : ℕ) : ℕ :=
     (allB_polytime (hL.comp (fst _ _)) (hd.comp (fst _ _)) (snd _ _)))
 
 private def gramCoeffB (L v d start r : ℕ) (μ : List ℕ) : RawPoly :=
-  let M := SoS.Mono.allB L d r
+  let M := SoS.Solver.Mono.allB L d r
   M.zipIdx.flatMap fun a ↦ M.zipIdx.flatMap fun b ↦
-    if SoS.Poly.addE d a.1 b.1 = μ then
+    if SoS.Solver.Poly.addE d a.1 b.1 = μ then
       (List.range M.length).map fun c ↦
-        (SoS.Poly.addE v (unitExp v (start + a.2 * M.length + c) 1)
+        (SoS.Solver.Poly.addE v (unitExp v (start + a.2 * M.length + c) 1)
           (unitExp v (start + b.2 * M.length + c) 1), 1)
     else []
 
@@ -825,7 +985,7 @@ private theorem gramProducts_polytime {α : Type} {input : α ↪ List Bool}
     (ha : ComputableInPolyTime a input encUnary)
     (hb : ComputableInPolyTime b input encUnary) :
     ComputableInPolyTime (fun x ↦ (List.range (m x)).map fun c ↦
-      (SoS.Poly.addE (v x) (unitExp (v x) (start x + a x * m x + c) 1)
+      (SoS.Solver.Poly.addE (v x) (unitExp (v x) (start x + a x * m x + c) 1)
         (unitExp (v x) (start x + b x * m x + c) 1), (1 : ℚ)))
       input SoS.Solver.encRawPoly := by
   apply mapWithInput (range.comp hm)
@@ -834,7 +994,7 @@ private theorem gramProducts_polytime {α : Type} {input : α ↪ List Bool}
     (unary_add' (hs.comp hbase) (unary_mul' (ha.comp hbase) (hm.comp hbase))) (snd _ _)
   have hj := unary_add'
     (unary_add' (hs.comp hbase) (unary_mul' (hb.comp hbase) (hm.comp hbase))) (snd _ _)
-  exact (SoS.Poly.addE' (hv.comp hbase)
+  exact (SoS.Solver.Poly.addE' (hv.comp hbase)
     (unitExp_polytime (hv.comp hbase) hi (const 1))
     (unitExp_polytime (hv.comp hbase) hj (const 1))).prod (const 1)
 
@@ -850,8 +1010,8 @@ private theorem gramProducts_polytime {α : Type} {input : α ↪ List Bool}
       input SoS.Solver.encRawPoly := by
   have hm := allB_polytime hL hd hr
   have hlen := (length_list (encList encNat)).comp hm
-  have hz := ComputableInPolyTime.of_tidy
-    ((ComputableTidilyInPolyTime.zipIdx (encList encNat)).comp hm.tidy)
+  have hz :=
+    (ComputableInPolyTime.zipIdx (encList encNat)).comp hm
   unfold gramCoeffB
   apply flatMapWithInput hz
   apply flatMapWithInput (hz.comp (fst _ _))
@@ -859,7 +1019,7 @@ private theorem gramProducts_polytime {α : Type} {input : α ↪ List Bool}
     (fst _ (encPair (encList encNat) encUnary))
   apply ite_decide
   · exact .of_tidy (ComputableTidilyInPolyTime.decide_eq'
-      (SoS.Poly.addE' (hd.comp hbase)
+      (SoS.Solver.Poly.addE' (hd.comp hbase)
         (((fst _ _).comp (snd _ _)).comp (fst _ _))
         ((fst _ _).comp (snd _ _))).tidy (hμ.comp hbase).tidy)
   · exact gramProducts_polytime (hv.comp hbase) (hs.comp hbase) (hlen.comp hbase)
@@ -871,9 +1031,9 @@ private def coefficientB (L d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ)
   let r := J.getD a 0
   let v := gramOffsetB L pts.length d J J.length
   constant (budget w r * pts.length *
-    SoS.Poly.coeff d (MomentExpansion.powerB L d (normSq d) r) μ) ++
+    SoS.Solver.Poly.coeff d (MomentExpansion.powerB L d (normSq d) r) μ) ++
     (pts.zipIdx.map fun p ↦
-      (unitExp v p.2 1, -SoS.Poly.coeff d
+      (unitExp v p.2 1, -SoS.Solver.Poly.coeff d
         (MomentExpansion.powerB L d (linear d p.1) (2 * r)) μ)) ++
     scale (-1) (gramCoeffB L v d (gramOffsetB L pts.length d J a) r μ)
 
@@ -899,42 +1059,41 @@ private def coefficientB (L d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ)
   · apply listAppend'
     · exact constant_polytime (rat_mul' (rat_mul' hb
         (rat_natCast' (unary_to_binary.comp hn)))
-        (SoS.Poly.coeff' hd (powerB_polytime hL hd (normSq_polytime hd) hr) hμ))
-    · have hz := ComputableInPolyTime.of_tidy
-        ((ComputableTidilyInPolyTime.zipIdx encVector).comp hx.tidy)
+        (SoS.Solver.Poly.coeff' hd (powerB_polytime hL hd (normSq_polytime hd) hr) hμ))
+    · have hz :=
+        (ComputableInPolyTime.zipIdx encVector).comp hx
       apply mapWithInput hz
       have hbase := fst input (encPair encVector encUnary)
       exact (unitExp_polytime (hv.comp hbase) ((snd _ _).comp (snd _ _)) (const 1)).prod
-        (rat_neg' (SoS.Poly.coeff' (hd.comp hbase)
+        (rat_neg' (SoS.Solver.Poly.coeff' (hd.comp hbase)
           (powerB_polytime (hL.comp hbase) (hd.comp hbase)
             (linear_polytime (hd.comp hbase) ((fst _ _).comp (snd _ _)))
             (unary_mul' (const 2) (hr.comp hbase))) (hμ.comp hbase)))
   · exact scale_polytime (const (-1)) (gramCoeffB_polytime hL hv hd
       (gramOffsetB_polytime hL hn hd hJ ha) hr hμ)
 
-private def constraintsB (L d : ℕ) (pts : Points) (J : List ℕ)
-    (w ε ball : ℚ) : List RawPoly :=
+private def inequalitiesB (L d : ℕ) (pts : Points) (J : List ℕ) (ε ball : ℚ) :
+    List RawPoly :=
   let v := gramOffsetB L pts.length d J J.length
   [constant ball ++ (List.range v).map (fun i ↦ (unitExp v i 2, -1))] ++
     (List.range pts.length).flatMap (fun i ↦
       [[(unitExp v i 1, 1)], constant 1 ++ [(unitExp v i 1, -1)]]) ++
     [(List.range pts.length).map (fun i ↦ (unitExp v i 1, 1)) ++
-      constant (-((1 - ε) * pts.length))] ++
-    (List.range J.length).flatMap (fun a ↦
-      (SoS.Mono.allB L d (2 * J.getD a 0)).flatMap fun μ ↦
-        let c := coefficientB L d pts J w a μ
-        [c, scale (-1) c])
+      constant (-((1 - ε) * pts.length))]
 
-private theorem constraintsB_polytime {α : Type} {input : α ↪ List Bool}
-    {L d : α → ℕ} {pts : α → Points} {J : α → List ℕ} {w ε b : α → ℚ}
+private def equalitiesB (L d : ℕ) (pts : Points) (J : List ℕ) (w : ℚ) : List RawPoly :=
+  (List.range J.length).flatMap fun a ↦
+    (SoS.Solver.Mono.allB L d (2 * J.getD a 0)).map (coefficientB L d pts J w a)
+
+private theorem inequalitiesB_polytime {α : Type} {input : α ↪ List Bool}
+    {L d : α → ℕ} {pts : α → Points} {J : α → List ℕ} {ε b : α → ℚ}
     (hL : ComputableInPolyTime L input encUnary)
     (hd : ComputableInPolyTime d input encUnary)
     (hx : ComputableInPolyTime pts input (encList encVector))
     (hJ : ComputableInPolyTime J input (encList encUnary))
-    (hw : ComputableInPolyTime w input encRat)
     (he : ComputableInPolyTime ε input encRat)
     (hb : ComputableInPolyTime b input encRat) :
-    ComputableInPolyTime (fun x ↦ constraintsB (L x) (d x) (pts x) (J x) (w x) (ε x) (b x))
+    ComputableInPolyTime (fun x ↦ inequalitiesB (L x) (d x) (pts x) (J x) (ε x) (b x))
       input (encList SoS.Solver.encRawPoly) := by
   have hn := (length_list encVector).comp hx
   have hj := (length_list encUnary).comp hJ
@@ -967,22 +1126,29 @@ private theorem constraintsB_polytime {α : Type} {input : α ↪ List Bool}
       exact (unitExp_polytime (hv.comp (fst _ _)) (snd _ _) (const 1)).prod (const 1)
     · exact constant_polytime (rat_neg'
         (rat_mul' (rat_sub' (const 1) he) (rat_natCast' (unary_to_binary.comp hn))))
-  have hcoeffs : ComputableInPolyTime (fun x ↦ (List.range (J x).length).flatMap
-      fun a ↦ (SoS.Mono.allB (L x) (d x) (2 * (J x).getD a 0)).flatMap fun μ ↦
-        let c := coefficientB (L x) (d x) (pts x) (J x) (w x) a μ
-        [c, scale (-1) c]) input (encList SoS.Solver.encRawPoly) := by
-    apply flatMapWithInput (range.comp hj)
-    have hbase := fst input encUnary
-    have hr := listGetDWithInput (hJ.comp hbase) (snd _ _) 0
-    apply flatMapWithInput
-      (allB_polytime (hL.comp hbase) (hd.comp hbase) (unary_mul' (const 2) hr))
-    have hbase' := hbase.comp (fst _ (encList encNat))
-    have hc := coefficientB_polytime (hL.comp hbase') (hd.comp hbase')
-      (hx.comp hbase') (hJ.comp hbase') (hw.comp hbase')
-      ((snd _ _).comp (fst _ _)) (snd _ _)
-    exact cons' hc (cons' (scale_polytime (const (-1)) hc) (const []))
-  exact listAppend' (listAppend' (listAppend' (cons' hball (const [])) hweights)
-    (cons' hmass (const []))) hcoeffs
+  exact listAppend' (listAppend' (cons' hball (const [])) hweights)
+    (cons' hmass (const []))
+
+private theorem equalitiesB_polytime {α : Type} {input : α ↪ List Bool}
+    {L d : α → ℕ} {pts : α → Points} {J : α → List ℕ} {w : α → ℚ}
+    (hL : ComputableInPolyTime L input encUnary)
+    (hd : ComputableInPolyTime d input encUnary)
+    (hx : ComputableInPolyTime pts input (encList encVector))
+    (hJ : ComputableInPolyTime J input (encList encUnary))
+    (hw : ComputableInPolyTime w input encRat) :
+    ComputableInPolyTime (fun x ↦ equalitiesB (L x) (d x) (pts x) (J x) (w x))
+      input (encList SoS.Solver.encRawPoly) := by
+  have hj := (length_list encUnary).comp hJ
+  unfold equalitiesB
+  apply flatMapWithInput (range.comp hj)
+  have hbase := fst input encUnary
+  have hr := listGetDWithInput (hJ.comp hbase) (snd _ _) 0
+  apply mapWithInput
+    (allB_polytime (hL.comp hbase) (hd.comp hbase) (unary_mul' (const 2) hr))
+  have hbase' := hbase.comp (fst _ (encList encNat))
+  exact coefficientB_polytime (hL.comp hbase') (hd.comp hbase')
+    (hx.comp hbase') (hJ.comp hbase') (hw.comp hbase')
+    ((snd _ _).comp (fst _ _)) (snd _ _)
 
 private def cappedOrders (q : MomentInput) : List ℕ :=
   (orders q.1).map (min q.2)
@@ -1018,7 +1184,7 @@ private def problemB (q : MomentInput) : Problem :=
   let d := dimension a
   let J := cappedOrders q
   (gramOffsetB q.2 pts.length d J J.length, 2,
-    constraintsB q.2 d pts J a.2.2.2.1 a.2.2.2.2 (ballB q), [], [])
+    (inequalitiesB q.2 d pts J a.2.2.2.2 (ballB q), equalitiesB q.2 d pts J a.2.2.2.1), [], [])
 
 private theorem varsB_polytime : ComputableInPolyTime
     (fun q : MomentInput ↦ gramOffsetB q.2 (blockPoints q.1).length
@@ -1030,21 +1196,35 @@ private theorem varsB_polytime : ComputableInPolyTime
   have hJ := cappedOrders_polytime
   exact gramOffsetB_polytime hL hn hd hJ ((length_list encUnary).comp hJ)
 
-private theorem inputConstraintsB_polytime : ComputableInPolyTime
-    (fun q : MomentInput ↦ constraintsB q.2 (dimension q.1) (blockPoints q.1)
-      (cappedOrders q) q.1.2.2.2.1 q.1.2.2.2.2 (ballB q))
+private theorem inputIneqsB_polytime : ComputableInPolyTime
+    (fun q : MomentInput ↦ inequalitiesB q.2 (dimension q.1) (blockPoints q.1)
+      (cappedOrders q) q.1.2.2.2.2 (ballB q))
     encMomentInput (encList SoS.Solver.encRawPoly) :=
-  constraintsB_polytime (snd _ _) (dimension_polytime.comp (fst _ _))
+  inequalitiesB_polytime (snd _ _) (dimension_polytime.comp (fst _ _))
     (blockPoints_polytime.comp (fst _ _)) cappedOrders_polytime
-    wInput_polytime epsInput_polytime ballB_polytime
+    epsInput_polytime ballB_polytime
+
+private theorem inputEqsB_polytime : ComputableInPolyTime
+    (fun q : MomentInput ↦ equalitiesB q.2 (dimension q.1) (blockPoints q.1)
+      (cappedOrders q) q.1.2.2.2.1)
+    encMomentInput (encList SoS.Solver.encRawPoly) :=
+  equalitiesB_polytime (snd _ _) (dimension_polytime.comp (fst _ _))
+    (blockPoints_polytime.comp (fst _ _)) cappedOrders_polytime wInput_polytime
 
 private theorem problemB_polytime : ComputableInPolyTime problemB
     encMomentInput SoS.Solver.encProblem := by
-  have hobj : ComputableInPolyTime (fun _ : MomentInput ↦ (([] : RawPoly), ([] : List RawPoly)))
-      encMomentInput (encPair SoS.Solver.encRawPoly (encList SoS.Solver.encRawPoly)) :=
-    (const []).prod (const [])
+  change ComputableInPolyTime (fun q : MomentInput ↦
+    (gramOffsetB q.2 (blockPoints q.1).length (dimension q.1) (cappedOrders q)
+      (cappedOrders q).length, 2,
+      (inequalitiesB q.2 (dimension q.1) (blockPoints q.1) (cappedOrders q) q.1.2.2.2.2
+        (ballB q),
+        equalitiesB q.2 (dimension q.1) (blockPoints q.1) (cappedOrders q) q.1.2.2.2.1),
+      ([] : RawPoly), ([] : List RawPoly)))
+    encMomentInput (encPair encNat (encPair encNat
+      (encPair (encPair (encList SoS.Solver.encRawPoly) (encList SoS.Solver.encRawPoly))
+        (encPair SoS.Solver.encRawPoly (encList SoS.Solver.encRawPoly)))))
   exact (unary_to_binary.comp varsB_polytime).prod ((const 2).prod
-    (inputConstraintsB_polytime.prod hobj))
+    ((inputIneqsB_polytime.prod inputEqsB_polytime).prod ((const []).prod (const []))))
 
 private theorem le_maxDegree {r : ℕ} {J : List ℕ} (hr : r ∈ J) : r ≤ maxDegree J := by
   induction J with
@@ -1063,13 +1243,13 @@ private theorem getD_le_maxDegree (J : List ℕ) (a : ℕ) : J.getD a 0 ≤ maxD
 
 private theorem allB_eq_of_bound {L d R s : ℕ}
     (hL : (d + 2) ^ (6 * (R + 1)) ≤ L) (hs : s ≤ 2 * R) :
-    SoS.Mono.allB L d s = SoS.Mono.all d s := by
+    SoS.Solver.Mono.allB L d s = SoS.Solver.Mono.all d s := by
   have hpow : (d + 1) ^ s ≤ L := by
     calc
       _ ≤ (d + 2) ^ s := Nat.pow_le_pow_left (by omega) _
       _ ≤ (d + 2) ^ (6 * (R + 1)) := Nat.pow_le_pow_right (by omega) (by omega)
       _ ≤ _ := hL
-  apply SoS.Mono.allB_eq _ hpow
+  apply SoS.Solver.Mono.allB_eq _ hpow
   calc
     s ≤ 2 ^ s := (Nat.lt_two_pow_self).le
     _ ≤ (d + 2) ^ s := Nat.pow_le_pow_left (by omega) _
@@ -1108,15 +1288,19 @@ private theorem coefficientB_eq {L d : ℕ} (pts : Points) (J : List ℕ) (w : �
     gramCoeffB, allB_eq_of_bound hL (by omega : J.getD a 0 ≤ 2 * maxDegree J),
     gramCoeff, numVars]
 
-private theorem constraintsB_eq {L d : ℕ} (pts : Points) (J : List ℕ) (w ε b : ℚ)
+private theorem inequalitiesB_eq {L d : ℕ} (pts : Points) (J : List ℕ) (ε b : ℚ)
     (hL : (d + 2) ^ (6 * (maxDegree J + 1)) ≤ L) :
-    constraintsB L d pts J w ε b = constraints d pts J w ε b := by
-  simp only [constraintsB, constraints, gramOffsetB_eq J _ hL, numVars]
-  congr 1
+    inequalitiesB L d pts J ε b = inequalities d pts J ε b := by
+  simp only [inequalitiesB, inequalities, gramOffsetB_eq J _ hL, numVars]
+
+private theorem equalitiesB_eq {L d : ℕ} (pts : Points) (J : List ℕ) (w : ℚ)
+    (hL : (d + 2) ^ (6 * (maxDegree J + 1)) ≤ L) :
+    equalitiesB L d pts J w = equalities d pts J w := by
+  unfold equalitiesB equalities
   apply flatMap_congr_mem
   intro a _
   rw [allB_eq_of_bound hL (Nat.mul_le_mul_left 2 (getD_le_maxDegree J a))]
-  apply flatMap_congr_mem
+  apply List.map_congr_left
   intro μ _
   rw [coefficientB_eq pts J w a μ hL]
 
@@ -1134,8 +1318,8 @@ private theorem problemB_eq (q : MomentInput) (hen : enabled q = true) :
         intro r hr
         exact min_eq_right ((le_maxDegree hr).trans hm)
       _ = _ := List.map_id _
-  simp only [problemB, problem, ballB, hJ, min_eq_right hm, constraintsB_eq _ _ _ _ _ hL,
-    gramOffsetB_eq _ _ hL, numVars, ball]
+  simp only [problemB, problem, ballB, hJ, min_eq_right hm, inequalitiesB_eq _ _ _ _ hL,
+    equalitiesB_eq _ _ _ hL, gramOffsetB_eq _ _ hL, numVars, ball, constraints]
 
 private theorem guardedProblem_polytime_aux : ComputableInPolyTime guardedProblem
     encMomentInput SoS.Solver.encProblem := by
@@ -1267,8 +1451,8 @@ private theorem args_bounds (a : MomentArgs) :
       List.length_filter_le (l := a.1.zipIdx) (p := fun p ↦ p.2 ∈ a.2.1)
   have ho : (orders a).length ≤ (encIndices (orders a)).length :=
     SizedListEncoding.length_le (encA := encNat) (encL := encIndices) _
-  have hw := SoS.Correct.one_le_length_encRat a.2.2.2.1
-  have he := SoS.Correct.one_le_length_encRat a.2.2.2.2
+  have hw : 1 ≤ (encRat a.2.2.2.1).length := SoS.Solver.Correctness.one_le_length_encRat _
+  have he : 1 ≤ (encRat a.2.2.2.2).length := SoS.Solver.Correctness.one_le_length_encRat _
   refine ⟨?_, hdim.trans hpts, hblock.trans (hlenpts.trans hpts), ho.trans horders, ?_⟩
   · simp only [encMomentArgs, length_encPair]
     omega
@@ -1285,7 +1469,7 @@ private theorem ball_trace_bound (a : MomentArgs) (hw : 0 < a.2.2.2.1) :
   obtain ⟨hb, hd, hn, hJ, hwlen⟩ := args_bounds a
   have hwR : 0 < (a.2.2.2.1 : ℝ) := Rat.cast_pos.mpr hw
   have hinv : (a.2.2.2.1 : ℝ)⁻¹ ≤ 2 ^ b := by
-    have h := SoS.Correct.two_pow_inv_le hw
+    have h := SoS.Solver.Correctness.two_pow_inv_le hw
     have hpow : (0 : ℝ) < 2 ^ (encRat a.2.2.2.1).length := by positivity
     have hh := (div_le_iff₀ hpow).mp h
     rw [inv_eq_one_div, div_le_iff₀ hwR]
@@ -1329,43 +1513,97 @@ private theorem ball_trace_bound (a : MomentArgs) (hw : 0 < a.2.2.2.1) :
 
 private theorem ball_toPoly (v : ℕ) (b : ℚ) :
     (constant b ++ (List.range v).map (fun i ↦ (unitExp v i 2, -1))).toPoly v =
-      C b - ∑ i : Fin v, X i ^ 2 := by
-  rw [SoS.Poly.toPoly_append, constant_toPoly]
+      C (b : ℝ) - ∑ i : Fin v, X i ^ 2 := by
+  rw [SoS.Solver.Poly.toPoly_append, constant_toPoly]
   have hm : SoS.Solver.RawPoly.toPoly v
       ((List.range v).map (fun i ↦ (unitExp v i 2, (-1 : ℚ)))) =
       -∑ i : Fin v, X i ^ 2 := by
-    rw [SoS.Solver.RawPoly.toPoly, List.map_map, SoS.Coords.sum_range_map,
+    rw [SoS.Solver.RawPoly.toPoly, List.map_map, SoS.Solver.Coords.sum_range_map,
       ← Finset.sum_neg_distrib]
     apply Finset.sum_congr rfl
     intro i _
     have ht := unit_toPoly v i.val 2 (-1) i.isLt
     simpa only [SoS.Solver.RawPoly.toPoly, List.map_cons, List.map_nil,
-      List.sum_cons, List.sum_nil, add_zero, C_neg, C_1, neg_one_mul,
-      Function.comp_def] using ht
+      List.sum_cons, List.sum_nil, add_zero, Rat.cast_neg, Rat.cast_one, C_neg, C_1,
+      neg_one_mul, Function.comp_def] using ht
   rw [hm]
   simp only [sub_eq_add_neg]
 
+/-- The inequalities, as real polynomials, are named by the natural-index decoder. -/
+private theorem ineqList_reify (d : ℕ) (pts : Points) (J : List ℕ) (ε b : ℚ) :
+    ((inequalities d pts J ε b).map
+      (SoS.Solver.RawPoly.toPoly (numVars pts.length d J))).map (rename Fin.val) =
+      naturalIneqs pts.length d J ε b := by
+  rw [List.map_map]
+  exact inequalities_reify d pts J ε b
+
+/-- With at least one point and `ε ≠ 1` the program is a valid solver input. -/
 private theorem valid_of_natural (d : ℕ) (pts : Points) (J : List ℕ) (w ε b : ℚ)
-    (hy : ∃ y : ℕ → ℝ, ∀ f ∈ momentConstraints (realPoints d pts) J
-      (fun r ↦ (budget w r : ℝ)) ε b, 0 ≤ eval y f) :
+    (hpos : 0 < pts.length) (hε : ε ≠ 1) (hb : 0 ≤ b) :
     SoS.Solver.Problem.Valid
       (numVars pts.length d J, 2, constraints d pts J w ε b, [], []) := by
-  obtain ⟨y, hy⟩ := hy
-  refine ⟨by norm_num, by norm_num, ?_, ?_, ?_⟩
+  have hmv : pts.length ≤ numVars pts.length d J := by
+    dsimp [numVars, gramOffset]
+    omega
+  have hreify := ineqList_reify d pts J ε b
+  refine ⟨⟨1, rfl⟩, le_rfl, ?_, ?_, ?_, ?_, hpos.trans_le hmv⟩
   · intro q hq
+    change q ∈ ([] : RawPoly) :: ([] : List RawPoly) at hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     subst q
     simp [SoS.Solver.RawPoly.toPoly]
-  · refine ⟨b, List.mem_map.mpr ⟨_, ?_, ball_toPoly _ b⟩⟩
-    simp only [constraints, List.mem_append, List.mem_cons, true_or]
-  · refine ⟨fun i ↦ y i.val, ?_⟩
-    intro f hf
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hf
-    have hmem : decode (numVars pts.length d J) p ∈
-        momentConstraints (realPoints d pts) J (fun r ↦ (budget w r : ℝ)) ε b := by
-      rw [← constraints_reify]
+  · let v := numVars pts.length d J
+    refine ⟨b, List.mem_map.mpr ⟨constant b ++ (List.range v).map
+      (fun i ↦ (unitExp v i 2, -1)), ?_, ball_toPoly _ b⟩⟩
+    exact List.mem_append_left _ (List.mem_append_left _ (List.mem_singleton_self _))
+  · apply List.Nodup.of_map (rename Fin.val)
+    change (((inequalities d pts J ε b).map
+      (SoS.Solver.RawPoly.toPoly (numVars pts.length d J))).map (rename Fin.val)).Nodup
+    rw [hreify]
+    exact naturalIneqs_nodup _ _ _ _ _ hpos (by exact_mod_cast hε)
+  · intro f hf hdeg
+    have hf' : f ∈ (inequalities d pts J ε b).map
+        (SoS.Solver.RawPoly.toPoly (numVars pts.length d J)) := hf
+    have hmem : rename Fin.val f ∈ naturalIneqs pts.length d J ε b := by
+      rw [← hreify]
+      exact List.mem_map.mpr ⟨f, hf', rfl⟩
+    have hdeg' : (rename Fin.val f).totalDegree = 0 :=
+      Nat.le_zero.mp (hdeg ▸ totalDegree_rename_le _ _)
+    have h := naturalIneqs_const _ _ _ _ _ hpos (by exact_mod_cast hb) _ hmem hdeg'
+    rwa [← Finsupp.mapDomain_zero (f := Fin.val),
+      coeff_rename_mapDomain _ Fin.val_injective] at h
+
+/-- A natural-index solution of `momentConstraints` is a solution of the program. -/
+private theorem feasible_of_natural (d : ℕ) (pts : Points) (J : List ℕ) (w ε b : ℚ)
+    (hy : ∃ y : ℕ → ℝ, ∀ f ∈ momentConstraints (realPoints d pts) J
+      (fun r ↦ (budget w r : ℝ)) ε b, 0 ≤ eval y f) :
+    let P : Problem := (numVars pts.length d J, 2, constraints d pts J w ε b, [], [])
+    ∃ y : Fin P.numVars → ℝ, (∀ p ∈ P.system.ineq, 0 ≤ eval y p) ∧
+      ∀ h ∈ P.system.eq, eval y h = 0 := by
+  obtain ⟨y, hy⟩ := hy
+  let v := numVars pts.length d J
+  have heval (p : RawPoly) :
+      eval (fun i : Fin v ↦ y i.val) (p.toPoly v) = eval y (decode v p) := by
+    simp only [decode, eval_rename, Function.comp_def]
+  refine ⟨fun i ↦ y i.val, ?_, ?_⟩
+  · intro f hf
+    have hf' : f ∈ (inequalities d pts J ε b).map (SoS.Solver.RawPoly.toPoly v) := hf
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hf'
+    rw [heval]
+    apply hy
+    rw [mem_momentConstraints, ← inequalities_reify]
+    exact Or.inl (List.mem_map.mpr ⟨p, hp, rfl⟩)
+  · intro f hf
+    have hf' : f ∈ (equalities d pts J w).map (SoS.Solver.RawPoly.toPoly v) := hf
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hf'
+    rw [heval]
+    have hc : decode v p ∈ naturalEqs (realPoints d pts) J (fun r ↦ (budget w r : ℝ)) := by
+      rw [← equalities_reify]
       exact List.mem_map.mpr ⟨p, hp, rfl⟩
-    simpa only [decode, eval_rename, Function.comp_def] using hy _ hmem
+    have h1 := hy _ ((mem_momentConstraints _ _ _ _ _ _).mpr (Or.inr ⟨_, hc, Or.inl rfl⟩))
+    have h2 := hy _ ((mem_momentConstraints _ _ _ _ _ _).mpr (Or.inr ⟨_, hc, Or.inr rfl⟩))
+    rw [map_neg] at h2
+    linarith
 
 private theorem constraints_cast {m n d : ℕ} (h : m = n) (x : Fin n → Vec d)
     (J : List ℕ) (B : ℕ → ℝ) (ε b : ℝ) :
@@ -1374,8 +1612,8 @@ private theorem constraints_cast {m n d : ℕ} (h : m = n) (x : Fin n → Vec d)
   subst h
   rfl
 
-/-- The explicit finite-dimensional input has a reference solution inside the chosen ball. -/
-theorem problem_valid {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d → ℚ)
+/-- The reference block is nonempty, and its clean points give a solution inside the ball. -/
+private theorem reference_natural {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d → ℚ)
     (J : Finset ℕ) (w ε : ℚ) (θ : ℝ)
     (hD : D.Valid w) (hx : ∀ l i, D.observed l i = (x l i : ℝ))
     (hJ : ∀ j ∈ J, 1 ≤ j) (hres : D.Resilient (2 * J.sup id) θ)
@@ -1383,9 +1621,12 @@ theorem problem_valid {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d �
     (he : D.contamination ≤ ε) (he8 : ε ≤ 1 / 8)
     (hm : ∀ j, sqnorm (D.model.mean j) ≤ 2 / w)
     (hc : ∀ j, LE (D.model.cov j) ((1.1 / (w : ℝ)) • (1 : Mat d))) :
-    (problem (pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε)).Valid := by
+    let a : MomentArgs := (pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε)
+    0 < (blockPoints a).length ∧ dimension a = d ∧
+      ∃ y : ℕ → ℝ, ∀ f ∈ momentConstraints (realPoints d (blockPoints a)) (orders a)
+        (fun r ↦ (budget w r : ℝ)) ε (ball a), 0 ≤ eval y f := by
   classical
-  let a : MomentArgs := (pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε)
+  intro a
   have hw : 0 < w := Rat.cast_pos.mp hD.1.1
   have he8R : (ε : ℝ) ≤ 1 / 8 := by
     have h : (ε : ℝ) ≤ ((1 / 8 : ℚ) : ℝ) := Rat.cast_le.mpr he8
@@ -1438,7 +1679,7 @@ theorem problem_valid {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d �
       apply IsSumSq.sum
       intro i _
       rw [pow_mul']
-      exact SoS.isSumSq_sq _
+      exact IsSumSq.sq _
     rw [hclean, budget_agrees, hmcard]
     convert hh.add hsub using 1
     ring
@@ -1453,18 +1694,51 @@ theorem problem_valid {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d �
         Rat.cast_natCast]
       have hwR := hD.1.1
       positivity), hcert, hball⟩
-  change (problem a).Valid
-  unfold problem
-  rw [hdim, hpts]
-  apply valid_of_natural
   have hlen : (List.ofFn (fun i ↦ List.ofFn (x (e i)))).length = m := by simp
+  refine ⟨?_, hdim, ?_⟩
+  · rw [hpts, hlen, hmcard]
+    exact_mod_cast hblock
   have hreal : realPoints d (List.ofFn fun i ↦ List.ofFn (x (e i))) =
       fun i ↦ z (Fin.cast hlen i) := by
     funext i j
     simp [realPoints, z, List.getD_eq_getElem?_getD]
     congr 2
-  rw [hreal, constraints_cast hlen]
+  rw [hpts, hreal, constraints_cast hlen]
   exact hy
+
+/-- The explicit finite-dimensional input is a valid solver problem. -/
+theorem problem_valid {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d → ℚ)
+    (J : Finset ℕ) (w ε : ℚ) (θ : ℝ)
+    (hD : D.Valid w) (hx : ∀ l i, D.observed l i = (x l i : ℝ))
+    (hJ : ∀ j ∈ J, 1 ≤ j) (hres : D.Resilient (2 * J.sup id) θ)
+    (hθ : 0 ≤ θ) (hθsmall : θ ≤ 1 / 100000000)
+    (he : D.contamination ≤ ε) (he8 : ε ≤ 1 / 8)
+    (hm : ∀ j, sqnorm (D.model.mean j) ≤ 2 / w)
+    (hc : ∀ j, LE (D.model.cov j) ((1.1 / (w : ℝ)) • (1 : Mat d))) :
+    (problem (pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε)).Valid := by
+  obtain ⟨hpos, -, -⟩ := reference_natural D x J w ε θ hD hx hJ hres hθ hθsmall he he8 hm hc
+  have hε : ε ≠ 1 := by
+    rintro rfl
+    norm_num at he8
+  exact valid_of_natural _ _ _ w ε _ hpos hε (by unfold ball; positivity)
+
+/-- The explicit finite-dimensional input has a reference solution inside the chosen ball. -/
+theorem problem_feasible {n k d : ℕ} (D : Reference n k d) (x : Fin n → Fin d → ℚ)
+    (J : Finset ℕ) (w ε : ℚ) (θ : ℝ)
+    (hD : D.Valid w) (hx : ∀ l i, D.observed l i = (x l i : ℝ))
+    (hJ : ∀ j ∈ J, 1 ≤ j) (hres : D.Resilient (2 * J.sup id) θ)
+    (hθ : 0 ≤ θ) (hθsmall : θ ≤ 1 / 100000000)
+    (he : D.contamination ≤ ε) (he8 : ε ≤ 1 / 8)
+    (hm : ∀ j, sqnorm (D.model.mean j) ≤ 2 / w)
+    (hc : ∀ j, LE (D.model.cov j) ((1.1 / (w : ℝ)) • (1 : Mat d))) :
+    let P := problem (pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε)
+    ∃ y : Fin P.numVars → ℝ, (∀ p ∈ P.system.ineq, 0 ≤ eval y p) ∧
+      ∀ h ∈ P.system.eq, eval y h = 0 := by
+  obtain ⟨-, hdim, hy⟩ :=
+    reference_natural D x J w ε θ hD hx hJ hres hθ hθsmall he he8 hm hc
+  unfold problem
+  rw [hdim]
+  exact feasible_of_natural d _ _ w ε _ hy
 
 private theorem readWeight_polytime {α : Type} {input : α ↪ List Bool}
     {v i : α → ℕ} {out : α → SoS.Solver.Output}
@@ -1472,8 +1746,9 @@ private theorem readWeight_polytime {α : Type} {input : α ↪ List Bool}
     (ho : ComputableInPolyTime out input SoS.Solver.encOutput)
     (hi : ComputableInPolyTime i input encUnary) :
     ComputableInPolyTime (fun x ↦ readWeight (v x) (out x) (i x)) input encRat :=
-  rat_min' (rat_max' (SoS.Poly.coeff' hv ho (unitExp_polytime hv hi (const 1)))
-    (const 0)) (const 1)
+  rat_min' (rat_max' (SoS.Solver.Poly.coeff' hv
+    (.of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput ho.tidy (const []).tidy))
+    (unitExp_polytime hv hi (const 1))) (const 0)) (const 1)
 
 private def recoveryB (L d : ℕ) (pts : Points) (J : List ℕ) (R v : ℕ)
     (out : SoS.Solver.Output) : List RawPoly :=
@@ -1575,56 +1850,77 @@ private theorem decoded_bounds (a : MomentArgs)
     (E : SoS.PseudoExpectation (Fin (numVars (blockPoints a).length
       (dimension a) (orders a))) 2)
     (hv : 0 < numVars (blockPoints a).length (dimension a) (orders a))
-    (η : ℝ) (hE : E.ApproxSatisfies (problem a).system η 0) :
+    (η : ℝ) (hE : E.ApproxSatisfies (problem a).system η) :
     ∀ f ∈ momentConstraints (realPoints (dimension a) (blockPoints a)) (orders a)
         (fun r ↦ (budget a.2.2.2.1 r : ℝ)) a.2.2.2.2 (ball a),
       -(η * SoS.coeffNorm f) ≤ MomentRead.lift E hv f ∧
         SoS.coeffNorm1 f ≤ 2 ^ (SoS.Solver.encProblem (problem a)).length := by
   let v := numVars (blockPoints a).length (dimension a) (orders a)
-  intro f hf
-  have hdeg := MomentAux.constraints_degree (realPoints (dimension a) (blockPoints a))
-    (orders a) (fun r ↦ (budget a.2.2.2.1 r : ℝ))
-    (a.2.2.2.2 : ℝ) (ball a) f hf
-  rw [← constraints_reify] at hf
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hf
-  have hback : rename (MomentRead.indexBack v hv)
-      (decode v p) = SoS.toReal (p.toPoly v) := by
+  have hback (p : RawPoly) : rename (MomentRead.indexBack v hv) (decode v p) = p.toPoly v := by
     rw [decode, rename_rename]
     have h : MomentRead.indexBack v hv ∘ Fin.val = id := by
       funext i
       exact MomentRead.indexBack_val v hv i
     simp only [h, rename_id, AlgHom.id_apply]
-  have hd : (p.toPoly v).totalDegree ≤ 2 := by
-    rw [← MomentRead.totalDegree_toReal]
+  have hdeg (p : RawPoly) (hp : decode v p ∈ momentConstraints
+      (realPoints (dimension a) (blockPoints a)) (orders a)
+      (fun r ↦ (budget a.2.2.2.1 r : ℝ)) a.2.2.2.2 (ball a)) :
+      (p.toPoly v).totalDegree ≤ 2 := by
     rw [← hback]
-    exact (totalDegree_rename_le _ _).trans hdeg
-  have hmem : p.toPoly v ∈ (problem a).system := List.mem_map.mpr ⟨p, hp, rfl⟩
-  have hlo := hE.neg_le_apply_of_mem hmem (by simpa only [max_zero] using hd)
-  have hnorm := (SoS.Correct.coeffNorm1_toReal_le v p).trans (SoS.Correct.rawNorm1_le p)
-  have hsize := SoS.Correct.length_encRaw_le_of_mem (P := problem a) hp
-  constructor
-  · simpa only [MomentRead.coeffNorm_rename _ Fin.val_injective,
-      MomentRead.lift_rename] using hlo
-  · rw [MomentRead.coeffNorm1_rename _ Fin.val_injective]
-    exact hnorm.trans (pow_le_pow_right₀ (by norm_num) hsize)
+    exact (totalDegree_rename_le _ _).trans (MomentAux.constraints_degree _ _ _ _ _ _ hp)
+  have hlift (p : RawPoly) : MomentRead.lift E hv (decode v p) = E (p.toPoly v) :=
+    MomentRead.lift_rename E hv _
+  have hnorm (p : RawPoly) : SoS.coeffNorm (decode v p) = SoS.coeffNorm (p.toPoly v) :=
+    MomentRead.coeffNorm_rename _ Fin.val_injective _
+  have hnorm1 (p : RawPoly)
+      (hp : (SoS.Solver.Poly.encRaw p).length ≤ (SoS.Solver.encProblem (problem a)).length) :
+      SoS.coeffNorm1 (decode v p) ≤ 2 ^ (SoS.Solver.encProblem (problem a)).length := by
+    rw [decode, MomentRead.coeffNorm1_rename _ Fin.val_injective]
+    exact ((SoS.Solver.Correctness.coeffNorm1_toPoly_le v p).trans
+      (SoS.Solver.Correctness.rawNorm1_le p)).trans (pow_le_pow_right₀ (by norm_num) hp)
+  intro f hf
+  rcases (mem_momentConstraints _ _ _ _ _ f).mp hf with hi | ⟨c, hc, hfc⟩
+  · rw [← inequalities_reify] at hi
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hi
+    have hmem : p.toPoly v ∈ (problem a).system.ineq := List.mem_map.mpr ⟨p, hp, rfl⟩
+    have hlo := hE.neg_le_apply_of_mem hmem (hdeg p hf)
+    refine ⟨?_, hnorm1 p (SoS.Solver.Correctness.length_encRaw_le_of_mem (P := problem a) hp)⟩
+    rw [hlift, hnorm]
+    exact hlo
+  · have hc' := hc
+    rw [← equalities_reify] at hc'
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hc'
+    have hmem : p.toPoly v ∈ (problem a).system.eq := List.mem_map.mpr ⟨p, hp, rfl⟩
+    have hdp := hdeg p ((mem_momentConstraints _ _ _ _ _ _).mpr (Or.inr ⟨_, hc, Or.inl rfl⟩))
+    have habs := hE.2 _ hmem 1 (by simpa using hdp)
+    rw [one_mul, SoS.coeffNorm_one, mul_one] at habs
+    have hN1 := hnorm1 p (SoS.Solver.Correctness.length_encRaw_le_of_mem_eqs (P := problem a) hp)
+    rcases hfc with rfl | rfl
+    · refine ⟨?_, hN1⟩
+      rw [hlift, hnorm]
+      linarith [neg_abs_le (E (p.toPoly v))]
+    · refine ⟨?_, by rwa [SoS.coeffNorm1_neg]⟩
+      rw [map_neg, SoS.coeffNorm_neg, hlift, hnorm]
+      linarith [le_abs_self (E (p.toPoly v))]
 
 private theorem mono_length_ge (d r : ℕ) (hd : 0 < d) :
-    r + 1 ≤ (SoS.Mono.all d r).length := by
+    r + 1 ≤ (SoS.Solver.Mono.all d r).length := by
   classical
   have hinj : Function.Injective (unitExp d 0) := by
     intro e f hef
     have hh := congrArg (fun l : List ℕ ↦ l.getD 0 0) hef
     simpa [unitExp, List.getD_eq_getElem?_getD, hd] using hh
-  have hmem (e : ℕ) (he : e ∈ List.range (r + 1)) : unitExp d 0 e ∈ SoS.Mono.all d r := by
+  have hmem (e : ℕ) (he : e ∈ List.range (r + 1)) :
+      unitExp d 0 e ∈ SoS.Solver.Mono.all d r := by
     have hlen : (unitExp d 0 e).length = d := by simp [unitExp]
-    have hh := SoS.Mono.degree_toFinsupp hlen
+    have hh := SoS.Solver.Mono.degree_toFinsupp hlen
     rw [unitExp_toFinsupp d 0 e hd, Finsupp.degree_single] at hh
-    exact SoS.Mono.mem_all.mpr ⟨hlen, by simp only [List.mem_range] at he; omega⟩
+    exact SoS.Solver.Mono.mem_all.mpr ⟨hlen, by simp only [List.mem_range] at he; omega⟩
   calc
     r + 1 = (((List.range (r + 1)).map (unitExp d 0)).toFinset).card := by
       rw [List.toFinset_card_of_nodup (List.nodup_range.map hinj), List.length_map,
         List.length_range]
-    _ ≤ (SoS.Mono.all d r).toFinset.card := by
+    _ ≤ (SoS.Solver.Mono.all d r).toFinset.card := by
       apply Finset.card_le_card
       intro e he
       obtain ⟨j, hj, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp he)
@@ -1643,17 +1939,16 @@ private theorem coefficient_sum_bound (a : MomentArgs) (i : Fin (orders a).lengt
   let S := (SoS.Solver.encProblem (problem a)).length
   have hsum := List.le_sum_of_mem (List.mem_map.mpr
     ⟨(orders a)[i], List.getElem_mem i.isLt, rfl⟩ :
-      (SoS.Mono.all (dimension a) (2 * (orders a)[i])).length ∈
-        (orders a).map fun r ↦ (SoS.Mono.all (dimension a) (2 * r)).length)
-  have hlen := constraints_length (dimension a) (blockPoints a) (orders a)
-    a.2.2.2.1 a.2.2.2.2 (ball a)
-  have hsize := SoS.Correct.length_cons_le (problem a)
+      (SoS.Solver.Mono.all (dimension a) (2 * (orders a)[i])).length ∈
+        (orders a).map fun r ↦ (SoS.Solver.Mono.all (dimension a) (2 * r)).length)
+  have hlen := equalities_length (dimension a) (blockPoints a) (orders a) a.2.2.2.1
+  have hsize := (SoS.Solver.Correctness.length_le_encList SoS.Solver.Poly.encRaw
+    (problem a).eqs).trans (SoS.Solver.Correctness.length_encList_eqs_le (problem a))
   have hcount : (Rounding.monos (dimension a) (2 * (orders a)[i])).toFinset.card ≤ S := by
     have hmono := List.toFinset_card_le
       (l := Rounding.monos (dimension a) (2 * (orders a)[i]))
     simp only [Rounding.monos, List.length_map] at hmono
-    change (constraints (dimension a) (blockPoints a) (orders a)
-      a.2.2.2.1 a.2.2.2.2 (ball a)).length ≤ S at hsize
+    change (equalities (dimension a) (blockPoints a) (orders a) a.2.2.2.1).length ≤ S at hsize
     dsimp only [Rounding.monos]
     omega
   calc
@@ -1687,7 +1982,7 @@ private theorem data_coordinate_bound (a : MomentArgs)
   · rw [List.getD_eq_getElem _ _ hj]
     have hentry := SizedListEncoding.length_elem_le (encA := encRat) (encL := encVector)
       _ _ (List.getElem_mem hj)
-    exact (SoS.Correct.abs_le_two_pow_length _).trans
+    exact (SoS.Solver.Correctness.abs_le_two_pow_length _).trans
       (pow_le_pow_right₀ (by norm_num) ((hentry.trans hrowlen).trans hpts))
   · rw [List.getD_eq_default _ _ (by omega), Rat.cast_zero, abs_zero]
     positivity
@@ -1706,7 +2001,7 @@ private theorem data_norm_bound (a : MomentArgs) (i : Fin (orders a).length)
     have hlen := mono_length_ge (dimension a) (orders a)[i] (by omega)
     have hblock := gram_block (blockPoints a).length (dimension a) (orders a) i.val i.isLt
     rw [List.getD_eq_getElem _ _ i.isLt] at hblock
-    have hv := SoS.Correct.numVars_le hP
+    have hv := SoS.Solver.Correctness.numVars_le_length hP
     change numVars (blockPoints a).length (dimension a) (orders a) ≤
       (SoS.Solver.encProblem (problem a)).length at hv
     simp only [Fin.getElem_fin] at hlen hr
@@ -1744,31 +2039,31 @@ private theorem accuracy_mass_bound (q : MomentInput) (m : ℕ) (ε : ℝ)
   field_simp
   norm_num
 
-private theorem readWeight_agrees (v : ℕ) (hv : 0 < v) (out : SoS.Solver.Output)
+private theorem readWeight_agrees (v : ℕ) (hv : 0 < v) (out : RawPoly)
     (E : SoS.PseudoExpectation (Fin v) 2) (hMom : SoS.Solver.HasMoments E (out.toPoly v))
     (i : ℕ) (hi : i < v) :
-    (readWeight v out i : ℝ) = clipped (MomentRead.lift E hv (X i)) := by
-  have hh := hMom (Finsupp.single ⟨i, hi⟩ 1) (by simp [Finsupp.degree_single])
+    (readWeight v (some out) i : ℝ) = clipped (MomentRead.lift E hv (X i)) := by
+  have hh := hMom.1 (Finsupp.single ⟨i, hi⟩ 1) (by simp [Finsupp.degree_single])
   rw [← X_pow_eq_monomial, pow_one] at hh
-  have hc : (SoS.Poly.coeff v out (unitExp v i 1) : ℝ) = E (X ⟨i, hi⟩) := by
-    rw [← SoS.Poly.coeff_toPoly out (by simp [unitExp]), unitExp_toFinsupp v i 1 hi]
+  have hc : (SoS.Solver.Poly.coeff v out (unitExp v i 1) : ℝ) = E (X ⟨i, hi⟩) := by
+    rw [← SoS.Solver.Poly.coeff_toPoly out (by simp [unitExp]), unitExp_toFinsupp v i 1 hi]
     exact hh.symm
   have hL := MomentRead.lift_rename E hv (X ⟨i, hi⟩)
   simp only [rename_X] at hL
-  simp only [readWeight, Rat.cast_min, Rat.cast_max, Rat.cast_zero, Rat.cast_one,
-    hc, clipped, hL]
+  simp only [readWeight, Option.getD_some, Rat.cast_min, Rat.cast_max, Rat.cast_zero,
+    Rat.cast_one, hc, clipped, hL]
 
 private theorem realize_flatMap {α : Type} (d : ℕ) (l : List α) (f : α → RawPoly) :
-    SoS.toReal (RawPoly.toPoly d (l.flatMap f)) =
-      (l.map fun a ↦ SoS.toReal ((f a).toPoly d)).sum := by
+    (RawPoly.toPoly d (l.flatMap f)) =
+      (l.map fun a ↦ ((f a).toPoly d)).sum := by
   induction l with
   | nil => simp [SoS.Solver.RawPoly.toPoly]
   | cons a l ih =>
-    simp only [List.flatMap_cons, SoS.Poly.toPoly_append, SoS.toReal_add,
-      ih, List.map_cons, List.sum_cons]
+    simp only [List.flatMap_cons, SoS.Solver.Poly.toPoly_append, ih, List.map_cons,
+      List.sum_cons]
 
 private theorem weighted_raw (d : ℕ) (pts : Points) (u : Fin pts.length → ℚ) (r : ℕ) :
-    SoS.toReal (RawPoly.toPoly d ((pts.zip (List.ofFn u)).flatMap fun p ↦
+    (RawPoly.toPoly d ((pts.zip (List.ofFn u)).flatMap fun p ↦
       scale (p.2 / (List.ofFn u).sum) (power d (linear d p.1) r))) =
       weightedMoment (fun i ↦ (u i : ℝ)) (realPoints d pts) r := by
   have hzip : pts.zip (List.ofFn u) =
@@ -1780,20 +2075,20 @@ private theorem weighted_raw (d : ℕ) (pts : Points) (u : Fin pts.length → �
     push_cast
     simp only [List.map_ofFn, List.sum_ofFn, Function.comp_def]
   have hlin (i : Fin pts.length) :
-      SoS.toReal ((power d (linear d pts[i]) r).toPoly d) =
+      ((power d (linear d pts[i]) r).toPoly d) =
         lin (realPoints d pts i) ^ r := by
-    simp [power_toPoly, linear_toPoly, SoS.toReal, realPoints, lin]
+    simp [power_toPoly, linear_toPoly, realPoints, lin]
   rw [hzip, realize_flatMap, List.map_ofFn, List.sum_ofFn]
   unfold weightedMoment
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _
-  simp only [Function.comp_def, scale_toPoly, SoS.toReal_mul, hlin]
-  simp [SoS.toReal, hW, div_eq_mul_inv, C_mul, mul_assoc, mul_comm]
+  simp only [Function.comp_def, scale_toPoly, hlin]
+  simp [hW, div_eq_mul_inv, C_mul, mul_assoc, mul_comm]
 
 private theorem recover_weighted (q : MomentInput) (out : SoS.Solver.Output)
     (hen : enabled q = true) (r : ℕ) (hr : r ∈ orders q.1) :
-    SoS.toReal (((recover (q, out)).getD r []).toPoly (dimension q.1)) =
+    (((recover (q, out)).getD r []).toPoly (dimension q.1)) =
       weightedMoment (fun i : Fin (blockPoints q.1).length ↦
         (readWeight (numVars (blockPoints q.1).length (dimension q.1) (orders q.1))
           out i.val : ℝ)) (realPoints (dimension q.1) (blockPoints q.1)) r := by
@@ -1843,7 +2138,7 @@ private theorem read_moment_bound (q : MomentInput) (hen : enabled q = true)
     (E : SoS.PseudoExpectation (Fin (numVars (blockPoints q.1).length
       (dimension q.1) (orders q.1))) 2)
     (hv : 0 < numVars (blockPoints q.1).length (dimension q.1) (orders q.1))
-    (hE : E.ApproxSatisfies (problem q.1).system (2 * (accuracy q : ℝ)) 0)
+    (hE : E.ApproxSatisfies (problem q.1).system (2 * (accuracy q : ℝ)))
     (hP : (problem q.1).Valid) (i : Fin (orders q.1).length) (hr : 1 ≤ (orders q.1)[i]) :
     IsSumSq (C ((budget q.1.2.2.2.1 (orders q.1)[i] : ℝ) *
         (blockPoints q.1).length + 1) * nsq ^ (orders q.1)[i] -
@@ -1882,7 +2177,7 @@ private theorem read_moment_bound (q : MomentInput) (hen : enabled q = true)
   have hslack : IsSumSq (C (1 - (η * C₀ + 2 * η * V)) *
       (nsq : RPoly (dimension q.1)) ^ (orders q.1)[i]) :=
     SoS.isSumSq_C_mul (sub_nonneg.mpr herr)
-      (SoS.isSumSq_pow (IsSumSq.sum_sq _ _) _)
+      ((IsSumSq.sum_sq _ _).pow _)
   convert hh.add hslack using 1
   simp only [C_add, C_sub, C₀, V]
   ring
@@ -1918,7 +2213,7 @@ theorem recovery_certificate {n k d : ℕ} (D : Reference n k d)
       SoS.Solver.Correct (guardedProblem q) (accuracy q) (accuracy q) out) :
     Certified D.model (fun r ↦
       let q : MomentInput := ((pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε), fuel)
-      SoS.toReal (((recover (q, out)).getD r []).toPoly d)) J
+      (((recover (q, out)).getD r []).toPoly d)) J
       (fun r ↦ 250 * ε * momentBudget w r + 3 * θ ^ 2 * momentBudget w r) := by
   classical
   let a : MomentArgs := (pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε)
@@ -1955,6 +2250,12 @@ theorem recovery_certificate {n k d : ℕ} (D : Reference n k d)
   change enabled q = true at hen
   change SoS.Solver.Correct (guardedProblem q) (accuracy q) (accuracy q) out at hout
   rw [guardedProblem, hen, ite_eq_left rfl] at hout
+  obtain ⟨y, hy, hyH⟩ := problem_feasible D x J w ε θ hD hx hJ hres hθ hθsmall he he8 hm hc
+  have hfeas := ((SoS.PseudoExpectation.satisfies_ofPoint (ℓ := 2) hy hyH).approxSatisfies).weaken
+    (Rat.cast_nonneg.mpr (accuracy_pos q).le)
+  cases out with
+  | none => exact absurd hfeas (hout _)
+  | some out =>
   obtain ⟨E, hMom, hE, _⟩ := hout
   change SoS.PseudoExpectation (Fin v) 2 at E
   have hηeq : (accuracy q : ℝ) + accuracy q = η := by dsimp [η]; ring
@@ -2021,7 +2322,7 @@ theorem recovery_certificate {n k d : ℕ} (D : Reference n k d)
       apply IsSumSq.sum
       intro i _
       rw [pow_mul']
-      exact SoS.isSumSq_sq _
+      exact IsSumSq.sq _
     rw [hclean, hmcard]
     convert hh.add hsub using 1
     ring
@@ -2042,7 +2343,7 @@ theorem recovery_certificate {n k d : ℕ} (D : Reference n k d)
     have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
     have hslack : IsSumSq (C (momentBudget w r * m - 1) * (nsq : RPoly d) ^ r) :=
       SoS.isSumSq_C_mul (by nlinarith)
-        (SoS.isSumSq_pow (IsSumSq.sum_sq _ _) r)
+        ((IsSumSq.sum_sq _ _).pow r)
     convert hh.add hslack using 1
     simp only [C_add, C_sub, C_mul, map_ofNat, z]
     ring
@@ -2054,27 +2355,29 @@ theorem recovery_certificate {n k d : ℕ} (D : Reference n k d)
       ring) hGmom hGsos husos
   intro r hr
   have hrlist : r ∈ orders a := by simpa only [a, orders] using (J.mem_sort _).mpr hr
-  have hraw := recover_weighted q out hen r hrlist
-  have hweights : (fun i : Fin m ↦ (readWeight v out i.val : ℝ)) = u := by
+  have hraw := recover_weighted q (some out) hen r hrlist
+  have hweights : (fun i : Fin m ↦ (readWeight v (some out) i.val : ℝ)) = u := by
     funext i
     exact readWeight_agrees v hv out E hMom i.val (i.isLt.trans_le hmv)
-  change SoS.toReal (((recover (q, out)).getD r []).toPoly (dimension a)) =
-    weightedMoment (fun i : Fin m ↦ (readWeight v out i.val : ℝ))
+  change (((recover (q, some out)).getD r []).toPoly (dimension a)) =
+    weightedMoment (fun i : Fin m ↦ (readWeight v (some out) i.val : ℝ))
       (realPoints (dimension a) pts) r at hraw
   rw [hweights, hdim] at hraw
-  change SoS.toReal (((recover (q, out)).getD r []).toPoly d) = weightedMoment u z r at hraw
+  change (((recover (q, some out)).getD r []).toPoly d) = weightedMoment u z r at hraw
   simpa only [← hraw] using hcert r hr
 
 /-- The certified solver theorem applies with precisely the budget prepared above. -/
 theorem solver_correct (q : MomentInput) (hP : (guardedProblem q).Valid) :
     SoS.Solver.Correct (guardedProblem q) (accuracy q) (accuracy q)
-      (SoS.Core.core (prepare q)) := by
-  have h := SoS.Correct.core_correct (guardedProblem q) hP (accuracy q) (accuracy q)
-    (accuracy_pos q) (accuracy_pos q)
-  change SoS.Solver.Correct (guardedProblem q) (accuracy q) (accuracy q)
-    (SoS.Core.core ((prepare q).1, SoS.Solver.budget (prepare q).1)) at h
-  rw [← prepare_budget q] at h
-  exact h
+      (SoS.Solver.Core.core (prepare q)) := by
+  have hok : SoS.Solver.Correctness.BudgetOK (guardedProblem q) (prepare q).2 := by
+    rw [prepare_budget]
+    exact SoS.Solver.Correctness.budgetOK_budget hP (accuracy q, accuracy q)
+  have hq : prepare q = ((guardedProblem q, accuracy q, accuracy q), (prepare q).2) := rfl
+  rw [hq]
+  generalize (prepare q).2 = L at hok ⊢
+  exact SoS.Solver.Correctness.core_correct_of_budget _ hP _ _ (accuracy_pos q)
+    (accuracy_pos q) hok
 
 /-- Solver validity and recovery correctness compose independently of the chosen fuel bound. -/
 theorem certified_of_enabled {n k d : ℕ} (D : Reference n k d)
@@ -2087,14 +2390,19 @@ theorem certified_of_enabled {n k d : ℕ} (D : Reference n k d)
     (hc : ∀ j, LE (D.model.cov j) ((1.1 / (w : ℝ)) • (1 : Mat d)))
     (hen : enabled ((pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε), fuel) = true) :
     Certified D.model
-      (fun r ↦ SoS.toReal (momentProc code x D.block J w ε fuel r)) J
+      (fun r ↦ toReal (momentProc code x D.block J w ε fuel r)) J
       (fun r ↦ 250 * ε * momentBudget w r + 3 * θ ^ 2 * momentBudget w r) := by
   let q : MomentInput := ((pointsOf x, indexList D.block, J.sort (· ≤ ·), w, ε), fuel)
   have hP : (guardedProblem q).Valid := by
     rw [guardedProblem, show enabled q = true from hen, ite_eq_left rfl]
     exact problem_valid D x J w ε θ hD hx hJ hres hθ hθsmall he he8 hm hc
-  exact recovery_certificate D x J w ε θ fuel (SoS.Core.core (prepare q)) hD hx hJ
+  have h := recovery_certificate D x J w ε θ fuel (SoS.Solver.Core.core (prepare q)) hD hx hJ
     hres hθ hθsmall he he8 hm hc hen (solver_correct q hP)
+  have heq : (fun r ↦ toReal (momentProc code x D.block J w ε fuel r)) =
+      fun r ↦ (((recover (q, SoS.Solver.Core.core (prepare q))).getD r []).toPoly d) :=
+    funext fun r ↦ toReal_ratPoly _ _
+  rw [heq]
+  exact h
 
 /-- The original coarse sufficient budget satisfies `MomentContract` for the explicit code. -/
 theorem contract : MomentContract (momentProc code) := by

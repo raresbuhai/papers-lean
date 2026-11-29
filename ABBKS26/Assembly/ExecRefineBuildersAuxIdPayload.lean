@@ -102,7 +102,7 @@ theorem coefficient_bound {m d : ℕ} (S : IdCov.Data m d) (Q : ℕ → QPoly d)
     (w β : ℚ) (γ : ℝ) (hw : 0 < w ∧ w ≤ 1 / 2)
     (hβ : 0 < β ∧ β ≤ 1 / 4) (hS : S.Valid (w / 2) γ)
     (hγ : γ ≤ IdCov.gammaStar β)
-    (hQ : IdCov.momentCertificate S (fun q ↦ SoS.toReal (Q q))
+    (hQ : IdCov.momentCertificate S (fun q ↦ toReal (Q q))
       (IdCov.tDegree w) (IdCov.etaStar w β / 4))
     (s : ℕ) (hs : 1 ≤ s ∧ s ≤ 2 * IdCov.tDegree w) :
     ∀ α, |((Q (2 * s)).coeff α : ℝ)| ≤
@@ -129,23 +129,23 @@ theorem coefficient_bound {m d : ℕ} (S : IdCov.Data m d) (Q : ℕ → QPoly d)
   have hround := IdCov.ApproxAux.rounding_norm (Q (2 * s))
     (IdCov.robustPrecision d w β) (2 * s) hhom
   have herror : SoS.coeffNorm1
-      (SoS.toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s)) -
+      (toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s)) -
         Q (2 * s))) ≤ W ^ (4 * IdCov.tDegree w) := by
     apply hround.trans
     apply (div_le_self (by positivity) (one_le_pow₀ (by norm_num))).trans
     exact (pow_le_pow_left₀ (by positivity) hdW _).trans
       (pow_le_pow_right₀ hW (by omega))
   have hrounded : SoS.coeffNorm1
-      (SoS.toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s)))) ≤
+      (toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s)))) ≤
         W ^ (4 * IdCov.tDegree w) :=
     (hledger.2.2.2.1 s hs.1 hs.2).trans (pow_le_pow_right₀ hW (by omega))
   have he := SoS.coeffNorm1_sub_le
-    (SoS.toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s))))
-    (SoS.toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s)) - Q (2 * s)))
-  simp only [SoS.toReal, map_sub, sub_sub_cancel] at he herror hrounded
+    (toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s))))
+    (toReal (roundPoly (IdCov.robustPrecision d w β) (Q (2 * s)) - Q (2 * s)))
+  simp only [toReal, map_sub, sub_sub_cancel] at he herror hrounded
   intro α
-  have hc := SoS.abs_coeff_le_coeffNorm1 (SoS.toReal (Q (2 * s))) α
-  simp only [SoS.toReal, coeff_map] at hc
+  have hc := SoS.abs_coeff_le_coeffNorm1 (toReal (Q (2 * s))) α
+  simp only [toReal, coeff_map] at hc
   exact hc.trans (he.trans (by linarith only [hrounded, herror]))
 
 variable {n k d : ℕ}
@@ -162,9 +162,9 @@ theorem prepared_agrees (MC : MomentCode) (hMC : MomentSpec MC)
     (hl : leakage ω P I ≤ leakageBudget ps η h) (hP : w * n / 4 ≤ P.card)
     (s : ℕ) (hs : 1 ≤ s ∧ s ≤ 2 * IdCov.tDegree (ps h).w)
     (hr : 2 * s ≤ fuel) (he : (d + 1) ^ (2 * s) ≤ fuel) :
-    (moment MC (args k ps x h P, fuel) (2 * s)).toPoly d =
+    ratPoly d (moment MC (args k ps x h P, fuel) (2 * s)) =
       roundPoly (IdCov.robustPrecision d (ps h).w (ps h).subspaceAccuracy)
-        (((IdInput.run MC (args k ps x h P, fuel)).getD (2 * s) []).toPoly d) := by
+        (ratPoly d ((IdInput.run MC (args k ps x h P, fuel)).getD (2 * s) [])) := by
   obtain ⟨S, _, hS, hcert⟩ := IdInput.prepared_certificate MC hMC ps x fuel h P
     M ε w η Δ D ω r I hI hx hp hf hh hl hP
   have hstep := hp.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 h hh
@@ -179,13 +179,13 @@ theorem prepared_agrees (MC : MomentCode) (hMC : MomentSpec MC)
     rw [field_args _ _ _ _ _ _ (by omega)]
     rfl
   have hbound := coefficient_bound S
-    (fun q ↦ ((IdInput.run MC (args k ps x h P, fuel)).getD q []).toPoly d)
+    (fun q ↦ ratPoly d ((IdInput.run MC (args k ps x h P, fuel)).getD q []))
     (ps h).w (ps h).subspaceAccuracy (ps h).isotropy ⟨hw, hw2⟩
     ⟨hβ, hβ100.trans (by norm_num)⟩
     (by simpa only [Rat.cast_div, Rat.cast_ofNat] using hS) (by rw [hγ]) (by
       simpa only [Rat.cast_div, Rat.cast_ofNat] using hcert) s hs
   have hmag (α) :
-      |(((IdInput.run MC (args k ps x h P, fuel)).getD (2 * s) []).toPoly d).coeff α| ≤
+      |(ratPoly d ((IdInput.run MC (args k ps x h P, fuel)).getD (2 * s) [])).coeff α| ≤
         (2 : ℚ) ^ exponent (args k ps x h P, fuel) := by
     have heq : (magnitude (args k ps x h P, fuel) : ℝ) =
         2 * IdCov.sizeParameter d (ps h).w (ps h).subspaceAccuracy ^
@@ -194,7 +194,7 @@ theorem prepared_agrees (MC : MomentCode) (hMC : MomentSpec MC)
         IdInput.degree, hwf, hβf]
       rfl
     have hb :
-        |(((IdInput.run MC (args k ps x h P, fuel)).getD (2 * s) []).toPoly d).coeff α| ≤
+        |(ratPoly d ((IdInput.run MC (args k ps x h P, fuel)).getD (2 * s) [])).coeff α| ≤
           magnitude (args k ps x h P, fuel) := by
       exact_mod_cast (hbound α).trans_eq heq.symm
     exact hb.trans ((le_abs_self _).trans

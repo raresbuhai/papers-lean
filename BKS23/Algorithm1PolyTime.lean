@@ -2,8 +2,8 @@ module
 
 public import BKS23.Algorithm1
 public import BKS23.AlgorithmPolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
 
 /-!
 # The algorithm of Theorem 5.6 (1) runs in polynomial time
@@ -21,7 +21,8 @@ exponential in the length of `k`; so is the cleanup with it (`BKS23.Algorithm.cl
 namespace BKS23.Algorithm
 
 open Turing.MultiTapeTM ComputableInPolyTime
-open SoS SoS.Solver SoS.Poly SoS.PolyTime
+open SoS SoS.Solver SoS.Solver.Poly
+open SoS.Solver.PolyTime (toBinary')
 
 variable {α : Type} {input : α ↪ List Bool}
 
@@ -156,9 +157,8 @@ theorem run1_polytime : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ 
     numV_polytime.comp (g := fun p : (Input × ℕ) × ℕ ↦ p.1.1) (by fun_prop)
   have hb : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ p.1.1.2.2) enc encBits := by fun_prop
   have hk : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ p.1.1.2.1) enc encNat := by fun_prop
-  have hout : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦
-      SoS.Core.core (solverInput p.1.1 0, p.2)) enc encRaw :=
-    core_run_polytime.comp (g := fun p : (Input × ℕ) × ℕ ↦ ((p.1.1, 0), p.2))
+  have hout : ComputableInPolyTime (fun p : (Input × ℕ) × ℕ ↦ moments p.1.1 0 p.2) enc encRaw :=
+    moments_polytime.comp (g := fun p : (Input × ℕ) × ℕ ↦ ((p.1.1, 0), p.2))
       ((((fst _ _).comp (fst _ _)).prod (const 0)).prod (snd _ _))
   exact toBinaryLists.comp (cleanupL_binary' hk (delta1' hn hk) (nonEdges' hn hb)
     (candidates1' hn (nonEdges' hn hb) hout))

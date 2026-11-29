@@ -1,6 +1,6 @@
 module
 
-public import Complexity.Probability.BoundedDifferences
+public import CslibFrontier.Probability.BoundedDifferences
 public import BHSV25.Model
 
 /-!
@@ -12,7 +12,7 @@ counts.
 
 * **McDiarmid's inequality** in counting form (`BHSV25.Planted.card_dev_le`): a function of the
   colors that changes by at most `c` when one color changes is `ε` away from its average on at
-  most `2 exp(-2 ε² / (n c²)) k^n` colorings. This is complexitylib's
+  most `2 exp(-2 ε² / (n c²)) k^n` colorings. This is cslib-frontier's
   `Cslib.Probability.HasBoundedDifferences.pi_abs_sub_mean_ge` for the product of uniform
   distributions.
 * **Resampling one color** (`BHSV25.Planted.sum_sum_update`): summing over all colorings and all

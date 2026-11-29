@@ -217,7 +217,7 @@ theorem certificate_pool_polytime : ComputableInPolyTime
 def Ready (d : ℕ) (pts : Points) (w : Vector) : Prop :=
   w.length = pts.length ∧ (∀ q ∈ w, 0 ≤ q ∧ q ≤ 1) ∧
     (pts.length : ℚ) / 2 ≤ total pts.length w ∧
-    SoS.PDTestRat.test (covariance d pts w) = none
+    SoS.Solver.PDTestRat.test (covariance d pts w) = none
 
 instance (d : ℕ) (pts : Points) (w : Vector) : Decidable (Ready d pts w) := by
   unfold Ready
@@ -321,7 +321,7 @@ private theorem ready_positive {pts : Points} {w : Vector} (hw : Ready d pts w) 
   apply Matrix.posDef_iff_dotProduct_mulVec.mpr
   refine ⟨hpsd.isHermitian, ?_⟩
   intro v hv
-  simpa only [star_trivial] using (SoS.PDTestRat.test_spec (n := d) (covariance d pts w)
+  simpa only [star_trivial] using (SoS.Solver.PDTestRat.test_spec (n := d) (covariance d pts w)
     (by simp [covariance, second, table])
     ((matrixOf d (covariance d pts w)).map (algebraMap ℚ ℝ)) (fun _ _ ↦ rfl)
     (by simpa only [isHermitian_iff_isSymm, Matrix.IsSymm] using hpsd.isHermitian)).1 hw.2.2.2 v hv
@@ -922,11 +922,11 @@ private theorem ready_of_positive (pts : Points) (π : ℚ) (w : Vector)
     have hh := mul_le_mul_of_nonneg_right hπ hn
     dsimp only [Eligible] at hel
     linarith only [hel, hh, hn]
-  · have hspec := SoS.PDTestRat.test_spec (n := d) (covariance d pts w)
+  · have hspec := SoS.Solver.PDTestRat.test_spec (n := d) (covariance d pts w)
       (by simp only [covariance, second, table_length])
       ((matrixOf d (covariance d pts w)).map (algebraMap ℚ ℝ)) (fun _ _ ↦ rfl)
       (by simpa only [isHermitian_iff_isSymm, Matrix.IsSymm] using hC.isHermitian)
-    cases ht : SoS.PDTestRat.test (covariance d pts w) with
+    cases ht : SoS.Solver.PDTestRat.test (covariance d pts w) with
     | none => rfl
     | some z =>
       obtain ⟨v, _, hv, hneg⟩ := hspec.2 z ht
@@ -1327,8 +1327,9 @@ private theorem reset_encoding_bound (p : ℕ) (M : ℚ) (w s : Vector)
   · ring
   · intro q hq
     obtain ⟨ws, _, rfl⟩ := List.mem_map.mp hq
-    suffices hsmall : SoS.PolyTime.Small p 0 (Robust.updateWeight p ws.1 ws.2 M) by
-      simpa only [Nat.zero_add] using SoS.PolyTime.length_encRat_le_of_small hsmall
+    suffices hsmall : SoS.Solver.PolyTime.Small p 0 (Robust.updateWeight p ws.1 ws.2 M) by
+      simpa only [Nat.zero_add, solver_encRat] using
+        SoS.Solver.PolyTime.length_encRat_le_of_small hsmall
     refine ⟨?_, ⌊(2 : ℚ) ^ p * (ws.1 * (1 - ws.2 / M))⌋, ?_⟩
     · simpa only [pow_zero, abs_of_nonneg (h _ hq).1] using (h _ hq).2
     · unfold Robust.updateWeight roundRat
@@ -1762,7 +1763,7 @@ private theorem ready_polytime {α : Type} {input : α ↪ List Bool}
   apply decide_and_polytime
     (rat_le' (rat_div' (rat_natCast' (unary_to_binary.comp hn)) (const 2))
       (total_polytime hn hw))
-  exact decide_eq' (SoS.PDTestRat.test_polytime.comp (covariance_polytime hd hx hw))
+  exact decide_eq' (SoS.Solver.PDTestRat.test_polytime.comp (covariance_polytime hd hx hw))
     (const none)
 
 private theorem frame_power_polytime {α : Type} {input : α ↪ List Bool}
@@ -1796,7 +1797,7 @@ private theorem activeScores_polytime {α : Type} {input : α ↪ List Bool}
     (iterationFeatures_polytime hd hx hw) hw
   unfold activeScores
   apply mapWithInput (range.comp ((length_list encVector).comp hx))
-  exact ite_prop (rat_lt' (const 0) (vget' (hw.comp (fst _ _)) (snd _ _)))
+  exact ite_decide (rat_lt' (const 0) (vget' (hw.comp (fst _ _)) (snd _ _)))
     (rat_max' (const 0) (vget' (hs.comp (fst _ _)) (snd _ _))) (const 0)
 
 
@@ -1822,7 +1823,7 @@ private theorem cap_polytime {α β : Type} {input : α ↪ List Bool}
     ComputableInPolyTime (fun x ↦ cap output (fuel x) (fallback x) (f x))
       input output := by
   unfold cap
-  apply ite_prop _ hf hb
+  apply ite_decide _ hf hb
   exact .of_tidy (ComputableTidilyInPolyTime.unary_le'
     (ComputableTidilyInPolyTime.encoding_length output |>.comp hf.tidy) hn.tidy)
 
@@ -1896,11 +1897,12 @@ private theorem advance_polytime : ComputableInPolyTime
   have hs := activeScores_polytime hd hx hw
   have hM := maximum_polytime hs
   unfold advance
-  apply ite_prop (by simpa only [Bool.decide_coe, Function.comp_def] using (fst _ _).comp hst) _ hst
-  apply ite_prop (ready_polytime hd hx hw) _ ((const false).prod ((const false).prod hws))
-  apply ite_prop (passed_polytime hd hx hπ hR hw)
+  apply ite_decide
+    (by simpa only [Bool.decide_coe, Function.comp_def] using (fst _ _).comp hst) _ hst
+  apply ite_decide (ready_polytime hd hx hw) _ ((const false).prod ((const false).prod hws))
+  apply ite_decide (passed_polytime hd hx hπ hR hw)
     ((const false).prod ((const true).prod hws))
-  apply ite_prop (rat_lt' (const 0) hM) _ ((const false).prod ((const false).prod hws))
+  apply ite_decide (rat_lt' (const 0) hM) _ ((const false).prod ((const false).prod hws))
   exact (const true).prod ((const false).prod
     (cons' (cap_polytime hf (reset_polytime
       (resetPrecision_polytime ((length_list encVector).comp hx)) hM hw hs) (const [])) hws))

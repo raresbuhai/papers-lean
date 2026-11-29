@@ -2,7 +2,7 @@ module
 
 public import BS23.SmallRadius.Frame
 public import BS23.Separating.MomentClose
-public import Background.SumOfSquares.PowerSOS
+public import BS23.Common.SumSq
 
 /-!
 # Moment inequalities in the standard frame
@@ -62,7 +62,7 @@ noncomputable def nsq (d : ℕ) : MvPolynomial (Fin d) ℝ := ∑ a, X a ^ 2
 theorem isSumSq_nsq (d : ℕ) : IsSumSq (nsq d) :=
   IsSumSq.sum fun _ _ ↦ isSumSq_sq _
 
-theorem isSumSq_nsq_pow (d m : ℕ) : IsSumSq (nsq d ^ m) := isSumSq_pow (isSumSq_nsq d) m
+theorem isSumSq_nsq_pow (d m : ℕ) : IsSumSq (nsq d ^ m) := (isSumSq_nsq d).pow m
 
 theorem isHomogeneous_nsq (d : ℕ) : (nsq d).IsHomogeneous 2 :=
   IsHomogeneous.sum _ _ _ fun a _ ↦ isHomogeneous_X_pow a 2

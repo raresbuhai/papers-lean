@@ -3,7 +3,7 @@ module
 public import BCFGJPSSV26.Greedy.PolyTime.Core
 public import BCFGJPSSV26.Greedy.Constants
 public import BCFGJPSSV26.Combine.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
 public import BCFGJPSSV26.Greedy.PolyTime.AuxMain
 public import BCFGJPSSV26.Stable.Time.PolyTimeLS
 

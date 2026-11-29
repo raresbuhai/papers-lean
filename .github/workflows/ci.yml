@@ -18,7 +18,7 @@ jobs:
           use-mathlib-cache: false
           build: false
 
-      - name: Download Mathlib and complexitylib caches
+      - name: Download Mathlib and cslib-frontier caches
         run: scripts/get-cache.sh
 
       - name: Build

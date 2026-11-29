@@ -155,7 +155,7 @@ theorem okZ_polytime : ComputableInPolyTime
       (fun z : (((ℕ × List (List ℤ)) × (ℤ × ℤ)) × List ℕ) × ℕ ↦
         decide (scoreZ z.1.1.1.2 z.1.2 z.2 * z.1.1.2.1 ≤
           deltaZ z.1.1.1.2 z.1.2 z.1.2.length * z.1.1.2.2)) J encBool :=
-    .of_tidy (ComputableTidilyInPolyTime.intBin_le' hlhs.tidy hrhs.tidy)
+    ComputableInPolyTime.intBin_le' hlhs hrhs
   exact allWithInput hrange htest
 
 /-- **The stopping round is computed in polynomial time.** -/

@@ -4,7 +4,7 @@ public import BS23.SmallRadius.Whiten
 public import BS23.SmallRadius.Program
 public import BS23.SmallRadius.Coins
 public import BS23.Common.Input
-public import Background.SumOfSquares.Algorithm.Correct
+public import SumOfSquaresSolver.Algorithm.Correct
 
 /-!
 # The small-radius algorithm
@@ -26,8 +26,9 @@ coins `c` and a unary budget `Lb`. With `n` points `Y₀, …, Yₙ₋₁ ∈ �
      [Program.lean](Program.lean) (`BS23.SmallRadius.roundProb`), with the parameters
      `BS23.SmallRadius.srPar` (`s = sDeg w`, `t = tDeg w R`, `m = mDeg w R`, `K = Kc w R`,
      `Bd = ballBd n`);
-   * runs the solver `SoS.Core.core` with the accuracies `η = γ = 2^{-(n + |P| + 2)²}`
-     (`BS23.SmallRadius.accOf`) and the budget `Lb` (`BS23.SmallRadius.roundOut`);
+   * runs the solver `SoS.Solver.Core.core` with the accuracies `η = γ = 2^{-(n + |P| + 2)²}`
+     (`BS23.SmallRadius.accOf`) and the budget `Lb`, reading `none` as the zero polynomial
+     (`BS23.SmallRadius.roundOut`);
    * reads `Mwᵢ = Ẽ[wᵢ]` and `Mwwᵢᵢ' = Ẽ[wᵢ wᵢ']` off the output (`BS23.SmallRadius.mwRead`,
      `BS23.SmallRadius.mwwRead`, by the position `i` of the variable `wᵢ`);
    * picks the pivot `i₀ = pick ω b u` with `ωᵢ = max (Mwᵢ) 0`, `b = coinBits n` and `u` the
@@ -57,7 +58,8 @@ coins `c` and a unary budget `Lb`. With `n` points `Y₀, …, Yₙ₋₁ ∈ �
   (`BS23.SmallRadius.peelC_eq_take`), as `BS23.SmallRadius.coinProb_seq_blockNat` needs; the
   output only reads the first `k b` coins (`BS23.SmallRadius.srCore_take`).
 * **The solver, round by round** (`BS23.SmallRadius.exists_roundPE`): if the program of the round
-  is valid and the budget suffices (`SoS.Correct.BudgetOK`, e.g. `budget (P, η, γ) ≤ Lb`,
+  is valid, some pseudo-expectation satisfies it, and the budget suffices
+  (`SoS.Solver.Correctness.BudgetOK`, e.g. `budget (P, η, γ) ≤ Lb`,
   that is `(|P| + 2)^(64 t + 1) ≤ Lb`, by `BS23.SmallRadius.roundBudgetOK`), there is a
   pseudo-expectation `Ẽ` of degree `64 t` (`BS23.SmallRadius.RoundPE`) with the solver's moments,
   satisfying the program `(η + η)`-approximately, `η`-optimal for `∑ Ẽ[wᵢ]` among those satisfying
@@ -73,7 +75,7 @@ coins `c` and a unary budget `Lb`. With `n` points `Y₀, …, Yₙ₋₁ ∈ �
 
 namespace BS23.SmallRadius
 
-open MvPolynomial SoS SoS.Solver SoS.Poly RawAlg
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly RawAlg
 
 variable {n d : ℕ}
 
@@ -98,10 +100,9 @@ theorem toFinsupp_pairExp {N : ℕ} (a b : Fin N) :
 /-- `Ẽ[x_k]` is read from the moments. -/
 theorem apply_X_eq_coeff {N ℓ : ℕ} {E : PseudoExpectation (Fin N) ℓ} {out : RawPoly}
     (hM : HasMoments E (out.toPoly N)) (hℓ : 1 ≤ ℓ) (k : Fin N) :
-    E (X k) = (SoS.Poly.coeff N out (unitExp N k 1) : ℝ) := by
-  have h := hM (Finsupp.single k 1) (by rw [Finsupp.degree_single]; exact hℓ)
-  have hc : (((out.toPoly N).coeff (Finsupp.single k 1) : ℚ) : ℝ) =
-      (SoS.Poly.coeff N out (unitExp N k 1) : ℝ) := by
+    E (X k) = (Poly.coeff N out (unitExp N k 1) : ℝ) := by
+  have h := hM.1 (Finsupp.single k 1) (by rw [Finsupp.degree_single]; exact hℓ)
+  have hc : (out.toPoly N).coeff (Finsupp.single k 1) = (Poly.coeff N out (unitExp N k 1) : ℝ) := by
     rw [← toFinsupp_unitExp k 1, coeff_toPoly out (length_unitExp N k 1)]
   rw [← hc, ← h]
   rfl
@@ -109,20 +110,20 @@ theorem apply_X_eq_coeff {N ℓ : ℕ} {E : PseudoExpectation (Fin N) ℓ} {out 
 /-- `Ẽ[x_a x_b]` is read from the moments. -/
 theorem apply_X_mul_X_eq_coeff {N ℓ : ℕ} {E : PseudoExpectation (Fin N) ℓ} {out : RawPoly}
     (hM : HasMoments E (out.toPoly N)) (hℓ : 2 ≤ ℓ) (a b : Fin N) :
-    E (X a * X b) = (SoS.Poly.coeff N out (pairExp N a b) : ℝ) := by
-  have h := hM (Finsupp.single a 1 + Finsupp.single b 1)
+    E (X a * X b) = (Poly.coeff N out (pairExp N a b) : ℝ) := by
+  have h := hM.1 (Finsupp.single a 1 + Finsupp.single b 1)
     (by rw [map_add, Finsupp.degree_single, Finsupp.degree_single]; exact hℓ)
-  have hc : (((out.toPoly N).coeff (Finsupp.single a 1 + Finsupp.single b 1) : ℚ) : ℝ) =
-      (SoS.Poly.coeff N out (pairExp N a b) : ℝ) := by
+  have hc : (out.toPoly N).coeff (Finsupp.single a 1 + Finsupp.single b 1) =
+      (Poly.coeff N out (pairExp N a b) : ℝ) := by
     rw [← toFinsupp_pairExp a b, coeff_toPoly out (length_pairExp N a b)]
   rw [← hc, ← h, X, X, monomial_mul_monomial, one_mul]
 
 /-- `Ẽ[wᵢ]`, read from the moments `out` of a program in `N` variables whose `i`-th variable is
 `wᵢ`. -/
-def mwRead (N : ℕ) (out : RawPoly) (i : ℕ) : ℚ := SoS.Poly.coeff N out (unitExp N i 1)
+def mwRead (N : ℕ) (out : RawPoly) (i : ℕ) : ℚ := Poly.coeff N out (unitExp N i 1)
 
 /-- `Ẽ[wᵢ wᵢ']`, read from the moments `out`. -/
-def mwwRead (N : ℕ) (out : RawPoly) (i i' : ℕ) : ℚ := SoS.Poly.coeff N out (pairExp N i i')
+def mwwRead (N : ℕ) (out : RawPoly) (i i' : ℕ) : ℚ := Poly.coeff N out (pairExp N i i')
 
 theorem mwRead_eq {L : Lay} {ℓ : ℕ} {E : PseudoExpectation (Fin L.N) ℓ} {out : RawPoly}
     (hM : HasMoments E (out.toPoly L.N)) (hℓ : 1 ≤ ℓ) (i : Fin L.n) :
@@ -192,10 +193,10 @@ def accOf (ne : ℕ) (P : Problem) : ℚ := 1 / 2 ^ accExp ne (encProblem P).len
 /-- The accuracy of the round. -/
 def roundAcc : ℚ := accOf Q.ne (roundProb Q z b Rem)
 
-/-- **The solver output of a round**: `SoS.Core.core` with the accuracies `roundAcc` and the
-budget `Lb`. -/
-def roundOut : SoS.Solver.Output :=
-  SoS.Core.core ((roundProb Q z b Rem, roundAcc Q z b Rem, roundAcc Q z b Rem), Q.Lb)
+/-- **The solver output of a round**: `SoS.Solver.Core.core` with the accuracies `roundAcc` and
+the budget `Lb`, with `none` read as the zero polynomial. -/
+def roundOut : RawPoly :=
+  (Core.core ((roundProb Q z b Rem, roundAcc Q z b Rem, roundAcc Q z b Rem), Q.Lb)).getD []
 
 /-- **One round**: the cluster `C = {i ∈ Rem : Mw_{i₀} ≤ 2 Mww_{i₀ i}}` extracted from `Rem`, for
 the pivot `i₀ = pick (max Mw 0) nb u` picked with the coin value `u` (`[]` if `Rem` is empty). -/
@@ -257,9 +258,14 @@ end Round
 
 /-- **A budget that suffices**: `SoS.Solver.budget` or more, for a valid problem. -/
 theorem budgetOK_of_budget_le {P : Problem} (hP : P.Valid) (ηγ : ℚ × ℚ) {L : ℕ}
-    (h : budget (P, ηγ) ≤ L) : SoS.Correct.BudgetOK P L := by
-  have hB := SoS.Correct.budgetOK_budget hP ηγ
+    (h : budget (P, ηγ) ≤ L) : Correctness.BudgetOK P L := by
+  have hB := Correctness.budgetOK_budget hP ηγ
   exact ⟨⟨hB.1.1.trans h, hB.1.2.trans h, hB.1.3.trans h⟩, fun S hS => (hB.2 S hS).trans h⟩
+
+/-- **The solver is correct** on a valid problem with a budget that suffices. -/
+theorem correct_core {P : Problem} (hP : P.Valid) {η γ : ℚ} (hη : 0 < η) (hγ : 0 < γ) {L : ℕ}
+    (hL : Correctness.BudgetOK P L) : Correct P η γ (Core.core ((P, η, γ), L)) :=
+  Correctness.core_correct_of_budget P hP η γ hη hγ hL
 
 section RoundPE
 
@@ -268,7 +274,7 @@ variable {Q : RoundPar} {z : Fin n → Fin d → ℚ} {b : List ℕ → ℚ} {Re
 /-- **The budget of a round suffices** when `(|P| + 2)^(64 t + 1) ≤ Lb` for its program `P`. -/
 theorem roundBudgetOK (hP : (roundProb Q z b Rem).Valid)
     (h : ((encProblem (roundProb Q z b Rem)).length + 2) ^ (64 * Q.t + 1) ≤ Q.Lb) :
-    SoS.Correct.BudgetOK (roundProb Q z b Rem) Q.Lb :=
+    Correctness.BudgetOK (roundProb Q z b Rem) Q.Lb :=
   budgetOK_of_budget_le hP (0, 0) h
 
 /-- **The pseudo-expectation behind a round**: it has the solver's moments, satisfies the
@@ -281,10 +287,10 @@ structure RoundPE (Q : RoundPar) (z : Fin n → Fin d → ℚ) (b : List ℕ →
   moments : HasMoments E ((roundOut Q z b Rem).toPoly (remLay Q Rem d).N)
   /-- `Ẽ` satisfies the program `(η + η)`-approximately. -/
   approx : E.ApproxSatisfies (roundProb Q z b Rem).system
-    ((roundAcc Q z b Rem : ℝ) + roundAcc Q z b Rem) 0
+    ((roundAcc Q z b Rem : ℝ) + roundAcc Q z b Rem)
   /-- `Ẽ` is `η`-optimal for `∑ Ẽ[wᵢ]`. -/
   opt : ∀ E' : PseudoExpectation (Fin (remLay Q Rem d).N) (64 * Q.t),
-    E'.ApproxSatisfies (roundProb Q z b Rem).system (roundAcc Q z b Rem : ℝ) 0 →
+    E'.ApproxSatisfies (roundProb Q z b Rem).system (roundAcc Q z b Rem : ℝ) →
       ∑ i, E' (X ((remLay Q Rem d).wv i)) ≤ ∑ i, E (X ((remLay Q Rem d).wv i)) + roundAcc Q z b Rem
   /-- `Mwᵢ = Ẽ[wᵢ]`. -/
   mw_eq : ∀ i : Fin Rem.length,
@@ -294,25 +300,36 @@ structure RoundPE (Q : RoundPar) (z : Fin n → Fin d → ℚ) (b : List ℕ →
     (mwwRead (remLay Q Rem d).N (roundOut Q z b Rem) i i' : ℝ) =
       E (X ((remLay Q Rem d).wv i) * X ((remLay Q Rem d).wv i'))
 
-/-- **The solver spec of a round**: for a valid program and a budget that suffices, there is a
-pseudo-expectation with the properties of `BS23.SmallRadius.RoundPE`. -/
+/-- **The solver spec of a round**: for a valid program that some pseudo-expectation satisfies
+and a budget that suffices, there is a pseudo-expectation with the properties of
+`BS23.SmallRadius.RoundPE`. -/
 theorem exists_roundPE (hP : (roundProb Q z b Rem).Valid)
-    (hbud : SoS.Correct.BudgetOK (roundProb Q z b Rem) Q.Lb) :
+    (hS : ∃ E' : PseudoExpectation (Fin (remLay Q Rem d).N) (64 * Q.t),
+      E'.Satisfies (roundProb Q z b Rem).system)
+    (hbud : Correctness.BudgetOK (roundProb Q z b Rem) Q.Lb) :
     ∃ E : PseudoExpectation (Fin (remLay Q Rem d).N) (64 * Q.t), RoundPE Q z b Rem E := by
+  have hC := correct_core hP (roundAcc_pos Q z b Rem) (roundAcc_pos Q z b Rem) hbud
+  obtain ⟨E', hE'⟩ := hS
+  have hsome := hC.isSome (E' := E') (hE'.approxSatisfies.weaken (by exact_mod_cast
+    (roundAcc_pos Q z b Rem).le))
+  obtain ⟨out, hout⟩ := Option.isSome_iff_exists.1 hsome
+  have hro : roundOut Q z b Rem = out := by rw [roundOut, hout, Option.getD_some]
+  rw [hout] at hC
   obtain ⟨E, hM, hA, hopt⟩ : ∃ E : PseudoExpectation (Fin (remLay Q Rem d).N) (64 * Q.t),
-      HasMoments E ((roundOut Q z b Rem).toPoly (remLay Q Rem d).N) ∧
+      HasMoments E (out.toPoly (remLay Q Rem d).N) ∧
       E.ApproxSatisfies (roundProb Q z b Rem).system
-        ((roundAcc Q z b Rem : ℝ) + roundAcc Q z b Rem) 0 ∧
+        ((roundAcc Q z b Rem : ℝ) + roundAcc Q z b Rem) ∧
       ∀ E' : PseudoExpectation (Fin (remLay Q Rem d).N) (64 * Q.t),
-        E'.ApproxSatisfies (roundProb Q z b Rem).system (roundAcc Q z b Rem : ℝ) 0 →
+        E'.ApproxSatisfies (roundProb Q z b Rem).system (roundAcc Q z b Rem : ℝ) →
           (problem (remPts z Rem) b Q.s Q.t Q.m Q.K Q.Bd Q.Lb).objective E ≤
             (problem (remPts z Rem) b Q.s Q.t Q.m Q.K Q.Bd Q.Lb).objective E' +
-              roundAcc Q z b Rem :=
-    SoS.Correct.core_correct_of_budget _ hP _ _ (roundAcc_pos Q z b Rem) (roundAcc_pos Q z b Rem)
-      hbud
-  have h2 : 2 ≤ 64 * Q.t := hP.2.1
-  refine ⟨E, hM, hA, fun E' hE' => ?_, fun i => mwRead_eq hM (one_le_two.trans h2) i,
-    fun i i' => mwwRead_eq hM h2 i i'⟩
+              roundAcc Q z b Rem := hC
+  have h2 : 2 ≤ 64 * Q.t := hP.two_le_degree
+  have hM' : HasMoments E ((roundOut Q z b Rem).toPoly (remLay Q Rem d).N) := by
+    rw [hro]
+    exact hM
+  refine ⟨E, hM', hA, fun E' hE' => ?_, fun i => mwRead_eq hM' (one_le_two.trans h2) i,
+    fun i i' => mwwRead_eq hM' h2 i i'⟩
   have h := hopt E' hE'
   have h1 : (problem (remPts z Rem) b Q.s Q.t Q.m Q.K Q.Bd Q.Lb).objective E =
       -∑ i, E (X ((remLay Q Rem d).wv i)) := objective_eq E

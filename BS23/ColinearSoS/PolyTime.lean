@@ -23,10 +23,10 @@ public import BS23.Separating.PolyTime
   the line clustering `BS23.Colinear.PT.clusterL`.
 * **Polynomial time.** The degrees `2s`, `2t = 512 s` with `s = logInv wmin + 1` are computed in
   unary from `wmin` in polynomial time, and every object of size `d^O(t)` is cut at the budget: the
-  powers are the budgeted products `SoS.Poly.prodRaw d Lb` (at most `Lb` terms), and the solver
-  `SoS.Core.core` runs in polynomial time in its input and its unary budget `Lb (|P| + 2)³`
-  (`BS23.Separating.PT.solve'`). So the program runs in polynomial time in `|x| + Lb`, with a
-  degree that depends on nothing.
+  powers are the budgeted products `SoS.Solver.Poly.prodRaw d Lb` (at most `Lb` terms), and the
+  solver `SoS.Solver.Core.core` runs in polynomial time in its input and its unary budget
+  `Lb (|P| + 2)³` (`BS23.Separating.PT.solve'`). So the program runs in polynomial time in
+  `|x| + Lb`, with a degree that depends on nothing.
 -/
 
 @[expose] public section
@@ -35,12 +35,12 @@ namespace BS23.ColinearSoS.PTc
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS.Solver SoS.Poly Matrix
+open SoS.Solver SoS.Solver.Poly Matrix
 open BS23.Colinear BS23.Colinear.PT
 open BS23.Separating (expAt scaleRaw ballRaw solve qvOf whiten W wRow kappa scaleOf)
 open BS23.Separating.PT (whitenL whitenL' whitenL_rep powRawL powRawL' powRawL_eq ballRawL
-  ballRawL_eq ballRawL_polytime qvOfL qvOfL' qvOfL_eq expAt' scaleRaw' solve' map_finRange_eq
-  flatMap_finRange_eq)
+  ballRawL_eq ballRawL_polytime qvOfL qvOfL' qvOfL_eq expAt' scaleRaw' solve' solveD'
+  map_finRange_eq flatMap_finRange_eq)
 
 variable {α : Type} {input : α ↪ List Bool}
 
@@ -68,7 +68,7 @@ def momRawL (c : ℚ) (n d Lb r : ℕ) (Z : List (List ℚ)) : RawPoly :=
 /-- The problem of degree `ℓ` with the ball, the equality `vᵀ diag(κ) v = 1` and the objective
 `obj`, as `BS23.ColinearSoS.progC`. -/
 def progCL (d ℓ : ℕ) (κ : List ℚ) (obj : RawPoly) : Problem :=
-  (d, ℓ, [ballRawL d, sphLoRawL d κ, sphHiRawL d κ], (obj, []))
+  (d, ℓ, ([ballRawL d, sphLoRawL d κ, sphHiRawL d κ], []), (obj, []))
 
 /-- Program U on the points, as `BS23.ColinearSoS.progUY`. -/
 def progUL (w : ℚ) (Lb : ℕ) (pts : Points) : Problem :=
@@ -87,8 +87,8 @@ def momValL (n d Lb r : ℕ) (Z : List (List ℚ)) (out : RawPoly) : ℚ :=
 /-- The chosen output, as `BS23.ColinearSoS.outC`. -/
 def outCL (w : ℚ) (Lb : ℕ) (pts : Points) : RawPoly :=
   if testU w ≤ momValL pts.length (dim pts) Lb (2 * sCol w) (whitenL pts)
-      (solve Lb (progUL w Lb pts))
-  then solve Lb (progUL w Lb pts) else solve Lb (progLL w Lb pts)
+      ((solve Lb (progUL w Lb pts)).getD [])
+  then (solve Lb (progUL w Lb pts)).getD [] else (solve Lb (progLL w Lb pts)).getD []
 
 /-- The column `â = M e_{j*}`, as `BS23.ColinearSoS.ahatOut`. -/
 def ahatL (d : ℕ) (out : RawPoly) : List ℚ :=
@@ -303,10 +303,10 @@ theorem progCL' {d ℓ : α → ℕ} {κ : α → List ℚ} {obj : α → RawPol
     (hd : ComputableInPolyTime d input encUnary) (hℓ : ComputableInPolyTime ℓ input encUnary)
     (hκ : ComputableInPolyTime κ input encV) (hobj : ComputableInPolyTime obj input encRaw) :
     ComputableInPolyTime (fun a ↦ progCL (d a) (ℓ a) (κ a) (obj a)) input
-      SoS.PolyTime.encProblemM := by
+      SoS.Solver.PolyTime.encProblemM := by
   unfold progCL
-  exact (toBinary' hd).prod ((toBinary' hℓ).prod ((cons' (ballRawL_polytime.comp hd)
-    (cons' (sphLoRawL' hd hκ) (cons' (sphHiRawL' hd hκ) (const [])))).prod
+  exact (toBinary' hd).prod ((toBinary' hℓ).prod (((cons' (ballRawL_polytime.comp hd)
+    (cons' (sphLoRawL' hd hκ) (cons' (sphHiRawL' hd hκ) (const [])))).prod (const [])).prod
       (hobj.prod (const []))))
 
 @[fun_prop]
@@ -331,7 +331,8 @@ theorem testU' {w : α → ℚ} (hw : ComputableInPolyTime w input encRat) :
 theorem progUL' {w : α → ℚ} {Lb : α → ℕ} {P : α → Points}
     (hw : ComputableInPolyTime w input encRat) (hLb : ComputableInPolyTime Lb input encUnary)
     (hP : ComputableInPolyTime P input encM) :
-    ComputableInPolyTime (fun a ↦ progUL (w a) (Lb a) (P a)) input SoS.PolyTime.encProblemM := by
+    ComputableInPolyTime (fun a ↦ progUL (w a) (Lb a) (P a)) input
+      SoS.Solver.PolyTime.encProblemM := by
   unfold progUL
   have hs := unary_mul' (const 2) (sCol' hw)
   exact progCL' (dim' hP) hs (kappaL' hP)
@@ -342,7 +343,8 @@ theorem progUL' {w : α → ℚ} {Lb : α → ℕ} {P : α → Points}
 theorem progLL' {w : α → ℚ} {Lb : α → ℕ} {P : α → Points}
     (hw : ComputableInPolyTime w input encRat) (hLb : ComputableInPolyTime Lb input encUnary)
     (hP : ComputableInPolyTime P input encM) :
-    ComputableInPolyTime (fun a ↦ progLL (w a) (Lb a) (P a)) input SoS.PolyTime.encProblemM := by
+    ComputableInPolyTime (fun a ↦ progLL (w a) (Lb a) (P a)) input
+      SoS.Solver.PolyTime.encProblemM := by
   unfold progLL
   have ht := unary_mul' (const 2) (tCol' hw)
   exact progCL' (dim' hP) ht (kappaL' hP)
@@ -371,9 +373,9 @@ theorem outCL_polytime : ComputableInPolyTime (fun q : ℚ × ℕ × Points ↦ 
     (fst _ _).comp (snd _ _)
   have hP : ComputableInPolyTime (fun q : ℚ × ℕ × Points ↦ q.2.2) encWLP encM :=
     (snd _ _).comp (snd _ _)
-  have hU := solve' hLb (progUL' hw hLb hP)
-  exact ite_prop (rat_le' (testU' hw) (momValL' (len' hP) (dim' hP) hLb
-    (unary_mul' (const 2) (sCol' hw)) (whitenL' hP) hU)) hU (solve' hLb (progLL' hw hLb hP))
+  have hU := solveD' hLb (progUL' hw hLb hP)
+  exact ite_decide (rat_le' (testU' hw) (momValL' (len' hP) (dim' hP) hLb
+    (unary_mul' (const 2) (sCol' hw)) (whitenL' hP) hU)) hU (solveD' hLb (progLL' hw hLb hP))
 
 @[fun_prop]
 theorem outCL' {w : α → ℚ} {Lb : α → ℕ} {P : α → Points}
@@ -391,8 +393,8 @@ theorem pairExp_polytime : ComputableInPolyTime (fun p : ℕ × ℕ × ℕ ↦ p
   have hb : ComputableInPolyTime (fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.1.2.2) (encPair E encUnary)
       encUnary := (snd _ _).comp ((snd _ _).comp (fst _ _))
   exact mapWithInput (range.comp (fst _ _))
-    (binAdd' (ite_prop (decide_eq' (snd _ _) ha) (const 1) (const 0))
-      (ite_prop (decide_eq' (snd _ _) hb) (const 1) (const 0)))
+    (binAdd' (ite_decide (decide_eq' (snd _ _) ha) (const 1) (const 0))
+      (ite_decide (decide_eq' (snd _ _) hb) (const 1) (const 0)))
 
 @[fun_prop]
 theorem momOut' {d a b : α → ℕ} {out : α → RawPoly} (hd : ComputableInPolyTime d input encUnary)
@@ -400,7 +402,7 @@ theorem momOut' {d a b : α → ℕ} {out : α → RawPoly} (hd : ComputableInPo
     (hb : ComputableInPolyTime b input encUnary) :
     ComputableInPolyTime (fun x ↦ momOut (d x) (out x) (a x) (b x)) input encRat := by
   unfold momOut
-  exact SoS.Poly.coeff' hd hout
+  exact SoS.Solver.Poly.coeff' hd hout
     (pairExp_polytime.comp (g := fun x ↦ (d x, a x, b x)) (hd.prod (ha.prod hb)))
 
 /-- `j*` as a left fold over the indices. -/
@@ -426,7 +428,7 @@ theorem jstarOut_polytime : ComputableInPolyTime (fun p : ℕ × RawPoly ↦ jst
         (encPair (encPair E encUnary) encUnary) encRaw := (snd _ _).comp ((fst _ _).comp (fst _ _))
     have hb : ComputableInPolyTime (fun q : ((ℕ × RawPoly) × ℕ) × ℕ ↦ q.1.2)
         (encPair (encPair E encUnary) encUnary) encUnary := (snd _ _).comp (fst _ _)
-    exact ite_prop (rat_lt' (momOut' hd hout hb hb) (momOut' hd hout (snd _ _) (snd _ _)))
+    exact ite_decide (rat_lt' (momOut' hd hout hb hb) (momOut' hd hout (snd _ _) (snd _ _)))
       (snd _ _) hb
   refine foldlWith_of_bounded_growth (par := fun p : ℕ × RawPoly ↦ p)
     (step := fun p b a ↦ if momOut p.1 p.2 b b < momOut p.1 p.2 a a then a else b)
@@ -530,7 +532,7 @@ theorem colL_polytime : ComputableInPolyTime colL encY BS23.encOutput := by
   have ha := aL' hw hLb hP
   have hz : ComputableInPolyTime (fun y : (ℕ × ℚ × Points) × ℕ ↦
       List.replicate y.1.2.2.length 0) encY (encList encNat) := replicate (len' hP) (const 0)
-  exact ite_prop (binary_le' hk (const 1)) hz (unaryList_to_binary.comp
+  exact ite_decide (binary_le' hk (const 1)) hz (unaryList_to_binary.comp
     (clusterL' hk (rat_div' (rat_sq' hw) (const 100)) (rat_div' hw (const 4))
       (topScaleL' (rangeA' hw) (quadL' (dim' hP) (covOf' hP) ha))
       (unary_add' (binary_clog_two.comp (toBinary' (len' hP))) (const 8))

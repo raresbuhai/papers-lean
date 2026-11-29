@@ -1,7 +1,7 @@
 module
 
 public import ABBKS26.Assembly.ExecRoundAuxFacts
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
 
 /-! Absolute-degree machine certificates for the planner's rational matrix operations. -/
 
@@ -47,7 +47,7 @@ theorem table_polytime {d : α → ℕ} {f : α → ℕ → ℕ → ℚ}
 theorem identity_polytime {d : α → ℕ} (hd : ComputableInPolyTime d enc encUnary) :
     ComputableInPolyTime (fun x ↦ identity (d x)) enc encMatrix := by
   unfold identity
-  exact table_polytime hd (ite_prop (by fun_prop) (const 1) (const 0))
+  exact table_polytime hd (ite_decide (by fun_prop) (const 1) (const 0))
 
 @[fun_prop]
 theorem subtract_polytime {d : α → ℕ} {A B : α → MatrixL}
@@ -86,8 +86,8 @@ theorem determinant_polytime {A : α → MatrixL}
     ComputableInPolyTime (fun x ↦ determinant (A x)) enc encRat := by
   unfold determinant
   exact rat_div'
-    (rat_intCast' (SoS.PDTestRows.detRows' (SoS.PDTestRat.scale_polytime.comp hA)))
-    (rat_pow' (rat_intCast' (SoS.PDTestRat.commonDen_polytime.comp hA))
+    (rat_intCast' (SoS.Solver.PDTestRows.detRows' (SoS.Solver.PDTestRat.scale_polytime.comp hA)))
+    (rat_pow' (rat_intCast' (SoS.Solver.PDTestRat.commonDen_polytime.comp hA))
       ((length_list encVector).comp hA))
 
 @[fun_prop]
@@ -98,8 +98,8 @@ theorem replaceRow_polytime {A : α → MatrixL} {i j : α → ℕ}
     ComputableInPolyTime (fun x ↦ replaceRow (A x) (i x) (j x)) enc encMatrix := by
   unfold replaceRow
   apply table_polytime ((length_list encVector).comp hA)
-  apply ite_prop (by fun_prop)
-  · exact ite_prop (by fun_prop) (const 1) (const 0)
+  apply ite_decide (by fun_prop)
+  · exact ite_decide (by fun_prop) (const 1) (const 0)
   · fun_prop
 
 @[fun_prop]

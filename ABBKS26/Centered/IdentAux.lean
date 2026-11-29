@@ -123,17 +123,17 @@ theorem raw_certificate (X q B T s : RPoly d) (w wi e εq εh : ℝ)
       C (16 * e ^ 6 / εq) * (C (εq ^ 2) * nsq ^ 4 - q ^ 2)) := by
   have hwi0 : 0 ≤ wi := hw.le.trans hwi
   have htop := SoSKit.powers (C wi * X ^ 2) s
-    (SoS.isSumSq_C_mul hwi0 (SoS.isSumSq_sq X)) hS hsi 2
+    (SoS.isSumSq_C_mul hwi0 (IsSumSq.sq X)) hS hsi 2
   have hcs := (hQ.mul hB).add hT
   have hslack : 0 ≤ 64 * wi ^ 2 - 2 * εh - 32 * w ^ 2 := by
     nlinarith [sq_le_sq₀ hw.le hwi0 |>.mpr hwi]
   have h := (((SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 64) htop).add
-    (SoS.isSumSq_sq (8 * s + 8 * T))).add
+    (IsSumSq.sq (8 * s + 8 * T))).add
     (SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 32) hcs)).add
     (SoS.isSumSq_C_mul (show 0 ≤ 16 * e ^ 6 / εq by positivity)
-      (SoS.isSumSq_sq (C εq * nsq ^ 2 - q)))
+      (IsSumSq.sq (C εq * nsq ^ 2 - q)))
   have hfour : IsSumSq (X ^ 4) := by
-    convert SoS.isSumSq_sq (X ^ 2) using 1
+    convert IsSumSq.sq (X ^ 2) using 1
     ring
   have ht := h.add (SoS.isSumSq_C_mul hslack hfour)
   have hc : (C (16 * e ^ 6 / εq) : RPoly d) * C εq = C (16 * e ^ 6) := by
@@ -176,14 +176,14 @@ theorem quartic_third (F : FrameModel k d) (hsum : ∑ j, F.weight j = 1) :
 theorem weighted_sum_sos {ι : Type*} [Fintype ι] (w : ι → ℝ)
     (p : ι → RPoly d) (hw : ∀ j, 0 ≤ w j) :
     IsSumSq (∑ j, C (w j) * p j ^ 2) := by
-  exact IsSumSq.sum fun j _ ↦ SoS.isSumSq_C_mul (hw j) (SoS.isSumSq_sq _)
+  exact IsSumSq.sum fun j _ ↦ SoS.isSumSq_C_mul (hw j) (IsSumSq.sq _)
 
 theorem weighted_term_gap {ι : Type*} [Fintype ι]
     (w : ι → ℝ) (p : ι → RPoly d) (hw : ∀ j, 0 ≤ w j) (i : ι) :
     IsSumSq ((∑ j, C (w j) * p j ^ 2) - C (w i) * p i ^ 2) := by
   classical
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), add_sub_cancel_right]
-  exact IsSumSq.sum fun j _ ↦ SoS.isSumSq_C_mul (hw j) (SoS.isSumSq_sq _)
+  exact IsSumSq.sum fun j _ ↦ SoS.isSumSq_C_mul (hw j) (IsSumSq.sq _)
 
 theorem substituted_square_bound (E A : Mat d) (hs : Eᵀ = E) (ha : Aᵀ = A)
     (e : ℝ) (he : 0 ≤ e) (hE : ∀ v, |qform E v| ≤ e * sqnorm v)
@@ -196,8 +196,7 @@ theorem substituted_square_bound (E A : Mat d) (hs : Eᵀ = E) (ha : Aᵀ = A)
   have hN : IsSumSq (nsq : RPoly d) := IsSumSq.sum_sq _ _
   have hpow := SoSKit.powers (quad (E * E)) (C (e ^ 2) * nsq) hX
     (SoS.isSumSq_C_mul (sq_nonneg e) hN) (energy_bound E hs e he hE) 2
-  have hsub := SoS.isSumSq_map (aeval (fun j ↦ lin (E j)))
-    (SoSKit.quad_square A ha e he hA)
+  have hsub := (SoSKit.quad_square A ha e he hA).map (aeval (fun j ↦ lin (E j)))
   change IsSumSq (subst E (C (e ^ 2) * nsq ^ 2 - quad A ^ 2)) at hsub
   simp only [subst, map_sub, map_mul, map_pow, aeval_C, algebraMap_eq] at hsub
   simp only [← C_pow] at hsub
@@ -351,8 +350,7 @@ theorem norm_pow {p : RPoly d} {a : ℝ} (hp : SoS.coeffNorm1 p ≤ a) (n : ℕ)
 theorem norm_nsq : SoS.coeffNorm1 (nsq : RPoly d) ≤ d := by
   refine (SoS.coeffNorm1_sum_le _ _).trans ?_
   calc
-    _ ≤ ∑ _j : Fin d, (1 : ℝ) := Finset.sum_le_sum fun j _ ↦ by
-      simpa [SoS.coeffNorm1_X] using SoS.coeffNorm1_pow_le (X j : RPoly d) 2
+    _ ≤ ∑ _j : Fin d, (1 : ℝ) := Finset.sum_le_sum fun j _ ↦ by simp
     _ = d := by simp
 
 theorem norm_lin (E : Mat d) (e : ℝ) (he : ∀ i j, |E i j| ≤ e) (i : Fin d) :
@@ -471,7 +469,7 @@ def geom : RPoly d := 1 + nsq + nsq ^ 2 + nsq ^ 3
 
 theorem geom_sos : IsSumSq (geom : RPoly d) := by
   have hn : IsSumSq (nsq : RPoly d) := IsSumSq.sum_sq _ _
-  exact ((IsSumSq.one.add hn).add (SoS.isSumSq_sq nsq)).add (SoS.isSumSq_pow hn 3)
+  exact ((IsSumSq.one.add hn).add (IsSumSq.sq nsq)).add (hn.pow 3)
 
 theorem geom_degree : (geom : RPoly d).totalDegree ≤ 6 := by
   have h₁ := totalDegree_add (1 : RPoly d) nsq
@@ -497,10 +495,10 @@ theorem geom_norm : SoS.coeffNorm1 (geom : RPoly d) ≤ (d + 1 : ℝ) ^ 3 := by
 
 theorem tangent_four (X : RPoly d) (c : ℝ) (hc : 0 ≤ c) (hX : IsSumSq X) :
     IsSumSq (X ^ 4 - C (4 * c ^ 3) * X + C (3 * c ^ 4)) := by
-  have hs := ((SoS.isSumSq_sq X).add (SoS.isSumSq_C_mul
+  have hs := ((IsSumSq.sq X).add (SoS.isSumSq_C_mul
     (show 0 ≤ 2 * c by positivity) hX)).add
     (SoS.isSumSq_C (show 0 ≤ 3 * c ^ 2 by positivity))
-  convert (SoS.isSumSq_sq (X - C c)).mul hs using 1
+  convert (IsSumSq.sq (X - C c)).mul hs using 1
   simp only [C_mul, C_pow, map_ofNat]
   ring
 
@@ -514,7 +512,7 @@ theorem root_remainder (X Q H : RPoly d) (A b a c t : ℝ)
     have : 0 < 4 * b * c ^ 3 := by positivity
     nlinarith
   have hg := SoS.isSumSq_C_mul (sub_nonneg.mpr hgap)
-    (SoS.isSumSq_sq ((nsq : RPoly d) ^ 2))
+    (IsSumSq.sq ((nsq : RPoly d) ^ 2))
   have hs := ((hraw.add hg).add
     (SoS.isSumSq_C_mul hb.le (tangent_four X c hc.le hX)))
   have hcPoly : (4 : RPoly d) * C t * C b * C c ^ 3 = 1 := by
@@ -720,9 +718,9 @@ theorem derive_linear (A : List (RPoly d)) (X Q H : RPoly d) (c aq af : ℝ)
     (hball : 1 - nsq ∈ A) (hQ : Q ∈ A) (hH : H ∈ A)
     (hdX : X.totalDegree ≤ 2) (hdQ : Q.totalDegree ≤ 8) (hdH : H.totalDegree ≤ 8)
     (hR : IsSumSq (C c - X - C (c / 4) * geom * (1 - nsq) - C aq * Q - C af * H)) :
-    SoS.DerivesNq A 8
+    LinDerives A 8
       (1 + SoS.coeffNorm1 X + 2 * (d + 1 : ℝ) ^ 4 +
-        aq * (SoS.coeffNorm1 Q + 1) + af * (SoS.coeffNorm1 H + 1)) 1 (C c - X) := by
+        aq * (SoS.coeffNorm1 Q + 1) + af * (SoS.coeffNorm1 H + 1)) (C c - X) := by
   have hc0 := hc.1.le
   let D := (d + 1 : ℝ)
   let B : RPoly d := C (c / 4) * geom
@@ -764,15 +762,13 @@ theorem derive_linear (A : List (RPoly d)) (X Q H : RPoly d) (c aq af : ℝ)
     apply add_le_add _ le_rfl
     rw [SoS.coeffNorm1_C, abs_of_pos hc.1]
     exact hc.2
-  have hsR := SoS.DerivesNq.ofIsSOS (q := 1) A
-    (by simpa only [SoS.IsSOS, SoS.toReal_real] using hR) hdR hnR
-  have hsB : SoS.IsSOS B := by
-    simpa only [SoS.IsSOS, SoS.toReal_real] using
-      SoS.isSumSq_C_mul (by positivity : 0 ≤ c / 4) (geom_sos (d := d))
-  have hsBall := ((SoS.DerivesNq.of_mem (q := 1) hball hdBall le_rfl).mulSOS hsB).mono
+  have hsR := LinDerives.of_isSumSq A
+    hR hdR hnR
+  have hsB : IsSumSq B := SoS.isSumSq_C_mul (by positivity : 0 ≤ c / 4) (geom_sos (d := d))
+  have hsBall := ((LinDerives.of_mem hball hdBall le_rfl).mul_left hsB).mono
     (show B.totalDegree + 2 ≤ 8 by omega) (by simpa only [mul_one] using hnB)
-  have hsQ := (SoS.DerivesNq.of_mem (q := 1) hQ hdQ le_rfl).smul haq
-  have hsH := (SoS.DerivesNq.of_mem (q := 1) hH hdH le_rfl).smul haf
+  have hsQ := (LinDerives.of_mem hQ hdQ le_rfl).smul haq
+  have hsH := (LinDerives.of_mem hH hdH le_rfl).smul haf
   have ht := ((hsR.add hsBall).add hsQ).add hsH
   have ht' := ht.congr (show R + B * (1 - nsq) + C aq * Q + C af * H = C c - X by
     dsimp only [R]; ring)

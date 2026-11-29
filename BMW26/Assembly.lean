@@ -5,6 +5,8 @@ public import BMW26.SoS.Main
 public import BMW26.Round.Correct
 public import BMW26.Alg.PolyTime
 public import BMW26.Prob.Percolation
+public import SumOfSquares.Calculus
+public import SumOfSquares.Soundness
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
@@ -14,15 +16,15 @@ The proof of [BMW26, Theorem 1.2] from its parts.
 
 * `BMW26.success_of_good`: on a good sample (`BMW26.Good` with `ε = 1/100` and `ξ, τ₀ ≤ d^-(c+8)`),
   for every renaming, the algorithm recovers the hidden vectors of all but `2^d / d^c` vertices.
-  The chain: the coordinate cuts make the program valid (`BMW26.Alg.valid_of_feasible`); the
-  solver's pseudo-expectation (`BMW26.Alg.alg_spec`), renamed to the hypercube's variables,
-  satisfies the program approximately (`BMW26.Asm.approxSatisfies_rename`, with the cut constraint
-  renamed to `BMW26.cutPolyCube` by `BMW26.Asm.rename_cutPolyFin`), so the certificate
-  `BMW26.level_one_mass` gives its level-one mass (`SoS.DerivesN.approx_ge`, with every constraint
-  of norm `‖f‖₂ < 16 n³`, `BMW26.Asm.one_add_coeffNorm_le`: the error `η ∏ (1 + ‖f‖₂)` is then
-  `2^-(n² + 10) 2^O(n log n)`, negligible); the mixture of the coordinate cuts
-  (`BMW26.cutMixture`) bounds its objective; `BMW26.frobenius_bound` and `BMW26.roundOut_recovers`
-  conclude (`BMW26.Asm.mass_bound`, `BMW26.Asm.success_aux`).
+  The chain: the coordinate cuts make the program valid (`BMW26.Alg.valid_of_feasible`) and
+  satisfy it, so their mixture (`BMW26.cutMixture`) shows that the solver reports a solution, a
+  pseudo-expectation (`BMW26.Alg.alg_spec`) whose objective it bounds. The certificate
+  `BMW26.level_one_mass`, on the hypercube's variables, renamed to the program's
+  (`SoS.Derives.rename_vars`, with the cut constraint renamed by `BMW26.Asm.rename_cutPolyFin`),
+  gives its level-one mass by approximate soundness (`SoS.Derives.neg_le_apply`: the error is
+  `2η` times the size `2^(200 (d + 4))` of the certificate, with `η = 2^-(n² + 10)`, negligible);
+  `BMW26.frobenius_bound` and `BMW26.roundOut_recovers` conclude (`BMW26.Asm.mass_bound`,
+  `BMW26.Asm.success_aux`).
 * `BMW26.good_whp`: a sample of `Q_d(p)` is good with probability at least `1 - 4/d`:
   `BMW26.spectral_whp` for `Q_d` and for its `2d` half-cubes (`BMW26.halfCoins`,
   `BMW26.specClose_halfW`), and `BMW26.count_whp`, with a union bound (`BMW26.Asm.good_aux`).
@@ -54,49 +56,18 @@ theorem totalDegree_rename_equiv (e : σ ≃ τ) (p : MvPolynomial σ ℝ) :
   have := totalDegree_rename_le e.symm (rename e p)
   rwa [rename_symm_rename] at this
 
-/-- Renaming the variables by a bijection preserves the coefficient norm. -/
-theorem coeffNorm_rename (e : σ ≃ τ) (p : MvPolynomial σ ℝ) :
-    coeffNorm (rename e p) = coeffNorm p := by
-  classical
-  unfold coeffNorm
-  congr 1
-  rw [support_rename_of_injective e.injective,
-    Finset.sum_image fun a _ b _ h ↦ Finsupp.mapDomain_injective e.injective h]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [coeff_rename_mapDomain _ e.injective]
-
 /-- A pseudo-expectation with its variables renamed by a bijection `e`:
 `q ↦ Ẽ (q ∘ e)`. -/
 noncomputable def peRename {ℓ : ℕ} (e : σ ≃ τ) (E : PseudoExpectation σ ℓ) :
     PseudoExpectation τ ℓ where
   toLinearMap := E.toLinearMap ∘ₗ (rename e.symm : MvPolynomial τ ℝ →ₐ[ℝ] _).toLinearMap
   map_one' := by simp
-  map_mul_self_nonneg' f hf := by
+  isPosSemidef f hf := by
     simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply, map_mul]
-    exact E.map_mul_self_nonneg' _ ((Nat.mul_le_mul_left 2 (totalDegree_rename_le _ _)).trans hf)
+    exact E.isPosSemidef _ ((Nat.mul_le_mul_left 2 (totalDegree_rename_le _ _)).trans hf)
 
 theorem peRename_apply {ℓ : ℕ} (e : σ ≃ τ) (E : PseudoExpectation σ ℓ) (q : MvPolynomial τ ℝ) :
     peRename e E q = E (rename e.symm q) := rfl
-
-/-- **Transport of approximate satisfaction** along a bijection of the variables. -/
-theorem approxSatisfies_rename {ℓ : ℕ} (e : σ ≃ τ) {E : PseudoExpectation σ ℓ}
-    {A : System σ ℝ} {η : ℝ} {r : ℕ} (hA : E.ApproxSatisfies A η r) :
-    (peRename e E).ApproxSatisfies (A.map (rename e)) η r := by
-  classical
-  intro S h hh hdeg
-  set f : Fin (A.map (rename e)).length ≃ Fin A.length := finCongr (List.length_map _)
-  have hget : ∀ i, (A.map (rename e)).get i = rename e (A.get (f i)) := fun i ↦ by
-    simp [f, List.get_eq_getElem]
-  have h1 := hA (S.map f.toEmbedding) (rename e.symm h) (isSumSq_map _ hh) (by
-    rw [Finset.sum_map]
-    refine le_trans (add_le_add (totalDegree_rename_le _ _) le_rfl) (le_trans ?_ hdeg)
-    refine add_le_add le_rfl (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [hget, totalDegree_rename_equiv]
-    rfl)
-  simp only [System.prod, Finset.prod_map, toReal_real, coeffNorm_rename] at h1 ⊢
-  rw [peRename_apply, map_mul, map_prod]
-  simp only [hget, rename_symm_rename, coeffNorm_rename]
-  exact h1
 
 end Rename
 
@@ -247,13 +218,12 @@ theorem graphW_eq (H : SimpleGraph (Cube d)) [DecidableRel H.Adj] (j : Fin d) (x
 `BMW26.cutPolyCube`. -/
 theorem rename_cutPolyFin {n : ℕ} (z : Fin n ≃ Cube d) {H : SimpleGraph (Cube d)}
     (hH : H ≤ cube d) (δ : ℚ) :
-    rename z (toReal (Alg.cutPolyFin (H.comap z) d δ)) = cutPolyCube H (δ : ℝ) := by
+    rename z (Alg.cutPolyFin (H.comap z) d δ) = cutPolyCube H (δ : ℝ) := by
   classical
   refine MvPolynomial.funext fun y ↦ ?_
   rw [eval_rename]
-  simp only [toReal, Alg.cutPolyFin, map_natCast, SimpleGraph.comap_adj, map_sub, map_mul, map_add,
-    map_C, eq_ratCast, Rat.cast_ofNat, map_sum, apply_ite, map_pow, map_X, map_zero, eval_C, eval_X,
-    Function.comp_apply, cutPolyCube, eval_energyP, energy]
+  simp only [Alg.cutPolyFin, SimpleGraph.comap_adj, map_sub, map_mul, map_sum, apply_ite, map_pow,
+    map_zero, eval_C, eval_X, Function.comp_apply, cutPolyCube, eval_energyP, energy]
   rw [card_edgeFinset_comap z hH]
   have key := sum_lt_comap z hH (fun a b ↦ (y a - y b) ^ 2) (fun a b ↦ by ring)
   simp only [SimpleGraph.comap_adj] at key
@@ -320,154 +290,34 @@ theorem sum_sgn_eq_zero (i : Fin d) : ∑ x : Cube d, sgn (x i) = 0 := by
   rw [Finset.sum_neg_distrib] at h
   linarith
 
-/-- **The coordinate cuts satisfy the program**, when the directions have about the same number
-of edges and the slack is large enough. -/
+/-- **The coordinate cuts satisfy the inequalities of the program**, when the directions have
+about the same number of edges and the slack is large enough. -/
 theorem eval_cutPt_nonneg {n : ℕ} (z : Fin n ≃ Cube d) {H : SimpleGraph (Cube d)}
     (hH : H ≤ cube d) {p τ₀ : ℝ} (δ : ℚ) (hp : 0 ≤ p) (hτ₀ : 0 ≤ τ₀) (hδ1 : (δ : ℝ) ≤ 1)
     (h5 : 5 * τ₀ ≤ δ)
     (hcount : ∀ i, |(dirCount H i : ℝ) - p * 2 ^ d / 2| ≤ τ₀ * (p * 2 ^ d / 2)) :
-    ∀ f ∈ (Alg.problemOf n d δ (Alg.edgeList n (adjTable ⟨n, H.comap z⟩))).system, ∀ i,
-      0 ≤ eval (cutPt z i) (toReal f) := by
+    ∀ f ∈ (Alg.problemOf n d δ (Alg.edgeList n (adjTable ⟨n, H.comap z⟩))).system.ineq, ∀ i,
+      0 ≤ eval (cutPt z i) f := by
   intro f hf i
-  rcases (Alg.mem_system_iff δ (H.comap z) f).1 hf with rfl | ⟨v, rfl⟩ | ⟨v, rfl⟩ | rfl | rfl | rfl
-  · simp [toReal, cutPt, sgn_sq]
-  · simp [toReal, cutPt, sgn_sq]
-  · simp [toReal, cutPt, sgn_sq]
-  · have := sum_sgn_eq_zero i
-    rw [← Equiv.sum_comp z (fun x ↦ sgn (x i))] at this
-    simp [toReal, cutPt, this]
-  · have := sum_sgn_eq_zero i
-    rw [← Equiv.sum_comp z (fun x ↦ sgn (x i))] at this
-    simp [toReal, cutPt, this]
+  rcases (Alg.mem_ineq_iff δ (H.comap z) f).1 hf with rfl | rfl
+  · simp [cutPt, sgn_sq]
   · rw [show cutPt z i = (fun x ↦ sgn (x i)) ∘ z from rfl, ← eval_rename, rename_cutPolyFin z hH,
       eval_cutPolyCube_cut]
     exact cut_nonneg hp hτ₀ hδ1 h5 hcount i
 
+/-- **The coordinate cuts satisfy the equalities of the program**: they are `±1`-valued and
+balanced. -/
+theorem eval_cutPt_eq_zero {n : ℕ} (z : Fin n ≃ Cube d) (δ : ℚ) (E : List (ℕ × ℕ)) :
+    ∀ h : MvPolynomial (Fin n) ℝ, h ∈ (Alg.problemOf n d δ E).system.eq → ∀ i,
+      eval (cutPt z i) h = 0 := by
+  intro h hh i
+  rcases (Alg.mem_eq_iff δ E h).1 hh with ⟨v, rfl⟩ | rfl
+  · simp [cutPt, sgn_sq]
+  · have := sum_sgn_eq_zero i
+    rw [← Equiv.sum_comp z (fun x ↦ sgn (x i))] at this
+    simp [cutPt, this]
+
 end Cut
-
-/-! ### The norms of the constraints -/
-
-section Norms
-
-theorem coeffNorm1_X_sq_le {σ : Type*} (v : σ) : coeffNorm1 (X v ^ 2 : MvPolynomial σ ℝ) ≤ 1 := by
-  have := coeffNorm1_pow_le (X v : MvPolynomial σ ℝ) 2
-  rw [coeffNorm1_X] at this
-  simpa using this
-
-theorem coeffNorm1_sum_X_sq_le (n : ℕ) :
-    coeffNorm1 (∑ v : Fin n, X v ^ 2 : MvPolynomial (Fin n) ℝ) ≤ n := by
-  refine (coeffNorm1_sum_le _ _).trans ?_
-  calc ∑ v : Fin n, coeffNorm1 (X v ^ 2 : MvPolynomial (Fin n) ℝ) ≤ ∑ _v : Fin n, (1 : ℝ) :=
-        Finset.sum_le_sum fun v _ ↦ coeffNorm1_X_sq_le v
-    _ = n := by simp
-
-theorem coeffNorm1_sum_X_le (n : ℕ) :
-    coeffNorm1 (∑ v : Fin n, X v : MvPolynomial (Fin n) ℝ) ≤ n := by
-  refine (coeffNorm1_sum_le _ _).trans ?_
-  calc ∑ v : Fin n, coeffNorm1 (X v : MvPolynomial (Fin n) ℝ) ≤ ∑ _v : Fin n, (1 : ℝ) :=
-        Finset.sum_le_sum fun v _ ↦ (coeffNorm1_X v).le
-    _ = n := by simp
-
-theorem card_edgeFinset_le_sq {n : ℕ} (G : SimpleGraph (Fin n)) {_ : Fintype G.edgeSet} :
-    (G.edgeFinset.card : ℝ) ≤ (n : ℝ) ^ 2 := by
-  have h1 := G.card_edgeFinset_le_card_choose_two
-  have h2 : n.choose 2 ≤ n ^ 2 := by
-    rw [Nat.choose_two_right]
-    exact (Nat.div_le_self _ _).trans (by rw [sq]; exact Nat.mul_le_mul_left _ (Nat.sub_le _ _))
-  rw [Fintype.card_fin] at h1
-  exact_mod_cast h1.trans h2
-
-theorem coeffNorm1_cut_le {n d : ℕ} (G : SimpleGraph (Fin n)) {δ : ℚ} (hδ0 : 0 ≤ δ)
-    (hδ1 : δ ≤ 1) :
-    coeffNorm1 (toReal (Alg.cutPolyFin G d δ)) ≤ 6 * (n : ℝ) ^ 2 + 4 * d * (n : ℝ) ^ 2 := by
-  classical
-  have hsum : ∀ f : Fin n → Fin n → MvPolynomial (Fin n) ℝ, (∀ u v, coeffNorm1 (f u v) ≤ 4) →
-      coeffNorm1 (∑ u, ∑ v, f u v) ≤ 4 * (n : ℝ) ^ 2 := by
-    intro f hf
-    refine (coeffNorm1_sum_le _ _).trans ?_
-    calc ∑ u, coeffNorm1 (∑ v, f u v) ≤ ∑ _u : Fin n, ∑ _v : Fin n, (4 : ℝ) :=
-          Finset.sum_le_sum fun u _ ↦ (coeffNorm1_sum_le _ _).trans
-            (Finset.sum_le_sum fun v _ ↦ hf u v)
-      _ = 4 * (n : ℝ) ^ 2 := by simp; ring
-  have hsq : ∀ u v : Fin n, coeffNorm1 ((X u - X v) ^ 2 : MvPolynomial (Fin n) ℝ) ≤ 4 := by
-    intro u v
-    refine (coeffNorm1_pow_le _ 2).trans ?_
-    have := coeffNorm1_sub_le (X u : MvPolynomial (Fin n) ℝ) (X v)
-    rw [coeffNorm1_X, coeffNorm1_X] at this
-    nlinarith [coeffNorm1_nonneg (X u - X v : MvPolynomial (Fin n) ℝ)]
-  have hE : (G.edgeFinset.card : ℝ) ≤ (n : ℝ) ^ 2 := card_edgeFinset_le_sq G
-  unfold Alg.cutPolyFin
-  simp only [toReal, map_sub]
-  rw [MvPolynomial.map_C, map_mul (MvPolynomial.map (algebraMap ℚ ℝ)), MvPolynomial.map_C,
-    map_sum]
-  simp only [map_sum]
-  refine (coeffNorm1_sub_le _ _).trans ?_
-  rw [coeffNorm1_C, coeffNorm1_C_mul]
-  have hδ0' : (0 : ℝ) ≤ δ := by exact_mod_cast hδ0
-  have hδ1' : (δ : ℝ) ≤ 1 := by exact_mod_cast hδ1
-  refine le_trans (add_le_add (b := 6 * (n : ℝ) ^ 2) ?_
-    (mul_le_mul_of_nonneg_left (c := 4 * (n : ℝ) ^ 2) (hsum _ fun u v ↦ ?_) (abs_nonneg _))) ?_
-  · simp only [map_mul, map_add, map_ofNat, map_natCast, eq_ratCast]
-    rw [abs_of_nonneg (by positivity)]
-    nlinarith
-  · split_ifs
-    · simpa using hsq u v
-    · simp
-  · simp only [map_natCast, Nat.abs_cast]
-    nlinarith [Nat.cast_nonneg (α := ℝ) d]
-
-/-- Every constraint of the program has `1 + ‖f‖₂ ≤ 16 n³`. -/
-theorem one_add_coeffNorm_le {n d : ℕ} (hn : 1 ≤ n) (hdn : d ≤ n) (G : SimpleGraph (Fin n))
-    {δ : ℚ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
-    ∀ f : MvPolynomial (Fin n) ℚ,
-      f ∈ (Alg.problemOf n d δ (Alg.edgeList n (adjTable ⟨n, G⟩))).system →
-        1 + coeffNorm (toReal f) ≤ 16 * (n : ℝ) ^ 3 := by
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hdn' : (d : ℝ) ≤ n := by exact_mod_cast hdn
-  have hn2 : (n : ℝ) ≤ (n : ℝ) ^ 2 := by nlinarith
-  have hn3 : (n : ℝ) ^ 2 ≤ (n : ℝ) ^ 3 := by nlinarith
-  intro f hf
-  refine le_trans (add_le_add_right (coeffNorm_le_coeffNorm1 _) 1) ?_
-  rcases (Alg.mem_system_iff δ G f).1 hf with rfl | ⟨v, rfl⟩ | ⟨v, rfl⟩ | rfl | rfl | rfl
-  · have e : toReal (C (n : ℚ) - ∑ v, X v ^ 2 : MvPolynomial (Fin n) ℚ) =
-        C (n : ℝ) - ∑ v, X v ^ 2 := by simp [toReal]
-    rw [e]
-    have h1 := coeffNorm1_sub_le (C (n : ℝ) : MvPolynomial (Fin n) ℝ) (∑ v, X v ^ 2)
-    rw [coeffNorm1_C, abs_of_nonneg (Nat.cast_nonneg n)] at h1
-    have h2 := coeffNorm1_sum_X_sq_le n
-    nlinarith
-  · have e : toReal (X v ^ 2 - 1 : MvPolynomial (Fin n) ℚ) = X v ^ 2 - 1 := by simp [toReal]
-    rw [e]
-    have h1 := coeffNorm1_sub_le (X v ^ 2 : MvPolynomial (Fin n) ℝ) 1
-    rw [coeffNorm1_one] at h1
-    have h2 := coeffNorm1_X_sq_le (σ := Fin n) v
-    nlinarith
-  · have e : toReal (1 - X v ^ 2 : MvPolynomial (Fin n) ℚ) = 1 - X v ^ 2 := by simp [toReal]
-    rw [e]
-    have h1 := coeffNorm1_sub_le (1 : MvPolynomial (Fin n) ℝ) (X v ^ 2)
-    rw [coeffNorm1_one] at h1
-    have h2 := coeffNorm1_X_sq_le (σ := Fin n) v
-    nlinarith
-  · have e : toReal (∑ v, X v : MvPolynomial (Fin n) ℚ) = ∑ v, X v := by simp [toReal]
-    rw [e]
-    have h2 := coeffNorm1_sum_X_le n
-    nlinarith
-  · have e : toReal (-∑ v, X v : MvPolynomial (Fin n) ℚ) = -∑ v, X v := by simp [toReal]
-    rw [e, coeffNorm1_neg]
-    have h2 := coeffNorm1_sum_X_le n
-    nlinarith
-  · have h2 := coeffNorm1_cut_le (d := d) G hδ0 hδ1
-    nlinarith
-
-theorem prod_one_add_le {τ : Type*} (A : System τ ℝ) {B : ℝ}
-    (hA : ∀ f ∈ A, 1 + coeffNorm f ≤ B) :
-    ∏ i : Fin A.length, (1 + coeffNorm (A.get i)) ≤ B ^ A.length := by
-  calc ∏ i : Fin A.length, (1 + coeffNorm (A.get i)) ≤ ∏ _i : Fin A.length, B :=
-        Finset.prod_le_prod₀ (fun i _ ↦ add_nonneg zero_le_one (coeffNorm_nonneg _))
-          (fun i _ ↦ hA _ (List.get_mem A i))
-    _ = B ^ A.length := by simp
-
-end Norms
 
 /-! ### Numerics -/
 
@@ -503,23 +353,21 @@ theorem acc_le {c d : ℕ} (hd : c + 1100 ≤ d) :
         one_div_le_one_div_of_le (by positivity)
           (pow_le_pow_left₀ hd0.le (natCast_le_two_pow d) _)
 
+/-- The solver's error against the size of the certificate: `2η 2^(200 (d + 4)) ≤ d^-(c+8)`. -/
 theorem err_le {c d : ℕ} (hd : c + 1100 ≤ d) :
-    2 * ((Alg.acc (2 ^ d) : ℚ) : ℝ) * (2 : ℝ) ^ (200 * (d + 4)) *
-      (16 * ((2 ^ d : ℕ) : ℝ) ^ 3) ^ (2 * 2 ^ d + 4) ≤ 1 / (d : ℝ) ^ (c + 8) := by
+    2 * ((Alg.acc (2 ^ d) : ℚ) : ℝ) * (2 : ℝ) ^ (200 * (d + 4)) ≤ 1 / (d : ℝ) ^ (c + 8) := by
   have hM := exp_ineq hd
   have hacc : ((Alg.acc (2 ^ d) : ℚ) : ℝ) = 1 / 2 ^ ((2 ^ d) ^ 2 + 10) := by simp [Alg.acc]
-  have h16 : 16 * ((2 ^ d : ℕ) : ℝ) ^ 3 = 2 ^ (3 * d + 4) := by
-    push_cast
-    rw [← pow_mul, pow_add, mul_comm d 3]
-    norm_num
-    ring
-  rw [hacc, h16, ← pow_mul (2 : ℝ) (3 * d + 4)]
+  rw [hacc]
   have hd0 : (0 : ℝ) < d := Nat.cast_pos.2 (by omega)
-  set K := 1 + 200 * (d + 4) + (3 * d + 4) * (2 * 2 ^ d + 4) with hK
-  have hK' : 2 * (2 : ℝ) ^ (200 * (d + 4)) * 2 ^ ((3 * d + 4) * (2 * 2 ^ d + 4)) = 2 ^ K := by
-    rw [hK, pow_add, pow_add, pow_one]
+  set K := 1 + 200 * (d + 4) with hK
+  have hK' : 2 * (2 : ℝ) ^ (200 * (d + 4)) = 2 ^ K := by
+    rw [hK, pow_add, pow_one]
+  replace hM : K + d * (c + 8) ≤ (2 ^ d) ^ 2 + 10 := by
+    rw [hK]
+    exact le_trans (Nat.add_le_add_right (Nat.le_add_right _ _) _) hM
   clear_value K
-  rw [show ∀ x y w : ℝ, 2 * (1 / w) * x * y = 2 * x * y / w from fun x y w ↦ by ring, hK']
+  rw [show ∀ x w : ℝ, 2 * (1 / w) * x = 2 * x / w from fun x w ↦ by ring, hK']
   calc (2 : ℝ) ^ K / 2 ^ ((2 ^ d) ^ 2 + 10) ≤ 2 ^ K / 2 ^ (K + d * (c + 8)) :=
         div_le_div_of_nonneg_left (by positivity) (by positivity)
           (pow_le_pow_right₀ (by norm_num) hM)
@@ -573,11 +421,6 @@ theorem peRename_aP_sq {ℓ : ℕ} (z : Fin n ≃ Cube d) (E : PseudoExpectation
     peRename z E (aP {i} ^ 2) = (1 / 2 ^ d) ^ 2 * E ((∑ v, C (sgn (z v i)) * X v) ^ 2) := by
   rw [peRename_apply, map_pow, rename_aP, mul_pow, ← C_pow, E.map_C_mul]
 
-theorem mem_renamed (z : Fin n ≃ Cube d) {sys : System (Fin n) ℚ} {b : MvPolynomial (Fin n) ℚ}
-    (hb : b ∈ sys) {f : MvPolynomial (Cube d) ℝ} (hf : rename z (toReal b) = f) :
-    f ∈ (sys.map toReal).map (rename z) :=
-  List.mem_map.2 ⟨toReal b, List.mem_map.2 ⟨b, hb, rfl⟩, hf⟩
-
 theorem slack_cast (c d : ℕ) : ((Alg.slack c d : ℚ) : ℝ) = 1 / (d : ℝ) ^ (c + 7) := by
   simp [Alg.slack]
 
@@ -588,13 +431,12 @@ theorem mass_bound (c : ℕ) (hdc : c + 1100 ≤ d) {H : SimpleGraph (Cube d)} {
     (good : Good H p (1 / 100) ξ τ₀) (z : Fin (2 ^ d) ≃ Cube d)
     (E : PseudoExpectation (Fin (2 ^ d)) 4)
     (hE : E.ApproxSatisfies (Alg.problemOf (2 ^ d) d (Alg.slack c d)
-      (Alg.edgeList (2 ^ d) (adjTable ⟨2 ^ d, H.comap z⟩))).system (2 * (Alg.acc (2 ^ d) : ℝ)) 0) :
+      (Alg.edgeList (2 ^ d) (adjTable ⟨2 ^ d, H.comap z⟩))).system (2 * (Alg.acc (2 ^ d) : ℝ))) :
     (1 - (4 * ((Alg.slack c d : ℝ) + 5 * τ₀ + 3 * ξ) + 1 / (d : ℝ) ^ (c + 8))) *
         ((2 ^ d : ℕ) : ℝ) ^ 2 ≤ ∑ i, E ((∑ v, C (sgn (z v i)) * X v) ^ 2) := by
-  set sys : System (Fin (2 ^ d)) ℚ := (Alg.problemOf (2 ^ d) d (Alg.slack c d)
-    (Alg.edgeList (2 ^ d) (adjTable ⟨2 ^ d, H.comap z⟩))).system with hsys
+  set A := (Alg.problemOf (2 ^ d) d (Alg.slack c d)
+    (Alg.edgeList (2 ^ d) (adjTable ⟨2 ^ d, H.comap z⟩))).system with hA
   have hd1 : 1 ≤ d := by omega
-  have hD1 : (1 : ℝ) ≤ d := by exact_mod_cast hd1
   have hδ0 : 0 ≤ Alg.slack c d := by unfold Alg.slack; positivity
   have hδ1 : Alg.slack c d ≤ 1 := by
     unfold Alg.slack
@@ -602,60 +444,41 @@ theorem mass_bound (c : ℕ) (hdc : c + 1100 ≤ d) {H : SimpleGraph (Cube d)} {
     exact one_le_pow₀ (by exact_mod_cast hd1)
   have hδ0' : (0 : ℝ) ≤ (Alg.slack c d : ℝ) := by exact_mod_cast hδ0
   have hδ1' : ((Alg.slack c d : ℚ) : ℝ) ≤ 1 := by exact_mod_cast hδ1
-  -- The renamed system and its constraints.
-  set A' : System (Cube d) ℝ := (sys.map toReal).map (rename z) with hA'
-  have hE' : (peRename z E).ApproxSatisfies A' (2 * (Alg.acc (2 ^ d) : ℝ)) 0 :=
-    approxSatisfies_rename z hE.map_toReal
-  have hmem := fun f ↦ (Alg.mem_system_iff (d := d) (Alg.slack c d) (H.comap z) f).2
-  have hbool : ∀ x, X x ^ 2 - 1 ∈ A' ∧ 1 - X x ^ 2 ∈ A' := fun x ↦
-    ⟨mem_renamed z (hmem _ (Or.inr (Or.inl ⟨z.symm x, rfl⟩))) (by simp [toReal]),
-      mem_renamed z (hmem _ (Or.inr (Or.inr (Or.inl ⟨z.symm x, rfl⟩)))) (by simp [toReal])⟩
-  have hsumX : rename z (toReal (∑ v : Fin (2 ^ d), X v : MvPolynomial (Fin (2 ^ d)) ℚ)) =
-      ∑ x, X x := by
-    simp only [toReal, map_sum, MvPolynomial.map_X, rename_X]
-    exact Equiv.sum_comp z (fun x ↦ (X x : MvPolynomial (Cube d) ℝ))
-  have hbal : ∑ x, X x ∈ A' ∧ -∑ x, X x ∈ A' :=
-    ⟨mem_renamed z (hmem _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) hsumX,
-      mem_renamed z (hmem _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
-        (by
-          rw [show toReal (-∑ v, X v : MvPolynomial (Fin (2 ^ d)) ℚ) =
-            -toReal (∑ v, X v : MvPolynomial (Fin (2 ^ d)) ℚ) from map_neg _ _, map_neg, hsumX])⟩
-  have hcut : cutPolyCube H (Alg.slack c d : ℝ) ∈ A' :=
-    mem_renamed z (hmem _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))
-      (rename_cutPolyFin z good.le_cube _)
-  -- The certificate and approximate soundness.
+  -- The constraints the certificate uses, in the hypercube's variables.
+  set A' : System (Cube d) := ⟨{cutPolyCube H (Alg.slack c d : ℝ)},
+    Set.range (fun x : Cube d ↦ (X x ^ 2 - 1 : MvPolynomial (Cube d) ℝ)) ∪ {∑ x, X x}⟩ with hA'
   have hlev := level_one_mass (m := d) (by omega) hp0 hp1 (by norm_num) le_rfl hξ hξ1 hτ hτ1 hδ0'
-    hδ1' good A' hbool hbal hcut
+    hδ1' good A' (fun x ↦ Or.inl ⟨x, rfl⟩) (Or.inr rfl) rfl
+  -- Renamed to the program's variables, they are constraints of the program.
+  have hsub : A'.map (X ∘ z.symm) ≤ A := by
+    refine ⟨?_, ?_⟩
+    · rintro _ ⟨f, rfl, rfl⟩
+      refine (Alg.mem_ineq_iff _ _ _).2 (Or.inr ?_)
+      rw [← rename_eq_aeval, ← rename_cutPolyFin z good.le_cube, rename_symm_rename]
+    · rintro _ ⟨f, ⟨x, rfl⟩ | rfl, rfl⟩
+      · refine (Alg.mem_eq_iff _ _ _).2 (Or.inl ⟨z.symm x, ?_⟩)
+        rw [← rename_eq_aeval]
+        simp
+      · refine (Alg.mem_eq_iff _ _ _).2 (Or.inr ?_)
+        rw [← rename_eq_aeval, map_sum]
+        simp only [rename_X]
+        exact Equiv.sum_comp z.symm (fun v ↦ (X v : MvPolynomial (Fin (2 ^ d)) ℝ))
+  -- Approximate soundness, for the solver's pseudo-expectation.
   have hacc0 : (0 : ℝ) ≤ (Alg.acc (2 ^ d) : ℝ) := by
     have : (0 : ℚ) ≤ Alg.acc (2 ^ d) := by unfold Alg.acc; positivity
     exact_mod_cast this
-  have happ := hlev.approx_ge (mul_nonneg zero_le_two hacc0) hE' le_rfl
-  -- The norms of the constraints.
-  have hprod : ∏ i : Fin A'.length, (1 + coeffNorm (A'.get i)) ≤
-      (16 * ((2 ^ d : ℕ) : ℝ) ^ 3) ^ (2 * 2 ^ d + 4) := by
-    have hlen : A'.length = 2 * 2 ^ d + 4 := by
-      simp only [hA', List.length_map]
-      exact Alg.length_system _ _
-    rw [← hlen]
-    refine prod_one_add_le A' fun f hf ↦ ?_
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hf
-    obtain ⟨b, hb, rfl⟩ := List.mem_map.1 ha
-    rw [coeffNorm_rename]
-    exact one_add_coeffNorm_le (Nat.one_le_two_pow) (Nat.lt_two_pow_self).le _ hδ0 hδ1 b hb
+  have happ := ((hlev.rename_vars z.symm).of_subset hsub).neg_le_apply
+    (mul_nonneg zero_le_two hacc0) hE le_rfl
   have herr := err_le hdc
-  have hbig : 2 * (Alg.acc (2 ^ d) : ℝ) * (2 : ℝ) ^ (200 * (d + 4)) *
-      ∏ i : Fin A'.length, (1 + coeffNorm (A'.get i)) ≤ 1 / (d : ℝ) ^ (c + 8) :=
-    le_trans (mul_le_mul_of_nonneg_left hprod (by positivity)) herr
   -- The pseudo-expectation of the certificate's conclusion.
-  have hval : peRename z E (∑ i, aP {i} ^ 2 - C (1 - 4 * ((Alg.slack c d : ℝ) + 5 * τ₀ + 3 * ξ))) =
+  have hval : E (rename z.symm (∑ i, aP {i} ^ 2 -
+      C (1 - 4 * ((Alg.slack c d : ℝ) + 5 * τ₀ + 3 * ξ)))) =
       (1 / 2 ^ d) ^ 2 * ∑ i, E ((∑ v, C (sgn (z v i)) * X v) ^ 2) -
         (1 - 4 * ((Alg.slack c d : ℝ) + 5 * τ₀ + 3 * ξ)) := by
-    rw [PseudoExpectation.map_sub, PseudoExpectation.map_sum, PseudoExpectation.map_C,
-      Finset.mul_sum]
+    rw [← peRename_apply, map_sub, map_sum, PseudoExpectation.map_C, Finset.mul_sum]
     simp only [peRename_aP_sq]
   rw [hval] at happ
-  generalize 2 * (Alg.acc (2 ^ d) : ℝ) * (2 : ℝ) ^ (200 * (d + 4)) *
-    ∏ i : Fin A'.length, (1 + coeffNorm (A'.get i)) = Err at happ hbig
+  generalize 2 * (Alg.acc (2 ^ d) : ℝ) * (2 : ℝ) ^ (200 * (d + 4)) = Err at happ herr
   have hN : ((2 ^ d : ℕ) : ℝ) ^ 2 * (1 / 2 ^ d) ^ 2 = 1 := by
     push_cast
     field_simp
@@ -702,19 +525,23 @@ theorem success_aux (c : ℕ) {d : ℕ} (hdc : c + 1100 ≤ d) {H : SimpleGraph 
     linarith
   -- (1) The program is valid: the coordinate cuts satisfy it.
   have hfeas := eval_cutPt_nonneg z good.le_cube (Alg.slack c d) hp0.le hτ hδ1' h5 good.count
+  have hfeasE := eval_cutPt_eq_zero z (Alg.slack c d)
+    (Alg.edgeList (2 ^ d) (adjTable ⟨2 ^ d, H.comap z⟩))
   have hdim : Alg.dimOf (2 ^ d) = d := Nat.log_pow (by norm_num) d
   have hvalid : (Alg.problemOf (2 ^ d) (Alg.dimOf (2 ^ d)) (Alg.slack c (Alg.dimOf (2 ^ d)))
       (Alg.edgeList (2 ^ d) (adjTable ⟨2 ^ d, H.comap z⟩))).Valid := by
     rw [hdim]
-    exact Alg.valid_of_feasible _ _ (cutPt z ⟨0, hd0⟩) fun f hf ↦ hfeas f hf _
-  -- (2) The solver's output.
-  obtain ⟨E, Mt, hE, hopt, hMt, halg⟩ := Alg.alg_spec c (H.comap z) r hvalid
-  rw [hdim] at hE hopt halg
-  -- (5) The mixture of the coordinate cuts bounds the objective.
+    exact Alg.valid_of_feasible (by positivity) _ _ (cutPt z ⟨0, hd0⟩) fun f hf ↦ hfeas f hf _
+  -- (5) The mixture of the coordinate cuts satisfies the program, so the solver reports a
+  -- solution, and the mixture bounds its objective.
   have hacc0 : (0 : ℝ) ≤ (Alg.acc (2 ^ d) : ℝ) := by
     have : (0 : ℚ) ≤ Alg.acc (2 ^ d) := by unfold Alg.acc; positivity
     exact_mod_cast this
-  have hcomp := cutMixture_approxSatisfies hd0 z 4 _ hfeas hacc0
+  have hcomp := cutMixture_approxSatisfies hd0 z 4 _ hfeas hfeasE hacc0
+  -- (2) The solver's output.
+  obtain ⟨E, Mt, hE, hopt, hMt, halg⟩ := Alg.alg_spec c (H.comap z) r hvalid
+    (by rw [hdim]; exact ⟨_, hcomp⟩)
+  rw [hdim] at hE hopt halg
   have hobj : ∑ u, ∑ v, E (X u * X v) ^ 2 ≤
       ((2 ^ d : ℕ) : ℝ) ^ 2 / d + (Alg.acc (2 ^ d) : ℝ) := by
     have := hopt _ hcomp

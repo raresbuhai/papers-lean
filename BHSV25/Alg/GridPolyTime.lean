@@ -2,7 +2,7 @@ module
 
 public import BHSV25.Alg.GridCluster
 public import BHSV25.Alg.ClusterPolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
 
 /-!
 # The grid clustering runs in polynomial time

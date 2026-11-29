@@ -1,17 +1,17 @@
 module
 
 public import BHJK25.Model
-public import Background.SumOfSquares.Algorithm.PDTestRat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO
+public import SumOfSquaresSolver.Algorithm.PDTestRat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO
 
 /-!
 # The algorithm of Theorem 3.1
 
 The algorithm reads a rational matrix `X`, forms `2I - (X + Xᵀ)/2`, and answers `true` when it is
-not positive definite (`SoS.PDTestRat.test`, an exact test in polynomial time). If `X` is within
-`1/n` of a symmetric matrix `M` in every entry, then `(X + Xᵀ)/2 - M` has operator norm at most
-`1`; so the answer is `false` when `M` is negative semidefinite, and `true` when `M` has a vector
-with `vᵀ M v > 3 ‖v‖²`.
+not positive definite (`SoS.Solver.PDTestRat.test`, an exact test in polynomial time). If `X` is
+within `1/n` of a symmetric matrix `M` in every entry, then `(X + Xᵀ)/2 - M` has operator norm at
+most `1`; so the answer is `false` when `M` is negative semidefinite, and `true` when `M` has a
+vector with `vᵀ M v > 3 ‖v‖²`.
 
 * **Running time** (`BHJK25.Spectral.specAlg_runsInTime`): building the rows of
   `2I - (X + Xᵀ)/2` and the test have certificates (`Turing.MultiTapeTM.ComputableInPolyTime`), and
@@ -33,11 +33,12 @@ open Matrix
 number of rows). -/
 def shiftedRows (rows : List (List ℚ)) : List (List ℚ) :=
   (List.range rows.length).map fun i ↦ (List.range rows.length).map fun j ↦
-    (if i = j then 2 else 0) - (SoS.PDTestRat.entry rows i j + SoS.PDTestRat.entry rows j i) / 2
+    (if i = j then 2 else 0) -
+      (SoS.Solver.PDTestRat.entry rows i j + SoS.Solver.PDTestRat.entry rows j i) / 2
 
 /-- **The algorithm of Theorem 3.1**: `true` when `2I - (X + Xᵀ)/2` is not positive definite. -/
 def specAlg (x : RatMatrix) : Bool :=
-  (SoS.PDTestRat.test (shiftedRows (rows x.2))).isSome
+  (SoS.Solver.PDTestRat.test (shiftedRows (rows x.2))).isSome
 
 namespace AlgAux
 
@@ -47,17 +48,17 @@ open Encoding (encRat)
 /-- Building the rows of `2I - (X + Xᵀ)/2` takes polynomial time. -/
 theorem shiftedRows_polytime :
     ComputableInPolyTime shiftedRows (encList (encList encRat)) (encList (encList encRat)) := by
-  unfold shiftedRows SoS.PDTestRat.entry
+  unfold shiftedRows SoS.Solver.PDTestRat.entry
   exact mapWithInput (by fun_prop) (mapWithInput (by fun_prop) (by fun_prop))
 
 /-- The algorithm on the pair `(n, rows)`. -/
-def prog (p : ℕ × List (List ℚ)) : Bool := (SoS.PDTestRat.test (shiftedRows p.2)).isSome
+def prog (p : ℕ × List (List ℚ)) : Bool := (SoS.Solver.PDTestRat.test (shiftedRows p.2)).isSome
 
 /-- The algorithm on the pair `(n, rows)` runs in polynomial time. -/
 theorem prog_polytime :
     ComputableInPolyTime prog (encPair encNat (encList (encList encRat))) encBool := by
   unfold prog
-  have h := SoS.PDTestRat.test_polytime.comp (shiftedRows_polytime.comp
+  have h := SoS.Solver.PDTestRat.test_polytime.comp (shiftedRows_polytime.comp
     (snd encNat (encList (encList encRat))))
   exact .of_tidy (ComputableTidilyInPolyTime.optionIsSome h.tidy)
 
@@ -144,8 +145,8 @@ theorem length_shiftedRows (X : Matrix (Fin n) (Fin n) ℚ) : (shiftedRows (rows
 
 /-- The entries of the table are those of `2I - (X + Xᵀ)/2`. -/
 theorem entry_shiftedRows (X : Matrix (Fin n) (Fin n) ℚ) (i j : Fin n) :
-    shifted X i j = SoS.PDTestRat.entry (shiftedRows (rows X)) i j := by
-  simp [SoS.PDTestRat.entry, shiftedRows, List.getD_eq_getElem?_getD, shifted, rows,
+    shifted X i j = SoS.Solver.PDTestRat.entry (shiftedRows (rows X)) i j := by
+  simp [SoS.Solver.PDTestRat.entry, shiftedRows, List.getD_eq_getElem?_getD, shifted, rows,
     Fin.val_inj, apply_ite (Rat.cast : ℚ → ℝ)]
 
 /-- The quadratic form of `2I - (X + Xᵀ)/2`. -/
@@ -172,11 +173,11 @@ theorem abs_err_le {X : Matrix (Fin n) (Fin n) ℚ} {M : Matrix (Fin n) (Fin n) 
 
 /-- The answer of the test on `2I - (X + Xᵀ)/2`. -/
 theorem test_spec (X : Matrix (Fin n) (Fin n) ℚ) :
-    (SoS.PDTestRat.test (shiftedRows (rows X)) = none →
+    (SoS.Solver.PDTestRat.test (shiftedRows (rows X)) = none →
       ∀ v : Fin n → ℝ, v ≠ 0 → 0 < v ⬝ᵥ shifted X *ᵥ v) ∧
-    ∀ w, SoS.PDTestRat.test (shiftedRows (rows X)) = some w → ∃ v : Fin n → ℝ, v ≠ 0 ∧
+    ∀ w, SoS.Solver.PDTestRat.test (shiftedRows (rows X)) = some w → ∃ v : Fin n → ℝ, v ≠ 0 ∧
       v ⬝ᵥ shifted X *ᵥ v ≤ 0 := by
-  obtain ⟨hnone, hsome⟩ := SoS.PDTestRat.test_spec (shiftedRows (rows X))
+  obtain ⟨hnone, hsome⟩ := SoS.Solver.PDTestRat.test_spec (shiftedRows (rows X))
     (length_shiftedRows X) (shifted X) (entry_shiftedRows X) (shifted_symm X)
   refine ⟨hnone, fun w hw ↦ ?_⟩
   obtain ⟨v, -, hv, hle⟩ := hsome w hw
@@ -192,8 +193,8 @@ open AlgAux in
 theorem specAlg_eq_false {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ} (hsym : Mᵀ = M)
     (hneg : ∀ v, v ⬝ᵥ (M *ᵥ v) ≤ 0) {X : Matrix (Fin n) (Fin n) ℚ} (hX : Approximates X M) :
     specAlg ⟨n, X⟩ = false := by
-  change (SoS.PDTestRat.test (shiftedRows (rows X))).isSome = false
-  cases hw : SoS.PDTestRat.test (shiftedRows (rows X)) with
+  change (SoS.Solver.PDTestRat.test (shiftedRows (rows X))).isSome = false
+  cases hw : SoS.Solver.PDTestRat.test (shiftedRows (rows X)) with
   | none => rfl
   | some w =>
     exfalso
@@ -209,9 +210,9 @@ open AlgAux in
 theorem specAlg_eq_true {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ} (hsym : Mᵀ = M)
     (hpos : ∃ v, 3 * (v ⬝ᵥ v) < v ⬝ᵥ (M *ᵥ v)) {X : Matrix (Fin n) (Fin n) ℚ}
     (hX : Approximates X M) : specAlg ⟨n, X⟩ = true := by
-  change (SoS.PDTestRat.test (shiftedRows (rows X))).isSome = true
+  change (SoS.Solver.PDTestRat.test (shiftedRows (rows X))).isSome = true
   obtain ⟨v, hv⟩ := hpos
-  cases hw : SoS.PDTestRat.test (shiftedRows (rows X)) with
+  cases hw : SoS.Solver.PDTestRat.test (shiftedRows (rows X)) with
   | some w => rfl
   | none =>
     exfalso

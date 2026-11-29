@@ -98,7 +98,7 @@ theorem RatBound.bits {b : ℕ} {q : ℚ} (h : RatBound b q) :
   omega
 
 /-- This applies to each coefficient of a clamped dyadic replacement. -/
-theorem of_small {p b : ℕ} {q : ℚ} (h : SoS.PolyTime.Small p b q) :
+theorem of_small {p b : ℕ} {q : ℚ} (h : SoS.Solver.PolyTime.Small p b q) :
     RatBound (b + p + 1) q := by
   exact ⟨h.1.trans (pow_le_pow_right₀ (by norm_num) (by omega)), h.lt.2.le⟩
 

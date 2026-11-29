@@ -2,9 +2,9 @@ module
 
 public import BGHKLMM26.PolyTime
 public import BGHKLMM26.Assembly
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunPropLists
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
-public import Complexity.Computability.Machines.Turing.MultiTape.Universal.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunPropLists
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Universal.PolyTime
 
 /-!
 # The running time of the algorithm
@@ -24,7 +24,8 @@ namespace BGHKLMM26.Alg
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS SoS.Solver SoS.PolyTime
+open SoS SoS.Solver
+open SoS.Solver.PolyTime (encProblemM)
 
 /-! ### Reading the needed coins -/
 

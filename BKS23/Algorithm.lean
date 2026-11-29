@@ -3,7 +3,7 @@ module
 public import BKS23.Model
 public import BKS23.Rounding
 public import BKS23.Cleanup
-public import Background.SumOfSquares.Algorithm.Correct
+public import SumOfSquaresSolver.Algorithm.Correct
 
 /-!
 # The algorithm
@@ -15,7 +15,8 @@ The algorithm of [BKS23, Algorithm 5.2], as a function on the encoded input
    the non-edges of the graph (`BKS23.Algorithm.nonEdges`).
 2. Build the clique program of degree `ℓ = 8t + 6` ([CliqueProgram.lean](CliqueProgram.lean)), on
    vertex numbers (`BKS23.Algorithm.problemN`), and run the sum-of-squares solver
-   `SoS.Core.core` on it with the accuracies `η = 2^-e`, `γ = 2^-2e`, `e = (n + 2)^4 (t + 1)`.
+   `SoS.Solver.Core.core` on it with the accuracies `η = 2^-e`, `γ = 2^-2e`,
+   `e = (n + 2)^4 (t + 1)`.
 3. For every `T`-tuple `Q` of vertices, `T = 4t` (`BKS23.Algorithm.tuples`), read `Ẽ[w_Q]` and
    `Ẽ[w_Q wᵢ]` from the solver's moments and form `S_Q = {i | Ẽ[w_Q] ≤ 2 Ẽ[w_Q wᵢ]}`
    (`BKS23.Algorithm.roundSet`).
@@ -23,7 +24,8 @@ The algorithm of [BKS23, Algorithm 5.2], as a function on the encoded input
    with the threshold `Δ = ⌈n^(1/(2t))⌉` (`BKS23.Algorithm.rootCeil`).
 
 The coins are not used. With the budget `L = SoS.Solver.budget` of the solver's input
-(`BKS23.Algorithm.alg`), nothing is cut short.
+(`BKS23.Algorithm.alg`), nothing is cut short. If the solver reports no solution (which it does not
+on a graph with a `k`-clique, nor when there is no vertex), the moments are empty.
 
 **Correctness** (`BKS23.Algorithm.alg_spec`): on the input of a graph `G` with a `k`-clique, there
 is a pseudo-expectation `Ẽ` satisfying the clique program approximately and approximately optimal,
@@ -56,17 +58,17 @@ def edgePolyN (n i j : ℕ) : RawPoly := [(pairN n i j, 1)]
 def boundPolyN (n k : ℕ) : RawPoly :=
   ([], (k : ℚ)) :: (List.range n).map fun i ↦ (singleN n i 2, -1)
 
-def constraintsN (n k : ℕ) (L : List (ℕ × ℕ)) : List RawPoly :=
-  boundPolyN n k :: ((List.range n).flatMap fun i ↦ [boolPolyN n i, Clique.neg (boolPolyN n i)]) ++
-    [cardPolyN n k, Clique.neg (cardPolyN n k)] ++
-    L.flatMap fun e ↦ [edgePolyN n e.1 e.2, Clique.neg (edgePolyN n e.1 e.2)]
+def inequalitiesN (n k : ℕ) : List RawPoly := [boundPolyN n k]
+
+def equalitiesN (n k : ℕ) (L : List (ℕ × ℕ)) : List RawPoly :=
+  (List.range n).map (boolPolyN n) ++ cardPolyN n k :: L.map fun e ↦ edgePolyN n e.1 e.2
 
 def objectiveN (n : ℕ) : RawPoly × List RawPoly :=
   ([], (List.range n).map fun i ↦ [(singleN n i 1, 1)])
 
 /-- The clique program, on vertex numbers. -/
 def problemN (n k ℓ : ℕ) (L : List (ℕ × ℕ)) : Problem :=
-  (n, ℓ, constraintsN n k L, objectiveN n)
+  (n, ℓ, (inequalitiesN n k, equalitiesN n k L), objectiveN n)
 
 theorem range_eq_map_val (n : ℕ) : List.range n = (List.finRange n).map Fin.val := by
   apply List.ext_getElem (by simp)
@@ -94,10 +96,12 @@ theorem problemN_eq (n k ℓ : ℕ) (L : List (ℕ × ℕ)) : problemN n k ℓ L
     simp [Clique.boolPoly, boolPolyN, single_eq]
   have he : ∀ i j, Clique.edgePoly n i j = edgePolyN n i j := fun i j ↦ by
     simp [Clique.edgePoly, edgePolyN, pair_eq]
-  simp only [problemN, Clique.problem, constraintsN, Clique.constraints, objectiveN,
-    Clique.objective, boundPolyN, Clique.boundPoly, cardPolyN, Clique.cardPoly, hb, he,
-    single_eq, flatMap_finRange_val (f := fun i ↦ [boolPolyN n i,
-      Clique.neg (boolPolyN n i)]), map_finRange_val (f := fun i ↦ (singleN n i 1, (1 : ℚ))),
+  have hb' : (List.finRange n).map (Clique.boolPoly n) = (List.range n).map (boolPolyN n) := by
+    rw [← map_finRange_val]
+    exact List.map_congr_left fun i _ ↦ hb i
+  simp only [problemN, Clique.problem, inequalitiesN, Clique.inequalities, equalitiesN,
+    Clique.equalities, objectiveN, Clique.objective, boundPolyN, Clique.boundPoly, cardPolyN,
+    Clique.cardPoly, hb', he, single_eq, map_finRange_val (f := fun i ↦ (singleN n i 1, (1 : ℚ))),
     map_finRange_val (f := fun i ↦ (singleN n i 2, (-1 : ℚ))),
     map_finRange_val (f := fun i ↦ ([(singleN n i 1, (1 : ℚ))] : RawPoly))]
 
@@ -327,7 +331,7 @@ theorem forall_lt_ofFn {n T : ℕ} (Q : Fin T → Fin n) :
 theorem apply_prod_eq {n ℓ : ℕ} {E : PseudoExpectation (Fin n) ℓ} {out : RawPoly}
     (hM : HasMoments E (out.toPoly n)) {q : List ℕ} (hq : ∀ i ∈ q, i < n) (hℓ : q.length ≤ ℓ) :
     E ((q.map (xN n)).prod) = (Poly.coeff n out (countVec n q) : ℝ) := by
-  rw [← monomial_countVec hq, hM _ ((degree_countVec_le hq).trans hℓ),
+  rw [← monomial_countVec hq, hM.1 _ ((degree_countVec_le hq).trans hℓ),
     Poly.coeff_toPoly _ (by simp [countVec])]
 
 theorem roundSet_eq {n ℓ T : ℕ} {E : PseudoExpectation (Fin n) ℓ} {out : RawPoly}
@@ -480,11 +484,14 @@ def rootCeil (n m : ℕ) : ℕ := ((List.range (n + 1)).filter fun d ↦ decide 
 def solverInput (x : Input) (t : ℕ) : SoS.Solver.Input :=
   (problemN (numV x) x.2.1 (deg t) (nonEdges (numV x) x.2.2), accη (numV x) t, accγ (numV x) t)
 
+/-- The solver's moments with budget `L`, empty if it reports no solution. -/
+def moments (x : Input) (t L : ℕ) : RawPoly := (Core.core (solverInput x t, L)).getD []
+
 /-- **The algorithm** with parameter `t` and budget `L`. -/
 def run (p : (Input × ℕ) × ℕ) : Output :=
   cleanupL p.1.1.2.1 (rootCeil (numV p.1.1) (2 * p.1.2)) (nonEdges (numV p.1.1) p.1.1.2.2)
     ((tuples p.2 (numV p.1.1) (4 * p.1.2)).map
-      (roundSet (numV p.1.1) (SoS.Core.core (solverInput p.1.1 p.1.2, p.2))))
+      (roundSet (numV p.1.1) (moments p.1.1 p.1.2 p.2)))
 
 /-- **The algorithm** with parameter `t`, with the solver's budget. It does not use its coins. -/
 def alg (t : ℕ) (xr : Input × List Bool) : Output :=
@@ -492,6 +499,49 @@ def alg (t : ℕ) (xr : Input × List Bool) : Output :=
 
 theorem numV_input {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) : numV (input G k) = n :=
   min_eq_left (length_adjBits_ge G)
+
+/-- The solver is correct on a valid problem, for a budget `L` equal to its own. The budget is a
+variable here, so that elaboration does not evaluate the solver on it. -/
+theorem correct_core {P : Problem} (hP : P.Valid) {η γ : ℚ} (hη : 0 < η) (hγ : 0 < γ) {L : ℕ}
+    (hL : budget (P, η, γ) = L) : Correct P η γ (Core.core ((P, η, γ), L)) :=
+  Correctness.core_correct_of_budget P hP η γ hη hγ (hL ▸ Correctness.budgetOK_budget hP (η, γ))
+
+/-- **The solver's pseudo-expectation.** On a graph `G` with a `k`-clique there is a
+pseudo-expectation that satisfies the clique program `(η + γ)`-approximately and is `γ`-optimal
+among those satisfying it `η`-approximately, whose moments the solver outputs if there is a vertex
+(without vertices it is the evaluation at the empty point). The planted point shows that the
+solver reports a solution. -/
+theorem exists_solver_pe {n k t : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)}
+    (hS : G.IsNClique k S) {B : ℕ}
+    (hB : budget (Clique.problem n k (deg t) (nonEdges n (adjBits G)), accη n t, accγ n t) = B) :
+    ∃ E : PseudoExpectation (Fin n) (deg t),
+      (0 < n → HasMoments E (((Core.core ((Clique.problem n k (deg t) (nonEdges n (adjBits G)),
+        accη n t, accγ n t), B)).getD []).toPoly n)) ∧
+      E.ApproxSatisfies (Clique.realSystem n k (deg t) (nonEdges n (adjBits G)))
+        ((accη n t : ℝ) + (accγ n t : ℝ)) ∧
+      ∀ E' : PseudoExpectation (Fin n) (deg t),
+        E'.ApproxSatisfies (Clique.realSystem n k (deg t) (nonEdges n (adjBits G)))
+          (accη n t : ℝ) →
+        (Clique.problem n k (deg t) (nonEdges n (adjBits G))).objective E ≤
+          (Clique.problem n k (deg t) (nonEdges n (adjBits G))).objective E' + (accγ n t : ℝ) := by
+  have hη : (0 : ℚ) < accη n t := by unfold accη; positivity
+  have hγ : (0 : ℚ) < accγ n t := by unfold accγ; positivity
+  have hy := Clique.satisfies_planted (ℓ := deg t) hS (onlyNonEdges G)
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · subst hn
+    refine ⟨_, fun h ↦ absurd h (lt_irrefl 0), hy.approxSatisfies.weaken
+      (by exact_mod_cast (add_pos hη hγ).le), fun E' _ ↦ ?_⟩
+    rw [Clique.objective_eq, Clique.objective_eq, univ_eq_empty, sum_empty, sum_empty, zero_add]
+    exact_mod_cast hγ.le
+  · have hc := correct_core (Clique.valid ⟨4 * t + 3, by simp [deg]; ring⟩ (by simp [deg]) hn)
+      hη hγ hB
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1
+      (hc.isSome (hy.approxSatisfies.weaken (by exact_mod_cast hη.le)))
+    rw [ho] at hc
+    obtain ⟨E, hM, hA, hopt⟩ := hc
+    refine ⟨E, fun _ ↦ ?_, hA, hopt⟩
+    rw [ho, Option.getD_some]
+    exact hM
 
 /-- **Correctness of the algorithm.** On the input of a graph `G` with a `k`-clique there is a
 pseudo-expectation `Ẽ` that satisfies the clique program `(η + γ)`-approximately and is
@@ -501,11 +551,11 @@ fewer than `Δ` vertices, and has at most `(n/k)(1 + 2nΔ/k²)` entries. -/
 theorem alg_spec {n k t : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (hS : G.IsNClique k S)
     (r : List Bool) :
     ∃ E : PseudoExpectation (Fin n) (deg t),
-      E.ApproxSatisfies (Clique.problem n k (deg t) (nonEdges n (adjBits G))).system
-        ((accη n t : ℝ) + (accγ n t : ℝ)) 0 ∧
+      E.ApproxSatisfies (Clique.realSystem n k (deg t) (nonEdges n (adjBits G)))
+        ((accη n t : ℝ) + (accγ n t : ℝ)) ∧
       (∀ E' : PseudoExpectation (Fin n) (deg t),
-        E'.ApproxSatisfies (Clique.problem n k (deg t) (nonEdges n (adjBits G))).system
-          (accη n t : ℝ) 0 →
+        E'.ApproxSatisfies (Clique.realSystem n k (deg t) (nonEdges n (adjBits G)))
+          (accη n t : ℝ) →
         (Clique.problem n k (deg t) (nonEdges n (adjBits G))).objective E ≤
           (Clique.problem n k (deg t) (nonEdges n (adjBits G))).objective E' + (accγ n t : ℝ)) ∧
       (∀ l ∈ alg t (input G k, r), G.IsNClique k (vertexSet n l)) ∧
@@ -518,31 +568,31 @@ theorem alg_spec {n k t : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (h
           n / k * (1 + 2 * n * rootCeil n (2 * t) / (k : ℝ) ^ 2)) := by
   classical
   set L := nonEdges n (adjBits G)
-  have hP := Clique.valid (k := k) (ℓ := deg t) (L := L) ⟨4 * t + 3, by simp [deg]; ring⟩
-    (by simp [deg]) hS (onlyNonEdges G)
-  have hη : (0 : ℚ) < accη n t := by unfold accη; positivity
-  have hγ : (0 : ℚ) < accγ n t := by unfold accγ; positivity
-  have hc := SoS.Correct.core_correct _ hP _ _ hη hγ
+  have hP : 0 < n → (Clique.problem n k (deg t) L).Valid := Clique.valid (k := k) (ℓ := deg t)
+    (L := L) ⟨4 * t + 3, by simp [deg]; ring⟩ (by simp [deg])
   have hsi : solverInput (input G k) t = (Clique.problem n k (deg t) L, accη n t, accγ n t) := by
     simp only [solverInput, numV_input, problemN_eq]
     rfl
-  have he := SoS.Correct.enough hP (accη n t, accγ n t)
-  set B := budget (Clique.problem n k (deg t) L, accη n t, accγ n t) with hB
-  set out := SoS.Core.core ((Clique.problem n k (deg t) L, accη n t, accγ n t), B) with hout
-  obtain ⟨E, hM, hA, hopt⟩ := hc
+  obtain ⟨B, hB⟩ : ∃ B, budget (Clique.problem n k (deg t) L, accη n t, accγ n t) = B := ⟨_, rfl⟩
+  obtain ⟨E, hM, hA, hopt⟩ := exists_solver_pe G hS hB
+  set out := (Core.core ((Clique.problem n k (deg t) L, accη n t, accγ n t), B)).getD [] with hout
   -- The output.
   have hT : n ^ (4 * t) ≤ B := by
+    rcases Nat.eq_zero_or_pos n with hn | hn
+    · rw [hn, ← hB]
+      exact (Nat.pow_le_pow_left (Nat.zero_le 1) _).trans_eq (one_pow _) |>.trans
+        (Nat.one_le_pow _ _ (by omega))
     calc n ^ (4 * t) ≤ (n + 1) ^ deg t :=
           (Nat.pow_le_pow_left (by omega) _).trans
             (Nat.pow_le_pow_right (by omega) (by simp only [deg]; omega))
-      _ ≤ B := he.vars
+      _ ≤ B := hB ▸ (Correctness.enough (hP hn) (accη n t, accγ n t)).vars
   set C := (tuples B n (4 * t)).map (roundSet n out) with hC
   have hgood : ∀ S ∈ C, Good n S := by
     intro S hS'
     obtain ⟨q, -, rfl⟩ := List.mem_map.1 hS'
     exact good_roundSet n out q
   have halg : alg t (input G k, r) = cleanupL k (rootCeil n (2 * t)) L C := by
-    simp only [alg, hsi, run, numV_input]
+    simp only [alg, run, moments, hsi, numV_input, hB]
     rfl
   have hmap : (alg t (input G k, r)).map (vertexSet n) =
       Cleanup.cleanup G k (rootCeil n (2 * t)) (C.map (vertexSet n)) := by
@@ -557,7 +607,10 @@ theorem alg_spec {n k t : ℕ} (G : SimpleGraph (Fin n)) {S : Finset (Fin n)} (h
     refine List.mem_map.2 ⟨roundSet n out (List.ofFn fun j ↦ (Q j : ℕ)),
       List.mem_map.2 ⟨_, ofFn_mem_tuples hT Q, rfl⟩, ?_⟩
     rw [← hQ]
-    exact roundSet_eq hM (by change 4 * t + 1 ≤ 8 * t + 6; omega) Q
+    rcases Nat.eq_zero_or_pos n with hn | hn
+    · ext i
+      exact absurd i.2 (by omega)
+    · exact roundSet_eq (hM hn) (by change 4 * t + 1 ≤ 8 * t + 6; omega) Q
   · have := Cleanup.length_cleanup_le (G := G) (C := C.map (vertexSet n)) hk hΔk h2
     rwa [← hmap, List.length_map] at this
 

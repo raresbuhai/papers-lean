@@ -31,8 +31,8 @@ If rounds `0, …, r - 1` succeeded with clusters `j₀, …, j_{r-1}`:
   counted as errors unless they belong to `S_{j₀}`.
 
 **One round** (`BS23.SmallRadius.card_round_bad_le`). On the program of the round, the solver
-gives a pseudo-expectation (`BS23.SmallRadius.exists_roundPE`, valid by
-`BS23.SmallRadius.SRFrame.Good.valid_problem_list`), whose tables satisfy the hypotheses of the
+gives a pseudo-expectation (`BS23.SmallRadius.exists_roundPE`, solvable by
+`BS23.SmallRadius.SRFrame.Good.solvable_problem_list`), whose tables satisfy the hypotheses of the
 rounding lemma (`BS23.SmallRadius.round_hyp`) with the cross bound `εc` (a hypothesis,
 `BS23.SmallRadius.CrossBound`). If the pivot has `|C ∆ T| ≤ E` and a cluster of more than
 `τ* - θ = E_tot` points (`θ = τ* - E_tot ≥ w n / 4`), the round succeeds. By
@@ -46,8 +46,8 @@ failure probabilities over the `k` rounds.
 
 **The cross bound** (`BS23.SmallRadius.crossBound_of_good`): identifiability
 (`BS23.SmallRadius.IdCtx.cross_pairs_le`, on the context of the remaining points) gives
-`εc = k² (2 n² ρ^s + 1)`, `ρ = 2^18 s / (Csep ln (1/w))`; its soundness error at norm
-`n^(50t) ≤ 2^n` is at most `1/4` (`BS23.SmallRadius.sosErr_accOf_le`).
+`εc = k² (2 n² ρ^s + 1)`, `ρ = 2^18 s / (Csep ln (1/w))`; its soundness error at size
+`n^(70t) ≤ 2^n` is at most `1/4` (`BS23.SmallRadius.sosErr_accOf_le`).
 `BS23.SmallRadius.peel_good_of_sep` is `peel_good` with this `εc`.
 -/
 
@@ -524,8 +524,8 @@ theorem card_round_bad_le (hF : F.Good w R Csep (sDeg wq) (tDeg wq Rq))
   have hw := hF.w_pos
   have hw1 := hF.params.w_le_one
   -- the solver's pseudo-expectation and the hypotheses of the rounding lemma
-  have hval : (roundProb Q F.z bb Rem).Valid := hF.valid_problem_list hfit hRem c hT
-  obtain ⟨E, hE⟩ := exists_roundPE hval (roundBudgetOK hval (hbud Rem hRem))
+  have hval : (roundProb Q F.z bb Rem).Solvable := hF.solvable_problem_list hfit hRem c hT
+  obtain ⟨E, hE⟩ := exists_roundPE hval.1 hval.2 (roundBudgetOK hval.1 (hbud Rem hRem))
   have hH := round_hyp hF (Q := Q) rfl rfl rfl rfl rfl hfit hRem hT hmax hE (ε := max εc 0)
     ((hcross Rem E hRem hE).trans (le_max_left _ _))
   set D := roundData F.ℓ Q Rem E with hD
@@ -703,61 +703,27 @@ end Main
 
 /-! ### The cross bound from identifiability -/
 
-/-- `2 (2^X 2^Y) 4 ≤ 2^Z` when `X + Y + 3 ≤ Z`. -/
-theorem two_mul_pow_mul_four_le {X Y Z : ℕ} (h : X + Y + 3 ≤ Z) :
-    2 * ((2 : ℝ) ^ X * 2 ^ Y) * 4 ≤ 2 ^ Z := by
-  have := pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) h
-  rw [pow_add, pow_add] at this
-  norm_num at this
-  linarith
-
-/-- **The soundness error of a round at norm `M ≤ 2^ne`** is at most `1/4`: for the accuracy
-`η = 2^{-(ne + |P| + 2)²}` of the solver,
-`2η (M + |A| (M + 1)²) ∏ᵢ (1 + ‖fᵢ‖₂) ≤ 1/4` (`BS23.SmallRadius.Core.sosErr`). -/
-theorem sosErr_accOf_le (P : Problem) (ne : ℕ) {M : ℝ} (hM0 : 0 ≤ M) (hM : M ≤ 2 ^ ne) :
-    Core.sosErr (P.system.map toReal) ((accOf ne P : ℝ) + accOf ne P) M ≤ 1 / 4 := by
+/-- **The soundness error of a round at size `M ≤ 2^ne`** is at most `1/4`: for the accuracy
+`η = 2^{-(ne + |P| + 2)²}` of the solver, `2η M ≤ 1/4`. -/
+theorem sosErr_accOf_le (P : Problem) (ne : ℕ) {M : ℝ} (hM : M ≤ 2 ^ ne) :
+    ((accOf ne P : ℝ) + accOf ne P) * M ≤ 1 / 4 := by
   set L := (encProblem P).length with hL
-  have hL4 : 4 ≤ L := by rw [hL, SoS.Correct.length_encProblem]; omega
   have hacc : (accOf ne P : ℝ) = 1 / 2 ^ ((ne + L + 2) ^ 2) := by
     rw [accOf_cast, accExp]
-  have hlen : ((P.system.map toReal).length : ℝ) ≤ 2 ^ L := by
-    have h := length_map_system_le P
-    have h2 : (L : ℝ) < 2 ^ L := by exact_mod_cast Nat.lt_two_pow_self
-    have : ((P.system.map toReal).length : ℝ) ≤ L := by exact_mod_cast h
-    linarith
-  have h1n : (1 : ℝ) ≤ 2 ^ ne := one_le_pow₀ (by norm_num)
-  have hM1 : (M + 1) ^ 2 ≤ 2 ^ (2 * ne + 2) := by
-    have h : M + 1 ≤ 2 ^ (ne + 1) := by rw [pow_succ]; linarith
-    calc (M + 1) ^ 2 ≤ (2 ^ (ne + 1)) ^ 2 := pow_le_pow_left₀ (by linarith) h 2
-      _ = 2 ^ (2 * ne + 2) := by rw [← pow_mul]; ring_nf
-  have hMle : M ≤ 2 ^ (2 * ne + 2) := hM.trans (pow_le_pow_right₀ (by norm_num) (by omega))
-  have hmid : M + ((P.system.map toReal).length : ℝ) * (M + 1) ^ 2 ≤ 2 ^ (2 * ne + L + 3) := by
-    have h1 : ((P.system.map toReal).length : ℝ) * (M + 1) ^ 2 ≤ 2 ^ L * 2 ^ (2 * ne + 2) :=
-      mul_le_mul hlen hM1 (by positivity) (by positivity)
-    have h2 : (2 : ℝ) ^ (2 * ne + L + 3) = 2 * (2 ^ L * 2 ^ (2 * ne + 2)) := by
-      rw [← pow_add, ← pow_succ']
-      ring_nf
-    have h3 : (2 : ℝ) ^ (2 * ne + 2) ≤ 2 ^ L * 2 ^ (2 * ne + 2) :=
-      le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by norm_num))
-    linarith
-  have hprod := prod_one_add_coeffNorm_le P
-  have hP0 : 0 ≤ ∏ i : Fin (P.system.map toReal).length,
-      (1 + coeffNorm ((P.system.map toReal).get i)) :=
-    Finset.prod_nonneg fun i _ => add_nonneg zero_le_one (coeffNorm_nonneg _)
-  have key := two_mul_pow_mul_four_le (X := 2 * ne + L + 3) (Y := (L + 1) * L)
-    (Z := (ne + L + 2) ^ 2) (by nlinarith)
-  unfold Core.sosErr
-  rw [hacc]
+  have hexp : 3 + ne ≤ (ne + L + 2) ^ 2 := by nlinarith
+  have key : (2 : ℝ) ^ 3 * 2 ^ ne ≤ 2 ^ ((ne + L + 2) ^ 2) := by
+    rw [← pow_add]
+    exact pow_le_pow_right₀ (by norm_num) hexp
   have ha : (0 : ℝ) < 2 ^ ((ne + L + 2) ^ 2) := by positivity
-  calc (1 / 2 ^ ((ne + L + 2) ^ 2) + 1 / 2 ^ ((ne + L + 2) ^ 2)) *
-        (M + ((P.system.map toReal).length : ℝ) * (M + 1) ^ 2) *
-        ∏ i : Fin (P.system.map toReal).length, (1 + coeffNorm ((P.system.map toReal).get i))
-      ≤ (1 / 2 ^ ((ne + L + 2) ^ 2) + 1 / 2 ^ ((ne + L + 2) ^ 2)) * 2 ^ (2 * ne + L + 3) *
-          2 ^ ((L + 1) * L) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left hmid (by positivity)) hprod hP0 (by positivity)
-    _ = 2 * (2 ^ (2 * ne + L + 3) * 2 ^ ((L + 1) * L)) / 2 ^ ((ne + L + 2) ^ 2) := by ring
+  have hη : (0 : ℝ) ≤ 1 / 2 ^ ((ne + L + 2) ^ 2) + 1 / 2 ^ ((ne + L + 2) ^ 2) := by positivity
+  rw [hacc]
+  calc (1 / 2 ^ ((ne + L + 2) ^ 2) + 1 / 2 ^ ((ne + L + 2) ^ 2)) * M
+      ≤ (1 / 2 ^ ((ne + L + 2) ^ 2) + 1 / 2 ^ ((ne + L + 2) ^ 2)) * 2 ^ ne :=
+        mul_le_mul_of_nonneg_left hM hη
+    _ = 2 * 2 ^ ne / 2 ^ ((ne + L + 2) ^ 2) := by ring
     _ ≤ 1 / 4 := by
         rw [div_le_iff₀ ha]
+        norm_num at key
         linarith
 
 section Cross
@@ -777,10 +743,11 @@ theorem crossBound_of_good (hF : F.Good w R Csep (sDeg wq) (tDeg wq Rq))
     rw [srPar_K, Kc]
     push_cast
     ring
-  have hM : ((n : ℝ) ^ (50 * tDeg wq Rq)) ≤ 2 ^ (srPar wq Rq n Lb).ne := hF.params.pow_fifty_le
+  have hM : ((n : ℝ) ^ (70 * tDeg wq Rq)) ≤ 2 ^ (srPar wq Rq n Lb).ne :=
+    hF.params.pow_seventy_le
   exact IdCtx.cross_pairs_le ⟨F, Rem.length, Rem.get, sDeg wq, tDeg wq Rq, Lb⟩ hF E
-    roundAcc_cast_nonneg hE.approx.map_toReal (by change 22 * tDeg wq Rq ≤ 64 * tDeg wq Rq; omega)
-    (sosErr_accOf_le _ _ (by positivity) hM) (List.nodup_iff_injective_get.1 hRem) hfit
+    roundAcc_cast_nonneg hE.approx (by change 22 * tDeg wq Rq ≤ 64 * tDeg wq Rq; omega)
+    (sosErr_accOf_le _ _ hM) (List.nodup_iff_injective_get.1 hRem) hfit
     (by rw [hKeq]; positivity) hKeq.le hCsep
 
 /-- **Peeling succeeds with high probability**, with the cross bound from identifiability

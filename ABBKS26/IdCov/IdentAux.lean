@@ -29,8 +29,7 @@ theorem norm_pow {p : RPoly d} {a : ℝ} (hp : SoS.coeffNorm1 p ≤ a) (n : ℕ)
 theorem norm_nsq : SoS.coeffNorm1 (nsq : RPoly d) ≤ d := by
   refine (SoS.coeffNorm1_sum_le _ _).trans ?_
   calc
-    _ ≤ ∑ _i : Fin d, (1 : ℝ) := sum_le_sum fun i _ ↦ by
-      simpa [SoS.coeffNorm1_X] using SoS.coeffNorm1_pow_le (X i : RPoly d) 2
+    _ ≤ ∑ _i : Fin d, (1 : ℝ) := sum_le_sum fun i _ ↦ by simp
     _ = d := by simp
 
 theorem quad_degree (A : Mat d) : (quad A).totalDegree ≤ 2 := by
@@ -98,9 +97,9 @@ theorem quadratic_norms (D : Data k d) (π γ : ℝ) (hD : D.Valid π γ) :
       simp only [star_trivial]
       change 0 ≤ qform A v
       rw [← heval]
-      exact (SoS.isSumSq_map (eval v) h0).nonneg
+      exact (h0.map (eval v)).nonneg
     have hb (v : Vec d) : qform A v ≤ 2 * sqnorm v := by
-      have hu := (SoS.isSumSq_map (eval v) hup).nonneg
+      have hu := (hup.map (eval v)).nonneg
       simp only [map_sub, map_mul, eval_C, hn, heval] at hu
       have hv : 0 ≤ sqnorm v := by
         change 0 ≤ ∑ i, v i * v i
@@ -187,7 +186,7 @@ theorem dev_norm (D : Data k d) {π γ W : ℝ} {t u : ℕ}
     refine (SoS.coeffNorm1_add_le _ _).trans ?_
     have hQ := hq.2.trans hb.2.2.1
     have hS := hq.1.trans hb.2.2.1
-    have := SoS.add_le_pow_succ (c := 1) hW2 (by simpa using hQ) (by simpa using hS)
+    have := SoSKit.add_le_pow_succ (c := 1) hW2 (by simpa using hQ) (by simpa using hS)
     simpa using this
   have ha := coefficient_bounds ht hu hW
   have hgauss : SoS.coeffNorm1 (C (alpha u) * moment D 2 ^ u) ≤ W ^ (4 * u) := by
@@ -196,7 +195,7 @@ theorem dev_norm (D : Data k d) {π γ W : ℝ} {t u : ℕ}
         ≤ W ^ u * (W ^ 2) ^ u := mul_le_mul ha.2.2.2 (norm_pow h2 u)
           (SoS.coeffNorm1_nonneg _) (by positivity)
       _ = W ^ (3 * u) := by rw [← pow_mul, ← pow_add]; congr 1; omega
-      _ ≤ W ^ (4 * u) := SoS.pow_le_pow_of_two_le hW2 (by omega)
+      _ ≤ W ^ (4 * u) := SoSKit.pow_le_pow_of_two_le hW2 (by omega)
   exact (SoS.coeffNorm1_sub_le _ _).trans (by linarith)
 
 theorem range_cs (s : ℕ) (Z : ℕ → RPoly d) :
@@ -225,11 +224,11 @@ theorem range_cs (s : ℕ) (Z : ℕ → RPoly d) :
 theorem constraint_derives (M : ℕ → RPoly d) (t u : ℕ) (ε : ℝ)
     (hu : 2 ≤ u ∧ u ≤ 2 * t)
     (hd : (constraint M ε u).totalDegree ≤ 4 * u) :
-    SoS.DerivesNq (system M t ε) (4 * u) 1 1 (constraint M ε u) := by
+    LinDerives (system M t ε) (4 * u) 1 (constraint M ε u) := by
   by_cases hz : constraint M ε u = 0
   · rw [hz]
-    exact SoS.DerivesNq.zero _ _ _ zero_le_one
-  · apply SoS.DerivesNq.of_mem _ hd le_rfl
+    exact LinDerives.zero _ _ zero_le_one
+  · apply LinDerives.of_mem _ hd le_rfl
     simp only [system, List.mem_append, List.mem_singleton, List.mem_filter,
       List.mem_map, List.mem_range, ne_eq, decide_eq_true_eq]
     right

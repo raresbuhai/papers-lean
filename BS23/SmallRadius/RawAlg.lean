@@ -1,6 +1,7 @@
 module
 
-public import Background.SumOfSquares.Algorithm.RawPoly
+public import SumOfSquaresSolver.Algorithm.RawPoly
+public import SumOfSquaresSolver.Algorithm.Sizes
 
 /-!
 # Raw polynomials in two blocks of variables
@@ -11,16 +12,16 @@ are.
 
 * **Building blocks.** `RawAlg.unitExp n k e` is the exponent vector of `xₖ^e`, and
   `RawAlg.tm u α c` the term `c x^u v^α`; `RawAlg.neg` negates and `RawAlg.smul` scales.
-  `SoS.Poly.prodRaw` multiplies, exactly (with no nonemptiness condition) as soon as the budget
-  covers the product of the lengths (`RawAlg.toPoly_prodRaw'`). Every term of a product is the
-  product of one term of each factor (`RawAlg.mem_prodRaw`).
+  `SoS.Solver.Poly.prodRaw` multiplies, exactly (with no nonemptiness condition) as soon as the
+  budget covers the product of the lengths (`RawAlg.toPoly_prodRaw'`). Every term of a product is
+  the product of one term of each factor (`RawAlg.mem_prodRaw`).
 * **Two blocks.** A raw polynomial `F` in `n + d` variables is read as a polynomial in program
   variables `x₀, …, xₙ₋₁` and auxiliary variables `v₀, …, v_{d-1}` (the last `d`). The `v`-part
   of an exponent vector is `RawAlg.vpart n d e`, and `RawAlg.coeffV n d F γ` keeps the terms whose
   `v`-part is `γ`: as a polynomial in `x`, it is the coefficient of `v^γ` in `F`.
 * **The coefficient identity** (`RawAlg.aeval_append_eq_sum_coeffV`). If every `v`-part of a term
   of `F` lies in a duplicate-free list `Γ`, then substituting `ψ` for `x` and `φ` for `v`,
-  `F(ψ, φ) = ∑_{γ ∈ Γ} φ^γ (coeffV F γ)(ψ)`, in every commutative `ℚ`-algebra. Its pointwise form
+  `F(ψ, φ) = ∑_{γ ∈ Γ} φ^γ (coeffV F γ)(ψ)`, in every commutative `ℝ`-algebra. Its pointwise form
   (`RawAlg.eval_coeffV`): at a real point `y`, `(coeffV F γ)(y)` is the coefficient of `v^γ` in
   `F(y, v)`.
 * **Degrees.** `RawAlg.udeg n e` is the degree of an exponent vector in the first `n` variables; a
@@ -29,13 +30,16 @@ are.
   product (`RawAlg.udeg_prodTerm`, `RawAlg.sum_vpart_prodTerm`).
 * **Coefficients in one block** (`RawAlg.sum_coeff_mul_powE`): `∑_{γ ∈ Γ} coeff(p, γ) φ^γ = p(φ)`
   when `Γ` covers the exponent vectors of the terms of `p`.
+* **Raw norms** (`SoS.Solver.Correctness.rawNorm1`, the sum of the absolute values of the
+  coefficients of the terms): additive over concatenations, unchanged by `neg`, smaller on
+  sublists, and multiplicative over products that are not cut (`RawAlg.rawNorm1_prodRaw`).
 -/
 
 @[expose] public section
 
 namespace BS23.SmallRadius.RawAlg
 
-open MvPolynomial SoS SoS.Solver SoS.Poly
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly
 
 /-! ### Lists -/
 
@@ -116,7 +120,8 @@ theorem toPoly_neg (n : ℕ) (p : RawPoly) : (neg p).toPoly n = -p.toPoly n := b
 /-- All coefficients multiplied by `c`. -/
 def smul (c : ℚ) (p : RawPoly) : RawPoly := p.map fun t => (t.1, c * t.2)
 
-theorem toPoly_smul (n : ℕ) (c : ℚ) (p : RawPoly) : (smul c p).toPoly n = C c * p.toPoly n := by
+theorem toPoly_smul (n : ℕ) (c : ℚ) (p : RawPoly) :
+    (smul c p).toPoly n = C (c : ℝ) * p.toPoly n := by
   rw [toPoly_eq_sum', toPoly_eq_sum', smul, List.map_map, ← List.sum_map_mul_left]
   congr 1
   refine List.map_congr_left fun t _ => ?_
@@ -170,13 +175,13 @@ theorem termPoly_append {n : ℕ} {u : List ℕ} (hu : u.length = n) (α : List 
   rw [termPoly, termPoly, toFinsupp_append hu]
 
 theorem termPoly_unitExp {n : ℕ} (k : Fin n) (e : ℕ) (c : ℚ) :
-    termPoly n (unitExp n k e, c) = C c * X k ^ e := by
+    termPoly n (unitExp n k e, c) = C (c : ℝ) * X k ^ e := by
   rw [termPoly, toFinsupp_unitExp, C_mul_X_pow_eq_monomial]
 
-theorem termPoly_replicate (n : ℕ) (c : ℚ) : termPoly n (List.replicate n 0, c) = C c := by
+theorem termPoly_replicate (n : ℕ) (c : ℚ) : termPoly n (List.replicate n 0, c) = C (c : ℝ) := by
   rw [termPoly, toFinsupp_replicate, ← C_apply]
 
-theorem termPoly_nil (n : ℕ) (c : ℚ) : termPoly n ([], c) = C c := by
+theorem termPoly_nil (n : ℕ) (c : ℚ) : termPoly n ([], c) = C (c : ℝ) := by
   rw [termPoly]
   have : Mono.toFinsupp n [] = 0 := by
     ext i
@@ -419,10 +424,10 @@ theorem coeffV_sublist (n d : ℕ) (F : RawPoly) (γ : List ℕ) : coeffV n d F 
 
 section Eval
 
-variable {S : Type*} [CommRing S] [Algebra ℚ S]
+variable {S : Type*} [CommRing S] [Algebra ℝ S]
 
 theorem aeval_termPoly {n : ℕ} (ψ : Fin n → S) (t : List ℕ × ℚ) :
-    aeval ψ (termPoly n t) = algebraMap ℚ S t.2 * ∏ i : Fin n, ψ i ^ t.1.getD i 0 := by
+    aeval ψ (termPoly n t) = algebraMap ℝ S (t.2 : ℝ) * ∏ i : Fin n, ψ i ^ t.1.getD i 0 := by
   rw [termPoly, aeval_monomial, Finsupp.prod_fintype _ _ (fun i => by simp)]
   simp [Mono.toFinsupp_apply]
 
@@ -445,7 +450,7 @@ theorem aeval_append_toPoly {n d : ℕ} (ψ : Fin n → S) (φ : Fin d → S) (F
 theorem aeval_append_tm {n d : ℕ} (ψ : Fin n → S) (φ : Fin d → S) (k : Fin n) (e : ℕ)
     (α : List ℕ) (c : ℚ) :
     aeval (Fin.append ψ φ) (termPoly (n + d) (tm (unitExp n k e) α c)) =
-      algebraMap ℚ S c * ψ k ^ e * powE φ α := by
+      algebraMap ℝ S (c : ℝ) * ψ k ^ e * powE φ α := by
   rw [aeval_append_termPoly, tm, termPoly_append (length_unitExp n k e), termPoly_unitExp,
     powE_vpart_append φ (length_unitExp n k e)]
   simp only [map_mul, map_pow, aeval_C, aeval_X]
@@ -453,7 +458,7 @@ theorem aeval_append_tm {n d : ℕ} (ψ : Fin n → S) (φ : Fin d → S) (k : F
 /-- `c v^α`, evaluated. -/
 theorem aeval_append_tm0 {n d : ℕ} (ψ : Fin n → S) (φ : Fin d → S) (α : List ℕ) (c : ℚ) :
     aeval (Fin.append ψ φ) (termPoly (n + d) (tm (List.replicate n 0) α c)) =
-      algebraMap ℚ S c * powE φ α := by
+      algebraMap ℝ S (c : ℝ) * powE φ α := by
   rw [aeval_append_termPoly, tm, termPoly_append (List.length_replicate ..), termPoly_replicate,
     aeval_C, powE_vpart_append φ (List.length_replicate ..)]
 
@@ -480,15 +485,18 @@ theorem aeval_append_eq_sum_coeffV {n d : ℕ} (ψ : Fin n → S) (φ : Fin d �
 of a term of `p` lies in the duplicate-free list `Γ`. -/
 theorem sum_coeff_mul_powE {d : ℕ} (φ : Fin d → S) {Γ : List (List ℕ)} (hΓ : Γ.Nodup)
     {p : RawPoly} (hp : ∀ t ∈ p, expo d t.1 ∈ Γ) :
-    (Γ.map fun γ => algebraMap ℚ S (SoS.Poly.coeff d p γ) * powE φ γ).sum =
+    (Γ.map fun γ => algebraMap ℝ S (Poly.coeff d p γ : ℝ) * powE φ γ).sum =
       aeval φ (p.toPoly d) := by
-  have : ∀ γ, algebraMap ℚ S (SoS.Poly.coeff d p γ) * powE φ γ =
-      ((p.filter fun t => expo d t.1 = γ).map fun t => algebraMap ℚ S t.2 * powE φ γ).sum := by
+  have : ∀ γ, algebraMap ℝ S (Poly.coeff d p γ : ℝ) * powE φ γ =
+      ((p.filter fun t => expo d t.1 = γ).map
+        fun t => algebraMap ℝ S (t.2 : ℝ) * powE φ γ).sum := by
     intro γ
-    rw [SoS.Poly.coeff, map_list_sum, List.map_map, ← List.sum_map_mul_right]
+    rw [Poly.coeff, Rat.cast_list_sum, map_list_sum, List.map_map, List.map_map,
+      ← List.sum_map_mul_right]
     rfl
   simp_rw [this]
-  rw [sum_map_sum_filter hΓ (fun t => expo d t.1) (fun γ t => algebraMap ℚ S t.2 * powE φ γ) p hp,
+  rw [sum_map_sum_filter hΓ (fun t => expo d t.1)
+    (fun γ t => algebraMap ℝ S (t.2 : ℝ) * powE φ γ) p hp,
     toPoly_eq_sum', map_list_sum, List.map_map]
   congr 1
   refine List.map_congr_left fun t _ => ?_
@@ -497,27 +505,23 @@ theorem sum_coeff_mul_powE {d : ℕ} (φ : Fin d → S) {Γ : List (List ℕ)} (
 
 end Eval
 
-theorem aeval_X_eq_toReal {σ : Type*} (p : MvPolynomial σ ℚ) :
-    aeval (X : σ → MvPolynomial σ ℝ) p = toReal p := by
-  induction p using MvPolynomial.induction_on <;> simp_all [toReal]
-
-theorem aeval_C_comp {n d : ℕ} (y : Fin n → ℝ) (p : MvPolynomial (Fin n) ℚ) :
-    aeval (fun i => (C (y i) : MvPolynomial (Fin d) ℝ)) p = C (eval y (toReal p)) := by
-  induction p using MvPolynomial.induction_on <;> simp_all [toReal]
+theorem aeval_C_comp {n d : ℕ} (y : Fin n → ℝ) (p : MvPolynomial (Fin n) ℝ) :
+    aeval (fun i => (C (y i) : MvPolynomial (Fin d) ℝ)) p = C (eval y p) := by
+  induction p using MvPolynomial.induction_on <;> simp_all
 
 /-- **The coefficient identity at a point**: `(coeffV F γ)(y)` is the coefficient of `v^γ` in
 `F(y, v)`. -/
 theorem eval_coeffV {n d : ℕ} (y : Fin n → ℝ) {Γ : List (List ℕ)} (hΓ : Γ.Nodup)
     (hlen : ∀ γ ∈ Γ, γ.length = d) {F : RawPoly} (hF : ∀ t ∈ F, vpart n d t.1 ∈ Γ) {γ : List ℕ}
     (hγ : γ ∈ Γ) :
-    eval y (toReal ((coeffV n d F γ).toPoly n)) =
+    eval y ((coeffV n d F γ).toPoly n) =
       (aeval (Fin.append (fun i => (C (y i) : MvPolynomial (Fin d) ℝ)) X)
         (F.toPoly (n + d))).coeff (Mono.toFinsupp d γ) := by
   classical
   rw [aeval_append_eq_sum_coeffV _ _ hΓ hF]
   have key : ∀ γ' : List ℕ, powE (X : Fin d → MvPolynomial (Fin d) ℝ) γ' *
       aeval (fun i => (C (y i) : MvPolynomial (Fin d) ℝ)) ((coeffV n d F γ').toPoly n) =
-      monomial (Mono.toFinsupp d γ') (eval y (toReal ((coeffV n d F γ').toPoly n))) := by
+      monomial (Mono.toFinsupp d γ') (eval y ((coeffV n d F γ').toPoly n)) := by
     intro γ'
     rw [aeval_C_comp, powE_X_eq_monomial, mul_comm, C_mul_monomial, mul_one]
   simp_rw [key]
@@ -529,5 +533,72 @@ theorem eval_coeffV {n d : ℕ} (y : Fin n → ℝ) {Γ : List (List ℕ)} (hΓ 
     exact absurd (Mono.toFinsupp_inj (hlen γ' (List.mem_toFinset.1 hγ')) (hlen γ hγ) h) hne
   · intro h
     exact absurd (List.mem_toFinset.2 hγ) h
+
+/-! ### Raw norms -/
+
+section RawNorm
+
+open SoS.Solver.Correctness (rawNorm1)
+
+theorem rawNorm1_nil : rawNorm1 [] = 0 := by simp [rawNorm1]
+
+theorem rawNorm1_cons (t : List ℕ × ℚ) (p : RawPoly) :
+    rawNorm1 (t :: p) = |(t.2 : ℝ)| + rawNorm1 p := by
+  simp [rawNorm1]
+
+theorem rawNorm1_append (p q : RawPoly) : rawNorm1 (p ++ q) = rawNorm1 p + rawNorm1 q := by
+  simp [rawNorm1]
+
+theorem rawNorm1_neg (p : RawPoly) : rawNorm1 (neg p) = rawNorm1 p := by
+  simp [rawNorm1, neg, Function.comp_def]
+
+theorem rawNorm1_flatMap {α : Type*} (l : List α) (g : α → RawPoly) :
+    rawNorm1 (l.flatMap g) = (l.map fun a => rawNorm1 (g a)).sum := by
+  induction l with
+  | nil => simp [rawNorm1]
+  | cons a l ih => rw [List.flatMap_cons, rawNorm1_append, ih, List.map_cons, List.sum_cons]
+
+theorem rawNorm1_filter_le (p : RawPoly) (f : List ℕ × ℚ → Bool) :
+    rawNorm1 (p.filter f) ≤ rawNorm1 p := by
+  induction p with
+  | nil => simp [rawNorm1]
+  | cons t p ih =>
+    rw [List.filter_cons]
+    split_ifs
+    · rw [rawNorm1_cons, rawNorm1_cons]
+      linarith
+    · rw [rawNorm1_cons]
+      linarith [abs_nonneg (t.2 : ℝ)]
+
+theorem rawNorm1_coeffV_le (n d : ℕ) (F : RawPoly) (γ : List ℕ) :
+    rawNorm1 (coeffV n d F γ) ≤ rawNorm1 F :=
+  rawNorm1_filter_le _ _
+
+theorem abs_list_prod (l : List ℝ) : |l.prod| = (l.map abs).prod := by
+  induction l with
+  | nil => simp
+  | cons a l ih => rw [List.prod_cons, abs_mul, ih, List.map_cons, List.prod_cons]
+
+/-- **Raw norms of products**: when nothing is cut, the raw norm of a product is the product of
+the raw norms. -/
+theorem rawNorm1_prodRaw {n L : ℕ} {fs : List RawPoly} (hL : (fs.map List.length).prod ≤ L) :
+    rawNorm1 (prodRaw n L fs) = (fs.map rawNorm1).prod := by
+  by_cases h : [] ∈ fs
+  · rw [prodRaw, sectB, foldl_sectStep_eq_nil L fs _ h, List.map_nil, rawNorm1_nil]
+    exact (List.prod_eq_zero (List.mem_map.2 ⟨[], h, rawNorm1_nil⟩)).symm
+  have hne : ∀ f ∈ fs, f ≠ [] := fun f hf hf0 => h (hf0 ▸ hf)
+  have key := sum_foldl_sectStep (fun t : List ℕ × ℚ => |(t.2 : ℝ)|) L fs [[]] hne
+    (by simpa using hL)
+  simp only [List.map_cons, List.map_nil, List.prod_nil, List.sum_cons, List.sum_nil, add_zero,
+    one_mul] at key
+  rw [prodRaw, rawNorm1, List.map_map, sectB]
+  have e : ∀ tup : List (List ℕ × ℚ), ((fun t : List ℕ × ℚ => |(t.2 : ℝ)|) ∘ prodTerm n) tup =
+      (tup.map fun t => |(t.2 : ℝ)|).prod := fun tup => by
+    simp only [Function.comp_apply, prodTerm, Rat.cast_list_prod, abs_list_prod, List.map_map]
+    rfl
+  rw [List.map_congr_left fun tup _ => e tup, key]
+  rfl
+
+end RawNorm
 
 end BS23.SmallRadius.RawAlg

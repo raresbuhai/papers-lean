@@ -1,7 +1,7 @@
 module
 
 public import BMW26.Cube.Basic
-public import Background.SumOfSquares.PseudoExpectation
+public import SumOfSquares.PseudoExpectation
 
 /-!
 # The second moments of the pseudo-distribution
@@ -9,9 +9,10 @@ public import Background.SumOfSquares.PseudoExpectation
 The rounding's analysis, before the rounding itself. With the renaming `z : Fin n ≃ Cube d` and the
 coordinate cuts `χ̂ᵢ(v) = sgn (z v i)`:
 
-* `BMW26.cutMixture`: the uniform mixture of the coordinate cuts, as a pseudo-expectation. It
-  satisfies every system the cuts satisfy (`BMW26.cutMixture_approxSatisfies`), and its objective
-  `∑_{u,v} Ẽ[f_u f_v]²` is `n² / d` (`BMW26.cutMixture_objective`).
+* `BMW26.cutMixture`: the uniform mixture of the coordinate cuts, as a pseudo-expectation
+  (sos-lean's `SoS.PseudoExpectation.uniform`). It satisfies every system the cuts satisfy
+  (`BMW26.cutMixture_approxSatisfies`), and its objective `∑_{u,v} Ẽ[f_u f_v]²` is `n² / d`
+  (`BMW26.cutMixture_objective`).
 * `BMW26.targetM z`: its second moments `M*_{uv} = (1/d) ∑ᵢ χ̂ᵢ(u) χ̂ᵢ(v)`.
 * `BMW26.frobenius_bound`: if a pseudo-expectation has level-one mass
   `∑ᵢ Ẽ[(∑ᵥ χ̂ᵢ(v) f_v)²] ≥ (1 - ε') n²` and objective at most `n²/d + γ'`, its second moments are
@@ -35,53 +36,27 @@ noncomputable def targetM (z : Fin n ≃ Cube d) (u v : Fin n) : ℝ :=
 /-- The coordinate cut `χ̂ᵢ`, as a point of `ℝ^n`. -/
 def cutPt (z : Fin n ≃ Cube d) (i : Fin d) (v : Fin n) : ℝ := sgn (z v i)
 
-/-- A sum of squares is nonnegative at every point. -/
-theorem Rnd.eval_nonneg_of_isSumSq {h : MvPolynomial (Fin n) ℝ} (hh : IsSumSq h)
-    (x : Fin n → ℝ) : 0 ≤ eval x h := by
-  induction hh with
-  | zero => simp
-  | sq_add a _ ih =>
-    rw [map_add, map_mul]
-    nlinarith [mul_self_nonneg (eval x a)]
-
 /-- **The uniform mixture of the coordinate cuts**, as a pseudo-expectation of every degree. -/
 noncomputable def cutMixture (hd : 0 < d) (z : Fin n ≃ Cube d) (ℓ : ℕ) :
-    PseudoExpectation (Fin n) ℓ where
-  toLinearMap :=
-    { toFun := fun q ↦ (∑ i, eval (cutPt z i) q) / d
-      map_add' := fun f g ↦ by
-        simp only [map_add, Finset.sum_add_distrib, add_div]
-      map_smul' := fun c f ↦ by
-        simp only [smul_eval, RingHom.id_apply, smul_eq_mul, ← Finset.mul_sum, mul_div_assoc] }
-  map_one' := by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_one, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul, mul_one]
-    have : (d : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
-    exact div_self this
-  map_mul_self_nonneg' f _ := by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_mul]
-    exact div_nonneg (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _) (Nat.cast_nonneg _)
+    PseudoExpectation (Fin n) ℓ :=
+  haveI : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  PseudoExpectation.uniform ℓ (cutPt z)
 
 theorem cutMixture_apply (hd : 0 < d) (z : Fin n ≃ Cube d) (ℓ : ℕ)
     (q : MvPolynomial (Fin n) ℝ) :
-    cutMixture hd z ℓ q = (∑ i, eval (cutPt z i) q) / d := rfl
+    cutMixture hd z ℓ q = (∑ i, eval (cutPt z i) q) / d := by
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  change PseudoExpectation.uniform ℓ (cutPt z) q = _
+  rw [PseudoExpectation.uniform_apply, Fintype.card_fin, inv_mul_eq_div]
 
 /-- The mixture satisfies, up to any `η ≥ 0`, every system that all coordinate cuts satisfy. -/
-theorem cutMixture_approxSatisfies {K : Type*} [Field K] [Algebra K ℝ] (hd : 0 < d)
-    (z : Fin n ≃ Cube d) (ℓ : ℕ) (A : System (Fin n) K)
-    (hA : ∀ f ∈ A, ∀ i, 0 ≤ eval (cutPt z i) (toReal f)) {η : ℝ} (hη : 0 ≤ η) :
-    (cutMixture hd z ℓ).ApproxSatisfies A η 0 := by
-  intro S h hh _
-  have hl : -(η * coeffNorm h * ∏ i ∈ S, coeffNorm (toReal (A.get i))) ≤ 0 := by
-    rw [neg_nonpos]
-    exact mul_nonneg (mul_nonneg hη (Real.sqrt_nonneg _))
-      (Finset.prod_nonneg fun i _ ↦ Real.sqrt_nonneg _)
-  refine hl.trans ?_
-  rw [cutMixture_apply]
-  refine div_nonneg (Finset.sum_nonneg fun i _ ↦ ?_) (Nat.cast_nonneg _)
-  rw [map_mul, System.prod, toReal, map_prod, map_prod]
-  exact mul_nonneg (Rnd.eval_nonneg_of_isSumSq hh _)
-    (Finset.prod_nonneg fun j _ ↦ hA _ (List.get_mem _ _) i)
+theorem cutMixture_approxSatisfies (hd : 0 < d) (z : Fin n ≃ Cube d) (ℓ : ℕ) (A : System (Fin n))
+    (hA : ∀ f ∈ A.ineq, ∀ i, 0 ≤ eval (cutPt z i) f)
+    (hAe : ∀ h ∈ A.eq, ∀ i, eval (cutPt z i) h = 0) {η : ℝ} (hη : 0 ≤ η) :
+    (cutMixture hd z ℓ).ApproxSatisfies A η := by
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  exact (PseudoExpectation.satisfies_uniform (ℓ := ℓ) (fun i f hf ↦ hA f hf i)
+    fun i h hh ↦ hAe h hh i).approxSatisfies.weaken hη
 
 /-- The second moments of the mixture are `M*`. -/
 theorem Rnd.cutMixture_X_mul_X (hd : 0 < d) (z : Fin n ≃ Cube d) (ℓ : ℕ) (u v : Fin n) :
@@ -152,9 +127,9 @@ theorem cutMixture_objective (hd : 0 < d) (z : Fin n ≃ Cube d) (ℓ : ℕ) :
 /-- `Ẽ[(∑ᵥ aᵥ X_v)²] = ∑_{u,v} aᵤ aᵥ Ẽ[X_u X_v]`. -/
 theorem Rnd.map_sum_sq {ℓ : ℕ} (E : PseudoExpectation (Fin n) ℓ) (a : Fin n → ℝ) :
     E ((∑ v, C (a v) * X v) ^ 2) = ∑ u, ∑ v, a u * a v * E (X u * X v) := by
-  rw [sq, Finset.sum_mul_sum, E.map_sum]
+  rw [sq, Finset.sum_mul_sum, map_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [E.map_sum]
+  rw [map_sum]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [show C (a u) * X u * (C (a v) * X v) = C (a u * a v) * (X u * X v) by
     rw [C_mul]; ring, E.map_C_mul]

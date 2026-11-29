@@ -97,7 +97,7 @@ theorem c_le_one (n : ℕ) : c n ≤ 1 := by
 theorem hasSum_b {y : ℝ} (hy : |y| < 1) : HasSum (fun n ↦ b n * y ^ n) (1 / √(1 - y)) := by
   have h := Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero (1 / 2)
   have hy' : y ∈ Metric.eball (0 : ℝ) 1 := by
-    rw [Metric.mem_eball, edist_zero_right, enorm_eq_nnnorm]
+    rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm]
     exact_mod_cast (show ‖y‖₊ < 1 from by rw [← NNReal.coe_lt_coe]; simpa using hy)
   have := h.hasSum hy'
   simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] at this

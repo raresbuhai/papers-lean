@@ -6,11 +6,11 @@ public import BHSV25.Net.BallPolyTime
 public import BHSV25.Time
 public import Background.TuplesPolyTime
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Circuit.Rational.Runtime.Determinant
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
+public import CslibFrontier.Computability.Circuit.Rational.Runtime.Determinant
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
 
 /-!
 # The greedy net is computed in polynomial time
@@ -24,7 +24,7 @@ The loops are the matrix power (`E` multiplications, states `N × N` matrices wi
 `N^(2i)` after `i` steps, `BHSV25.Net.length_powL_le`), the search for the first maximizer
 (states `none` or a vertex), the greedy rounds (states lists of at most `T` vertices) and the
 tuples of the ball (cut at the budget, `BHSV25/Net/BallPolyTime.lean`). Everything else is a
-fixed composition of polynomial-time pieces, among them complexitylib's determinant
+fixed composition of polynomial-time pieces, among them cslib-frontier's determinant
 `Cslib.Circuits.Rational.detRows`.
 -/
 
@@ -142,7 +142,7 @@ theorem someU' {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
 theorem ltZ' {f g : α → ℤ} (hf : ComputableInPolyTime f input encIntBin)
     (hg : ComputableInPolyTime g input encIntBin) :
     ComputableInPolyTime (fun a ↦ decide (f a < g a)) input encBool :=
-  .of_tidy (ComputableTidilyInPolyTime.intBin_lt' hf.tidy hg.tidy)
+  ComputableInPolyTime.intBin_lt' hf hg
 
 theorem optElim' {β γ : Type} {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
     {value : α → Option β} {fallback : α → γ} {body : α → β → γ}
@@ -187,7 +187,7 @@ theorem argStepZ_polytime : ComputableInPolyTime
   have hsv : ComputableInPolyTime (fun p : ((List (List ℤ) × List ℕ) × Option ℕ) × ℕ ↦
       scoreZ p.1.1.1 p.1.1.2 p.2) encStepIn encIntBin := hsv0
   have hlt0 := ltZ' (const (encIn := encStepIn) (encOut := encIntBin) (0 : ℤ)) hsv
-  have hfb0 := ite_prop (p := fun p : ((List (List ℤ) × List ℕ) × Option ℕ) × ℕ ↦
+  have hfb0 := ite_decide (condition := fun p : ((List (List ℤ) × List ℕ) × Option ℕ) × ℕ ↦
     0 < scoreZ p.1.1.1 p.1.1.2 p.2) hlt0 (someU' hv) (const (encIn := encStepIn)
       (encOut := encOption encUnary) (none : Option ℕ))
   have hq1 : ComputableInPolyTime (fun q : (((List (List ℤ) × List ℕ) × Option ℕ) × ℕ) × ℕ ↦
@@ -203,7 +203,7 @@ theorem argStepZ_polytime : ComputableInPolyTime
   have hvq0 := hv.comp hq1
   have hvq : ComputableInPolyTime (fun q : (((List (List ℤ) × List ℕ) × Option ℕ) × ℕ) × ℕ ↦
       q.1.2) (encPair encStepIn encUnary) encUnary := hvq0
-  have hbody0 := ite_prop (p := fun q : (((List (List ℤ) × List ℕ) × Option ℕ) × ℕ) × ℕ ↦
+  have hbody0 := ite_decide (condition := fun q : (((List (List ℤ) × List ℕ) × Option ℕ) × ℕ) × ℕ ↦
     scoreZ q.1.1.1.1 q.1.1.1.2 q.2 < scoreZ q.1.1.1.1 q.1.1.1.2 q.1.2) (ltZ' hsu hsv')
     (someU' hvq) (someU' hu)
   have key := optElim' (value := fun p : ((List (List ℤ) × List ℕ) × Option ℕ) × ℕ ↦ p.1.2)

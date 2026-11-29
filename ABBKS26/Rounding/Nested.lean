@@ -28,7 +28,7 @@ abbrev NPoly := MvPolynomial ℕ ℝ
 abbrev Template (d : ℕ) := MvPolynomial (Fin d) NPoly
 
 def monos (d e : ℕ) : List (Fin d →₀ ℕ) :=
-  (SoS.Mono.all d e).map fun a ↦ Finsupp.equivFunOnFinite.symm (fun i ↦ a.getD i 0)
+  (SoS.Solver.Mono.all d e).map fun a ↦ Finsupp.equivFunOnFinite.symm (fun i ↦ a.getD i 0)
 
 def constraintsWithOne (A : FamilySystem d) : List (RPoly d) := 1 :: A.plain
 
@@ -83,6 +83,46 @@ def nestedSystem (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ) : List NPoly :=
     (monos d deg).flatMap (fun μ ↦ [coefficient A deg ε μ, -coefficient A deg ε μ]) ++
     [C Bd - ∑ i ∈ Finset.range (nestedVars A deg), X i ^ 2]
 
+/-- The inequality of the nested system as an input of the solver: the ball constraint. -/
+def nestedIneqs (A : FamilySystem d) (deg : ℕ) (Bd : ℝ) : List NPoly :=
+  [C Bd - ∑ i ∈ Finset.range (nestedVars A deg), X i ^ 2]
+
+/-- The equalities of the nested system as an input of the solver: `‖u‖² = 1` and the
+coefficient-matching equalities. The list `nestedSystem` writes each as two inequalities. -/
+def nestedEqs (A : FamilySystem d) (deg : ℕ) (ε : ℝ) : List NPoly :=
+  (∑ i : Fin d, (X i.val : NPoly) ^ 2 - 1) :: (monos d deg).map (coefficient A deg ε)
+
+theorem mem_nestedSystem {A : FamilySystem d} {deg : ℕ} {ε Bd : ℝ} {f : NPoly}
+    (hf : f ∈ nestedSystem A deg ε Bd) :
+    f ∈ nestedIneqs A deg Bd ∨ f ∈ nestedEqs A deg ε ∨ -f ∈ nestedEqs A deg ε := by
+  simp only [nestedSystem, List.mem_append, List.mem_cons, List.mem_flatMap,
+    List.not_mem_nil, or_false] at hf
+  simp only [nestedIneqs, nestedEqs, List.mem_cons, List.mem_map, List.not_mem_nil, or_false]
+  rcases hf with ((rfl | rfl) | ⟨μ, hμ, rfl | rfl⟩) | rfl
+  · exact Or.inr (Or.inl (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inl (by ring)))
+  · exact Or.inr (Or.inl (Or.inr ⟨μ, hμ, rfl⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨μ, hμ, (neg_neg _).symm⟩))
+  · exact Or.inl rfl
+
+theorem mem_nestedSystem_of_ineq {A : FamilySystem d} {deg : ℕ} {ε Bd : ℝ} {f : NPoly}
+    (hf : f ∈ nestedIneqs A deg Bd) : f ∈ nestedSystem A deg ε Bd := by
+  simp only [nestedIneqs, List.mem_singleton] at hf
+  subst hf
+  simp [nestedSystem]
+
+theorem mem_nestedSystem_of_eq {A : FamilySystem d} {deg : ℕ} {ε Bd : ℝ} {h : NPoly}
+    (hh : h ∈ nestedEqs A deg ε) :
+    h ∈ nestedSystem A deg ε Bd ∧ -h ∈ nestedSystem A deg ε Bd := by
+  simp only [nestedEqs, List.mem_cons, List.mem_map] at hh
+  rcases hh with rfl | ⟨μ, hμ, rfl⟩
+  · exact ⟨by simp [nestedSystem], by simp [nestedSystem, neg_sub]⟩
+  · constructor
+    · simp only [nestedSystem, List.mem_append, List.mem_flatMap]
+      exact Or.inl (Or.inr ⟨μ, hμ, by simp⟩)
+    · simp only [nestedSystem, List.mem_append, List.mem_flatMap]
+      exact Or.inl (Or.inr ⟨μ, hμ, by simp⟩)
+
 def outerDegree (A : FamilySystem d) : ℕ :=
   2 + (A.families.map MvPolynomial.totalDegree).foldl max 0
 
@@ -96,7 +136,8 @@ def nestedNorm (A : FamilySystem d) (deg : ℕ) (ε M : ℝ) : ℝ :=
       (2 * (M + 1) * (d + 1 : ℝ) ^ (2 * deg) * b ^ 5) +
     b * (b + 1) ^ 2 + ((d + 1 : ℝ) ^ 2 + 2) ^ 2) / (4 * Real.sqrt ε) + 1
 
-def gridConst (d e : ℕ) : ℝ := (d + 1 : ℝ) ^ e * (SoS.interpBound e : ℝ) ^ (2 * d) * (e + 1 : ℝ) ^ d
+def gridConst (d e : ℕ) : ℝ :=
+  (d + 1 : ℝ) ^ e * (SoS.Solver.interpBound e : ℝ) ^ (2 * d) * (e + 1 : ℝ) ^ d
 
 def ballBound (A : FamilySystem d) (deg : ℕ) (ε M Xb : ℝ) : ℝ :=
   2 + A.slots.length * Xb ^ 2 + (A.plain.length + 1 + A.slots.length) *
@@ -107,7 +148,7 @@ def SatisfiesNested (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ)
     (y : ℕ → ℝ) : Prop := ∀ f ∈ nestedSystem A deg ε Bd, 0 ≤ eval y f
 
 private theorem monos_length_le (d e : ℕ) : (monos d e).length ≤ (d + 1) ^ e := by
-  simpa only [monos, List.length_map] using SoS.Mono.length_all_le d e
+  simpa only [monos, List.length_map] using SoS.Solver.Mono.length_all_le d e
 
 private theorem gramSize_sq_le (A : FamilySystem d) (deg j : ℕ) :
     gramSize A deg j ^ 2 ≤ (d + 1) ^ deg := by
@@ -139,26 +180,27 @@ private theorem range_sum_le (f : ℕ → ℕ) (n b : ℕ) (h : ∀ i < n, f i �
       (h n (by omega))
 
 private theorem monos_nodup (d e : ℕ) : (monos d e).Nodup := by
-  exact (SoS.Mono.nodup_all d e).map_on fun a ha b hb h ↦
-    SoS.Mono.toFinsupp_inj (SoS.Mono.mem_all.1 ha).1 (SoS.Mono.mem_all.1 hb).1 h
+  exact (SoS.Solver.Mono.nodup_all d e).map_on fun a ha b hb h ↦
+    SoS.Solver.Mono.toFinsupp_inj (SoS.Solver.Mono.mem_all.1 ha).1
+      (SoS.Solver.Mono.mem_all.1 hb).1 h
 
 private theorem mem_monos {e : ℕ} {μ : Fin d →₀ ℕ} :
     μ ∈ monos d e ↔ μ.degree ≤ e := by
   constructor
   · rintro h
     obtain ⟨a, ha, rfl⟩ := List.mem_map.1 h
-    exact (SoS.Mono.degree_toFinsupp (SoS.Mono.mem_all.1 ha).1).trans_le
-      (SoS.Mono.mem_all.1 ha).2
+    exact (SoS.Solver.Mono.degree_toFinsupp (SoS.Solver.Mono.mem_all.1 ha).1).trans_le
+      (SoS.Solver.Mono.mem_all.1 ha).2
   · intro h
     let a := List.ofFn fun i : Fin d ↦ μ i
     have ha : a.length = d := by simp [a]
-    have he : SoS.Mono.toFinsupp d a = μ := by
+    have he : SoS.Solver.Mono.toFinsupp d a = μ := by
       ext i
-      simp [SoS.Mono.toFinsupp_apply, a]
+      simp [SoS.Solver.Mono.toFinsupp_apply, a]
     have hs : a.sum ≤ e := by
-      rw [← SoS.Mono.degree_toFinsupp ha, he]
+      rw [← SoS.Solver.Mono.degree_toFinsupp ha, he]
       exact h
-    exact List.mem_map.2 ⟨a, SoS.Mono.mem_all.2 ⟨ha, hs⟩, he⟩
+    exact List.mem_map.2 ⟨a, SoS.Solver.Mono.mem_all.2 ⟨ha, hs⟩, he⟩
 
 private theorem totalDegree_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S]
     (f : R →+* S) (p : MvPolynomial σ R) : (p.map f).totalDegree ≤ p.totalDegree := by
@@ -207,7 +249,7 @@ private theorem template_degree (A : FamilySystem d) (deg : ℕ) (hA : A.Valid d
     have hg := gram_degree (d := d) (slotOffset A deg a)
       ((deg - A.families[A.slots[a]].totalDegree) / 2)
     have he := totalDegree_map_le (MvPolynomial.C : ℝ →+* NPoly) A.families[A.slots[a]]
-    have hi := SoS.totalDegree_aeval_le
+    have hi := MvPolynomial.totalDegree_aeval_le
       (Sum.elim (fun i : Fin d ↦ xiLin A deg a i.val) X)
       (e := 1) (fun i ↦ by
         cases i with
@@ -268,22 +310,20 @@ theorem nested_identity
 /-- Both unit-sphere inequalities occur in the nested system. -/
 theorem nested_sphere
     (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ) :
-    SoS.DerivesNq (nestedSystem A deg ε Bd) 2 1 1
+    LinDerives (nestedSystem A deg ε Bd) 2 1
       ((∑ i : Fin d, (X i : NPoly) ^ 2) - 1) ∧
-    SoS.DerivesNq (nestedSystem A deg ε Bd) 2 1 1
+    LinDerives (nestedSystem A deg ε Bd) 2 1
       (1 - ∑ i : Fin d, (X i : NPoly) ^ 2) := by
   have hn : (∑ i : Fin d, (X i.val : NPoly) ^ 2).totalDegree ≤ 2 :=
     totalDegree_finsetSum_le fun i _ ↦ by simp
   constructor
-  · apply SoS.DerivesNq.of_mem
+  · apply LinDerives.of_mem
     · simp [nestedSystem]
     · exact (totalDegree_sub _ _).trans (max_le hn (by simp))
     · exact le_rfl
-    · exact le_rfl
-  · apply SoS.DerivesNq.of_mem
+  · apply LinDerives.of_mem
     · simp [nestedSystem]
     · exact (totalDegree_sub _ _).trans (max_le (by simp) hn)
-    · exact le_rfl
     · exact le_rfl
 
 private theorem sqnorm_nonneg (v : Vec d) : 0 ≤ sqnorm v := by
@@ -467,7 +507,7 @@ theorem target_derivation
     exact add_le_add (gap_norm P w δ hp hw hδ hδ1) le_rfl
   have hb : A.DerivesAt Ξ deg 1 (1 - nsq) :=
     FamilySystem.DerivesAt.of_plain hA.1 (hA.2.1 _ hA.1)
-  have hs := FamilySystem.DerivesAt.ofIsSOS A Ξ hsos hsdeg hsnorm
+  have hs := FamilySystem.DerivesAt.of_isSumSq A Ξ hsos hsdeg hsnorm
   have ht := ((h.smul (c := 2) (by norm_num)).add
     (hb.smul (c := 2 * δ) (by positivity))).add hs
   refine ⟨Ξ, hΞ, ht.mono ?_ |>.congr ?_⟩
@@ -482,60 +522,59 @@ private def plainIndex (A : FamilySystem d) (Ξ : Fin A.slots.length → Mat d)
   ⟨j, by simp [FamilySystem.instances]; omega⟩
 
 private def plainMult (A : FamilySystem d) (Ξ : Fin A.slots.length → Mat d)
-    {g : RPoly d} {deg : ℕ} (K : SoS.Proof (A.instances Ξ) g deg)
+    {g : RPoly d} {deg : ℕ} (K : LinCert (A.instances Ξ) deg g)
     (j : Fin (A.plain.length + 1)) : RPoly d :=
-  Fin.cases (K.mult ∅) (fun i ↦ K.mult {plainIndex A Ξ i}) j
+  Fin.cases K.mult0 (fun i ↦ K.mult (plainIndex A Ξ i)) j
 
 private theorem plainMult_sos (A : FamilySystem d) (Ξ : Fin A.slots.length → Mat d)
-    {g : RPoly d} {deg : ℕ} (K : SoS.Proof (A.instances Ξ) g deg)
+    {g : RPoly d} {deg : ℕ} (K : LinCert (A.instances Ξ) deg g)
     (j : Fin (A.plain.length + 1)) : IsSumSq (plainMult A Ξ K j) := by
   induction j using Fin.cases with
-  | zero => simpa [plainMult, SoS.IsSOS] using K.isSOS_mult ∅
-  | succ j => simpa [plainMult, SoS.IsSOS] using K.isSOS_mult {plainIndex A Ξ j}
+  | zero => simpa [plainMult] using K.isSumSq_mult0
+  | succ j => simpa [plainMult] using K.isSumSq_mult (plainIndex A Ξ j)
 
 private theorem plainMult_degree (A : FamilySystem d) (Ξ : Fin A.slots.length → Mat d)
-    {g : RPoly d} {deg : ℕ} (K : SoS.Proof (A.instances Ξ) g deg)
+    {g : RPoly d} {deg : ℕ} (K : LinCert (A.instances Ξ) deg g)
     (j : Fin (A.plain.length + 1)) :
     (plainMult A Ξ K j).totalDegree ≤ deg - (constraintsWithOne A)[j.val].totalDegree := by
   induction j using Fin.cases with
   | zero =>
     simp only [plainMult, Fin.cases_zero, constraintsWithOne, Fin.val_zero,
       List.getElem_cons_zero, totalDegree_one, Nat.sub_zero]
-    by_cases hz : K.mult ∅ = 0
-    · simp [hz]
-    · simpa using K.degree_le ∅ hz
+    exact K.degree_mult0
   | succ j =>
     simp only [plainMult, Fin.cases_succ, constraintsWithOne, Fin.val_succ,
       List.getElem_cons_succ]
-    by_cases hz : K.mult {plainIndex A Ξ j} = 0
+    by_cases hz : K.mult (plainIndex A Ξ j) = 0
     · simp [hz]
-    · have hd := K.degree_le {plainIndex A Ξ j} hz
+    · have hd := K.degree_mult (plainIndex A Ξ j) hz
       have he : (A.instances Ξ).get (plainIndex A Ξ j) = A.plain[j] := by
         simp [plainIndex, FamilySystem.instances, List.getElem_append_left j.isLt]
-      simpa only [SoS.System.degree, Finset.sum_singleton, he, Fin.getElem_fin] using
+      simpa only [he, Fin.getElem_fin] using
         (Nat.le_sub_of_add_le hd)
 
 private theorem plainMult_norm (A : FamilySystem d) (Ξ : Fin A.slots.length → Mat d)
-    {g : RPoly d} {deg : ℕ} (K : SoS.Proof (A.instances Ξ) g deg) {M : ℝ}
-    (hn : ∀ S, SoS.coeffNorm1 (K.mult S) ≤ M) (j : Fin (A.plain.length + 1)) :
+    {g : RPoly d} {deg : ℕ} (K : LinCert (A.instances Ξ) deg g) {M : ℝ}
+    (hn : SoS.coeffNorm1 K.mult0 ≤ M ∧ ∀ i, SoS.coeffNorm1 (K.mult i) ≤ M)
+    (j : Fin (A.plain.length + 1)) :
     SoS.coeffNorm1 (plainMult A Ξ K j) ≤ M := by
   induction j using Fin.cases with
-  | zero => exact hn ∅
-  | succ j => exact hn {plainIndex A Ξ j}
+  | zero => exact hn.1
+  | succ j => exact hn.2 (plainIndex A Ξ j)
 
 private theorem certificate_expansion (A : FamilySystem d)
     (Ξ : Fin A.slots.length → Mat d) {g : RPoly d} {deg : ℕ}
-    (K : SoS.Proof (A.instances Ξ) g deg) (hq : ∀ S, 1 < S.card → K.mult S = 0) :
+    (K : LinCert (A.instances Ξ) deg g) :
     g = (∑ j : Fin (A.plain.length + 1),
       plainMult A Ξ K j * (constraintsWithOne A)[j.val]) +
       ∑ a : Fin A.slots.length,
-        K.mult {A.slotIndex Ξ a} * inst A.families[(A.slots[a.val]).val] (Ξ a) := by
+        K.mult (A.slotIndex Ξ a) * inst A.families[(A.slots[a.val]).val] (Ξ a) := by
   classical
   rw [Fin.sum_univ_succ]
   simp only [plainMult, Fin.cases_zero, Fin.cases_succ, constraintsWithOne,
     Fin.val_zero, Fin.val_succ, List.getElem_cons_zero,
     List.getElem_cons_succ, mul_one]
-  conv_lhs => rw [K.eq_sum_linear hq]
+  conv_lhs => rw [K.eq_sum]
   rw [add_assoc]
   congr 1
   let e : Fin (A.plain.length + A.slots.length) ≃ Fin (A.instances Ξ).length :=
@@ -567,8 +606,8 @@ private theorem gram_bounded (deg : ℕ) (M : ℝ) (p : RPoly d) (e : ℕ)
     (fun μ ↦ mem_monos) p hp hd
   -- A larger interpolation grid gives the same compression and a uniform estimate.
   have hgrid : gridConst d e ≤ gridConst d (deg / 2) := by
-    have hi : SoS.interpBound e ≤ SoS.interpBound (deg / 2) := by
-      unfold SoS.interpBound
+    have hi : SoS.Solver.interpBound e ≤ SoS.Solver.interpBound (deg / 2) := by
+      unfold SoS.Solver.interpBound
       apply Nat.mul_le_mul (Nat.factorial_le (Nat.add_le_add_right he 1))
       have hbase : (e + 1) ^ e ≤ (deg / 2 + 1) ^ (deg / 2) :=
         (Nat.pow_le_pow_left (by omega) e).trans
@@ -587,11 +626,11 @@ private theorem gram_bounded (deg : ℕ) (M : ℝ) (p : RPoly d) (e : ℕ)
     linarith
   have hgc : ∀ e, 0 ≤ gridConst d e := fun e ↦ by unfold gridConst; positivity
   have hval : ∀ x : Fin d → Fin (e + 1),
-      eval (SoS.gridPoint x) p ≤ M * (deg / 2 : ℝ) ^ deg := by
+      eval (SoS.Solver.gridPoint x) p ≤ M * (deg / 2 : ℝ) ^ deg := by
     intro x
     refine (le_abs_self _).trans ((SoS.abs_eval_le hb ?_).trans ?_)
     · intro i
-      simp only [SoS.gridPoint, Nat.abs_cast]
+      simp only [SoS.Solver.gridPoint, Nat.abs_cast]
       exact (show ((x i).val : ℝ) ≤ e by exact_mod_cast Nat.lt_succ_iff.1 (x i).isLt).trans he'
     · exact mul_le_mul hn (pow_le_pow_right₀ hb (by omega))
         (pow_nonneg (by positivity) _) hM
@@ -790,7 +829,7 @@ theorem nested_feasible
   have htwo := valid_degree A deg hA ⟨0, hd⟩
   let B := 2 * M + 2 * ε + 6 * (d + 1 : ℝ) ^ 2
   let T := gridConst d (deg / 2) * (deg / 2 + 1 : ℝ) ^ d * B * (deg / 2 : ℝ) ^ deg
-  obtain ⟨Ξ, hΞ, K, hn, hq, hbudget⟩ :=
+  obtain ⟨Ξ, hΞ, K, hn, hbudget⟩ :=
     target_derivation A deg ε M Xb P w hA hp hw hε hnear h
   have hGp : ∀ j : Fin (A.plain.length + 1),
       ∃ G : Matrix
@@ -808,19 +847,18 @@ theorem nested_feasible
       ∃ G : Matrix
         (Fin (monos d ((deg - A.families[(A.slots[a.val]).val].totalDegree) / 2)).length)
         (Fin (monos d ((deg - A.families[(A.slots[a.val]).val].totalDegree) / 2)).length) ℝ,
-        K.mult {A.slotIndex Ξ a} = ∑ c, (∑ b, C (G b c) *
+        K.mult (A.slotIndex Ξ a) = ∑ c, (∑ b, C (G b c) *
           monomial (monos d ((deg - A.families[(A.slots[a.val]).val].totalDegree) / 2))[b] 1) ^ 2 ∧
         (∑ b, ∑ c, G b c ^ 2) ≤ T := by
     intro a
-    have hs : IsSumSq (K.mult {A.slotIndex Ξ a}) := by
-      simpa [SoS.IsSOS] using K.isSOS_mult {A.slotIndex Ξ a}
-    have hdeg : (K.mult {A.slotIndex Ξ a}).totalDegree ≤
+    have hs : IsSumSq (K.mult (A.slotIndex Ξ a)) := K.isSumSq_mult _
+    have hdeg : (K.mult (A.slotIndex Ξ a)).totalDegree ≤
         deg - A.families[(A.slots[a.val]).val].totalDegree := by
-      by_cases hz : K.mult {A.slotIndex Ξ a} = 0
+      by_cases hz : K.mult (A.slotIndex Ξ a) = 0
       · simp [hz]
       · simpa only [Fin.getElem_fin] using Nat.le_sub_of_add_le (hbudget a hz)
     exact gram_bounded deg B _ _ hs (NestedAux.sos_budget hs hdeg)
-      (by omega) (hn _) htwo
+      (by omega) (hn.2 _) htwo
   choose Gs hGseq hGsbound using hGs
   have htotal : 1 + (A.plain.length + 1 : ℕ) * T +
       A.slots.length * (T + Xb ^ 2) ≤ Bd := by
@@ -845,7 +883,7 @@ theorem nested_feasible
   have hgslot (a : Fin A.slots.length) :
       (gram (slotOffset A deg a)
         (monos d ((deg - A.families[(A.slots[a.val]).val].totalDegree) / 2))).map (eval y) =
-          K.mult {A.slotIndex Ξ a} := by
+          K.mult (A.slotIndex Ξ a) := by
     rw [hGseq a]
     simp only [gram, map_sum, map_pow, map_mul, map_C, map_monomial, map_one, eval_X]
     apply Finset.sum_congr rfl
@@ -882,7 +920,7 @@ theorem nested_feasible
       ext r
       simp
     simp only [he, MvPolynomial.map_id]
-    simpa only [map_mul] using (certificate_expansion A Ξ K hq).symm
+    simpa only [map_mul] using (certificate_expansion A Ξ K).symm
   have htarg : (target (d := d) ε).map (eval y) = C (4 * ε) - lin w ^ 2 := by
     simp [target, lin, hy]
   have hcoef : ∀ μ, eval y (coefficient A deg ε μ) = 0 := by
@@ -923,7 +961,7 @@ private theorem specialize_embed (z : Fin d → NPoly) (f : RPoly d) :
 private theorem gram_specialize (z : Fin d → NPoly) (start e deg : ℕ)
     (hd : ∀ i, (z i).totalDegree ≤ 1)
     (hn : ∀ i, SoS.coeffNorm1 (z i) ≤ (d + 1 : ℝ)) (he : e ≤ deg) :
-    SoS.IsSOS (aeval z (gram start (monos d e))) ∧
+    IsSumSq (aeval z (gram start (monos d e))) ∧
     (aeval z (gram start (monos d e))).totalDegree ≤ 2 * (e + 1) ∧
     SoS.coeffNorm1 (aeval z (gram start (monos d e))) ≤ ((d + 1 : ℝ) ^ deg) ^ 5 := by
   classical
@@ -935,7 +973,7 @@ private theorem gram_specialize (z : Fin d → NPoly) (start e deg : ℕ)
   have hmd (a : Fin L.length) :
       (aeval z (monomial L[a] (1 : NPoly))).totalDegree ≤ e := by
     rw [hm]
-    exact (SoS.totalDegree_aeval_le z hd _).trans (by
+    exact (MvPolynomial.totalDegree_aeval_le z hd _).trans (by
       simpa only [mul_one] using
         (totalDegree_monomial_le L[a] (1 : ℝ)).trans
           (mem_monos.1 (List.getElem_mem a.isLt)))
@@ -952,7 +990,7 @@ private theorem gram_specialize (z : Fin d → NPoly) (start e deg : ℕ)
         X (start + a * L.length + c) * aeval z (monomial L[a] (1 : NPoly))) ^ 2 := by
     simp [gram]
   rw [show monos d e = L from rfl, hid]
-  refine ⟨SoS.IsSOS.sum _ (fun c _ ↦ SoS.IsSOS.sq _), ?_, ?_⟩
+  refine ⟨IsSumSq.sum (fun c _ ↦ IsSumSq.sq _), ?_, ?_⟩
   · apply totalDegree_finsetSum_le
     intro c _
     apply (totalDegree_pow _ _).trans
@@ -1116,18 +1154,18 @@ private theorem specialize_aeval {σ : Type*} (z : Fin d → NPoly)
 
 private theorem lift_ball {σ : Type*} (A : FamilySystem d) (deg : ℕ) (ε Bd M β : ℝ)
     (b g : MvPolynomial σ ℝ) (k e : ℕ) (φ : σ → NPoly)
-    (h : SoS.DerivesNq [b] k M 1 g)
+    (h : LinDerives [b] k M g)
     (hd : ∀ i, (φ i).totalDegree ≤ e) (hβ : 1 ≤ β)
     (hn : ∀ i, SoS.coeffNorm1 (φ i) ≤ β)
     (hb : aeval φ b = 1 - ∑ i : Fin d, (X i.val : NPoly) ^ 2) :
-    SoS.DerivesNq (nestedSystem A deg ε Bd) (k * e) (2 * M * β ^ k) 1 (aeval φ g) := by
-  have ht := NestedAux.aevalNq h φ hd hβ hn
+    LinDerives (nestedSystem A deg ε Bd) (k * e) (2 * M * β ^ k) (aeval φ g) := by
+  have ht := h.aeval φ hd hβ hn
   have htrans : ∀ f ∈ [b].map (aeval φ),
-      SoS.DerivesNq (nestedSystem A deg ε Bd) f.totalDegree 1 1 f := by
+      LinDerives (nestedSystem A deg ε Bd) f.totalDegree 1 f := by
     intro f hf
     have he : f = aeval φ b := by simpa using hf
     subst f
-    refine SoS.DerivesNq.of_mem ?_ le_rfl le_rfl (by omega)
+    refine LinDerives.of_mem ?_ le_rfl le_rfl
     rw [hb]
     simp [nestedSystem]
   convert ht.trans htrans using 1
@@ -1136,12 +1174,12 @@ private theorem lift_ball {σ : Type*} (A : FamilySystem d) (deg : ℕ) (ε Bd M
 
 private theorem template_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ)
     (P : Mat d) (hA : A.Valid deg) (hp : Projection P) (hM : 0 ≤ M)
-    (hplain : ∀ f ∈ A.plain, SoS.DerivesNq ball f.totalDegree M 1 (subst P f))
-    (hfamily : ∀ F ∈ A.families, SoS.DerivesNq [1 - liftV nsq] F.totalDegree M 1
+    (hplain : ∀ f ∈ A.plain, LinDerives ball f.totalDegree M (subst P f))
+    (hfamily : ∀ F ∈ A.families, LinDerives [1 - liftV nsq] F.totalDegree M
       (substV P F)) :
-    SoS.DerivesNq (nestedSystem A deg ε Bd) (solverDegree A deg)
+    LinDerives (nestedSystem A deg ε Bd) (solverDegree A deg)
       ((A.plain.length + 1 + A.slots.length) *
-        (2 * (M + 1) * (d + 1 : ℝ) ^ (2 * deg) * ((d + 1 : ℝ) ^ deg) ^ 5)) 1
+        (2 * (M + 1) * (d + 1 : ℝ) ^ (2 * deg) * ((d + 1 : ℝ) ^ deg) ^ 5))
       (aeval (projectedVar P) (template A deg)) := by
   classical
   let z := projectedVar P
@@ -1163,15 +1201,15 @@ private theorem template_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ)
     exact mul_le_mul_of_nonneg_left
       (pow_le_pow_right₀ hb (Nat.mul_le_mul_left 2 hk)) (by positivity)
   have hplain' : ∀ f ∈ constraintsWithOne A,
-      SoS.DerivesNq (nestedSystem A deg ε Bd) f.totalDegree B 1 (aeval z (embedCoeff f)) := by
+      LinDerives (nestedSystem A deg ε Bd) f.totalDegree B (aeval z (embedCoeff f)) := by
     intro f hf
     have hfd : f.totalDegree ≤ deg := by
       rcases List.mem_cons.1 hf with rfl | hf
       · simp
       · exact hA.2.1 _ hf
-    have ht : SoS.DerivesNq ball f.totalDegree (M + 1) 1 (subst P f) := by
+    have ht : LinDerives ball f.totalDegree (M + 1) (subst P f) := by
       rcases List.mem_cons.1 hf with rfl | hf
-      · simpa [subst] using SoS.DerivesNq.ofIsSOS (q := 1) ball SoS.IsSOS.one
+      · simpa [subst] using LinDerives.of_isSumSq ball IsSumSq.one
           (k := 0) (by simp) (by rw [SoS.coeffNorm1_one]; linarith)
       · exact (hplain f hf).mono le_rfl (by linarith)
     have hs := lift_ball A deg ε Bd (M + 1) ((d + 1 : ℝ) ^ 2)
@@ -1183,8 +1221,8 @@ private theorem template_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ)
     simp only [lin, map_sum, map_mul, aeval_C, aeval_X, algebraMap_eq]
     rfl
   have hslot (a : Fin A.slots.length) :
-      SoS.DerivesNq (nestedSystem A deg ε Bd)
-        (2 * A.families[(A.slots[a.val]).val].totalDegree) B 1
+      LinDerives (nestedSystem A deg ε Bd)
+        (2 * A.families[(A.slots[a.val]).val].totalDegree) B
         (aeval z (aeval (Sum.elim (fun i : Fin d ↦ xiLin A deg a i.val) X)
           (A.families[(A.slots[a.val]).val].map (MvPolynomial.C : ℝ →+* NPoly)))) := by
     let ψ : Fin d ⊕ Fin d → NPoly :=
@@ -1228,7 +1266,7 @@ private theorem template_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ)
       | inl i => simp [ψ]
       | inr i => simp [ψ, liftV, lin, projectedVar, uVar, z]
   have hpterms : ∀ j : Fin (A.plain.length + 1),
-      SoS.DerivesNq (nestedSystem A deg ε Bd) (solverDegree A deg) (B * G) 1
+      LinDerives (nestedSystem A deg ε Bd) (solverDegree A deg) (B * G)
         (aeval z (gram (plainOffset A deg j)
           (monos d ((deg - (constraintsWithOne A)[j.val].totalDegree) / 2)) *
             embedCoeff (constraintsWithOne A)[j.val])) := by
@@ -1242,11 +1280,11 @@ private theorem template_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ)
         simp only [totalDegree_one] at hzero
         omega
       · exact hA.2.1 _ he
-    refine ((hf.mulSOS hs).mono (M' := B * G) (by omega) ?_).congr
+    refine ((hf.mul_left hs).mono (M' := B * G) (by omega) ?_).congr
       (map_mul (aeval z) _ _).symm
     simpa only [mul_comm] using mul_le_mul_of_nonneg_right hn hB
   have hsterms : ∀ a : Fin A.slots.length,
-      SoS.DerivesNq (nestedSystem A deg ε Bd) (solverDegree A deg) (B * G) 1
+      LinDerives (nestedSystem A deg ε Bd) (solverDegree A deg) (B * G)
         (aeval z (gram (slotOffset A deg a)
           (monos d ((deg - A.families[(A.slots[a.val]).val].totalDegree) / 2)) *
           aeval (Sum.elim (fun i : Fin d ↦ xiLin A deg a i.val) X)
@@ -1256,11 +1294,11 @@ private theorem template_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ)
       ((deg - A.families[(A.slots[a.val]).val].totalDegree) / 2) deg hzdeg hznorm (by omega)
     have hfd := hA.2.2 _ (List.getElem_mem (l := A.families) (A.slots[a]).isLt)
     simp only [Fin.getElem_fin] at hfd
-    refine (((hslot a).mulSOS hs).mono (M' := B * G) (by omega) ?_).congr
+    refine (((hslot a).mul_left hs).mono (M' := B * G) (by omega) ?_).congr
       (map_mul (aeval z) _ _).symm
     simpa only [mul_comm] using mul_le_mul_of_nonneg_right hn hB
-  have ht := (SoS.DerivesNq.sum Finset.univ (fun j _ ↦ hpterms j)).add
-    (SoS.DerivesNq.sum Finset.univ (fun a _ ↦ hsterms a))
+  have ht := (LinDerives.sum Finset.univ (fun j _ ↦ hpterms j)).add
+    (LinDerives.sum Finset.univ (fun a _ ↦ hsterms a))
   refine (ht.mono le_rfl ?_).congr ?_
   · simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     dsimp [B, G]
@@ -1273,8 +1311,8 @@ private theorem matching_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ)
     (hA : A.Valid deg) (z : Fin d → NPoly)
     (hd : ∀ i, (z i).totalDegree ≤ 1)
     (hn : ∀ i, SoS.coeffNorm1 (z i) ≤ d + 1) :
-    SoS.DerivesNq (nestedSystem A deg ε Bd) (solverDegree A deg)
-      ((d + 1 : ℝ) ^ deg * ((d + 1 : ℝ) ^ deg + 1) ^ 2) 1
+    LinDerives (nestedSystem A deg ε Bd) (solverDegree A deg)
+      ((d + 1 : ℝ) ^ deg * ((d + 1 : ℝ) ^ deg + 1) ^ 2)
       (aeval z (target ε - template A deg)) := by
   classical
   let r : (Fin d →₀ ℕ) → NPoly := fun μ ↦ aeval z (monomial μ (1 : ℝ))
@@ -1287,12 +1325,12 @@ private theorem matching_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ)
       (r μ).totalDegree ≤ deg ∧ SoS.coeffNorm1 (r μ) ≤ b := by
     have hm := (totalDegree_monomial_le μ (1 : ℝ)).trans (mem_monos.1 hμ)
     constructor
-    · exact (SoS.totalDegree_aeval_le z hd _).trans (by simpa using hm)
+    · exact (MvPolynomial.totalDegree_aeval_le z hd _).trans (by simpa using hm)
     · refine (SoS.coeffNorm1_aeval_le z hb hn _).trans ?_
       rw [SoS.coeffNorm1_monomial, abs_one, one_mul]
       exact pow_le_pow_right₀ hb hm
   have ht : ∀ j : Fin (monos d deg).length,
-      SoS.DerivesNq (nestedSystem A deg ε Bd) (solverDegree A deg) ((b + 1) ^ 2) 1
+      LinDerives (nestedSystem A deg ε Bd) (solverDegree A deg) ((b + 1) ^ 2)
         (r (monos d deg)[j.val] * coefficient A deg ε (monos d deg)[j.val]) := by
     intro j
     have hμ := List.getElem_mem (l := monos d deg) j.isLt
@@ -1308,7 +1346,7 @@ private theorem matching_nonneg (A : FamilySystem d) (deg : ℕ) (ε Bd : ℝ)
       have := (hr _ hμ).1
       omega) (pow_le_pow_left₀ (by linarith [SoS.coeffNorm1_nonneg (r (monos d deg)[j.val])])
         (by linarith [(hr _ hμ).2]) _)
-  have hs := SoS.DerivesNq.sum Finset.univ (fun j _ ↦ ht j)
+  have hs := LinDerives.sum Finset.univ (fun j _ ↦ ht j)
   have he : aeval z (target ε - template A deg) =
       ∑ j : Fin (monos d deg).length,
         r (monos d deg)[j.val] * coefficient A deg ε (monos d deg)[j.val] := by
@@ -1333,8 +1371,8 @@ theorem nested_concentration
     (A : FamilySystem d) (deg : ℕ) (ε Bd M : ℝ) (R : Mat d)
     (hA : A.Valid deg) (hR : Projection R) (hε : 0 < ε) (hε1 : ε ≤ 1)
     (h : A.FeasibleComplement R M) :
-    SoS.DerivesNq (nestedSystem A deg ε Bd) (solverDegree A deg)
-      (nestedNorm A deg ε M) 1
+    LinDerives (nestedSystem A deg ε Bd) (solverDegree A deg)
+      (nestedNorm A deg ε M)
       (rename Fin.val (quad R) - C (1 - 2 * Real.sqrt ε)) := by
   classical
   have hM : 0 ≤ M := (h.1 _ hA.1).nonneg

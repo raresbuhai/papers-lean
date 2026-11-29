@@ -164,7 +164,7 @@ theorem input_agrees (ps : ℕ → StepParams) (x : Fin n → Fin d → ℚ)
 theorem run_agrees (MC : MomentCode) (ps : ℕ → StepParams)
     (x : Fin n → Fin d → ℚ) (fuel h : ℕ) (P : Finset (Fin n)) (hh : h < k)
     (q : ℕ) :
-    ((run MC (args k ps x h P, fuel)).getD q []).toPoly d =
+    ratPoly d ((run MC (args k ps x h P, fuel)).getD q []) =
       momentProc MC (ABBKS26.RefineAux.affinePoints x
         (IdFrame.frame (ps h) x fuel P).transform
         (IdFrame.frame (ps h) x fuel P).center) P
@@ -201,7 +201,7 @@ theorem prepared_certificate (MC : MomentCode) (hMC : MomentSpec MC)
         (Y.transform.map (algebraMap ℚ ℝ)) (fun i ↦ (Y.center i : ℝ))).model ∧
       S.Valid (((ps h).w / 2 : ℚ) : ℝ) (ps h).isotropy ∧
       IdCov.momentCertificate S
-        (fun q ↦ SoS.toReal (((run MC (args k ps x h P, fuel)).getD q []).toPoly d))
+        (fun q ↦ toReal (ratPoly d ((run MC (args k ps x h P, fuel)).getD q [])))
         (IdCov.tDegree (ps h).w) (ps h).momentError := by
   subst x
   let x := fun l i ↦ r ((ω l).1, (ω l).2.2) i
@@ -240,13 +240,13 @@ theorem prepared_certificate (MC : MomentCode) (hMC : MomentSpec MC)
   have hS' : S.Valid (((ps h).w / 2 : ℚ) : ℝ) (ps h).isotropy := by
     simpa only [Rat.cast_div, Rat.cast_ofNat, hweight] using hS
   have hc' := IdMoments.to_certificate S _ hframe _ t p.momentError hc
-  have hagree : (fun q ↦ SoS.toReal
-      (((run MC (args k ps x h P, fuel)).getD q []).toPoly d)) =
-      (fun q ↦ SoS.toReal (momentProc MC
+  have hagree : (fun q ↦ toReal
+      (ratPoly d ((run MC (args k ps x h P, fuel)).getD q []))) =
+      (fun q ↦ toReal (momentProc MC
         (ABBKS26.RefineAux.affinePoints x Y.transform Y.center) P J
           (ABBKS26.RefineAux.momentWeight p.w t) p.contamination fuel q)) := by
     funext q
-    exact congrArg SoS.toReal (run_agrees MC ps x fuel h P (by omega) q)
+    exact congrArg toReal (run_agrees MC ps x fuel h P (by omega) q)
   exact ⟨S, hframe, hS', hagree.symm ▸ hc'⟩
 
 /-- The executable estimates satisfy SUB's data and pre-rounding moment hypotheses. -/
@@ -259,14 +259,14 @@ theorem prepared_hypotheses (MC : MomentCode) (hMC : MomentSpec MC)
     (hf : localBudget .identical k n d ps ≤ fuel) (hh : h < k - 1)
     (hl : leakage ω P I ≤ leakageBudget ps η h) (hP : w * n / 4 ≤ P.card) :
     let Y := IdFrame.frame (ps h) x fuel P
-    let moments := fun q ↦ ((run MC (args k ps x h P, fuel)).getD q []).toPoly d
+    let moments := fun q ↦ ratPoly d ((run MC (args k ps x h P, fuel)).getD q [])
     ∃ S : IdCov.Data I.card d,
       S.frame = (ABBKS26.RefineAux.affineReference
         (ABBKS26.RefineAux.roundedReference M ω r P I hI)
         (Y.transform.map (algebraMap ℚ ℝ)) (fun i ↦ (Y.center i : ℝ))).model ∧
       S.Valid ((ps h).w / 2) (ps h).isotropy ∧
       ((ps h).isotropy : ℝ) ≤ IdCov.gammaStar (ps h).subspaceAccuracy ∧
-      IdCov.momentCertificate S (fun q ↦ SoS.toReal (moments q))
+      IdCov.momentCertificate S (fun q ↦ toReal (moments q))
         (IdCov.tDegree (ps h).w) (IdCov.etaStar (ps h).w (ps h).subspaceAccuracy / 4) := by
   obtain ⟨S, hframe, hS, hcert⟩ := prepared_certificate MC hMC ps x fuel h P
     M ε w η Δ D ω r I hI hx hp hf hh hl hP
@@ -289,7 +289,7 @@ theorem prepared_subspace (MC : MomentCode) (hMC : MomentSpec MC)
     (hf : localBudget .identical k n d ps ≤ fuel) (hh : h < k - 1)
     (hl : leakage ω P I ≤ leakageBudget ps η h) (hP : w * n / 4 ≤ P.card) :
     let Y := IdFrame.frame (ps h) x fuel P
-    let moments := fun q ↦ ((run MC (args k ps x h P, fuel)).getD q []).toPoly d
+    let moments := fun q ↦ ratPoly d ((run MC (args k ps x h P, fuel)).getD q [])
     ∃ S : IdCov.Data I.card d,
       S.frame = (ABBKS26.RefineAux.affineReference
         (ABBKS26.RefineAux.roundedReference M ω r P I hI)
@@ -305,7 +305,7 @@ theorem prepared_subspace (MC : MomentCode) (hMC : MomentSpec MC)
   obtain ⟨hw, hw2, hβ, hβ100, _⟩ := hs
   obtain ⟨Q, hQ, hthin⟩ := IdCov.SubspaceAux.input_hypotheses_bounded S k
     (by simpa using Finset.card_le_univ I)
-    (fun q ↦ ((run MC (args k ps x h P, fuel)).getD q []).toPoly d)
+    (fun q ↦ ratPoly d ((run MC (args k ps x h P, fuel)).getD q []))
     (ps h).w (ps h).subspaceAccuracy (ps h).isotropy
     ⟨hw, hw2⟩ ⟨hβ, hβ100.trans (by norm_num)⟩ hS hγ hcert
   exact ⟨S, hframe, Q, hQ, hthin⟩

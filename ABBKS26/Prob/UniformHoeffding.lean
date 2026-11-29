@@ -113,7 +113,7 @@ theorem measureReal_upperBad_le {S : Set E} (hS : MeasurableSet S) {t : ℝ} (ht
   rw [hset]
   refine h.trans_eq ?_
   congr 1
-  simp only [sub_zero, nnnorm_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+  simp only [sub_zero, nnNorm_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_pow, NNReal.coe_div,
     NNReal.coe_one, NNReal.coe_ofNat]
   rcases Nat.eq_zero_or_pos m with hm | hm

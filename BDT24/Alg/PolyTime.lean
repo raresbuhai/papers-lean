@@ -1,7 +1,7 @@
 module
 
 public import BDT24.Alg.Defs
-public import Complexity.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
 import BDT24.Alg.PolyTime.Test
 
 /-!
@@ -60,7 +60,7 @@ open ComputableInPolyTime PT in
 theorem initSt_polytime : ComputableInPolyTime initSt encSPCAInput encSt := by
   unfold initSt
   have hr := rounds' (spcaDelta' id') (nOf' (spcaPts' id'))
-  exact SoS.PolyTime.ite_prop (binary_lt' (const 0) hr)
+  exact ite_decide (binary_lt' (const 0) hr)
     (stMk' id' (const 0) hr (const []) (const true)) (const _)
 
 open ComputableInPolyTime PT in
@@ -87,10 +87,10 @@ theorem stepSt_polytime {A : SLRInput × List Bool → Estimate}
   have hj1 : ComputableInPolyTime (fun s : St × Bool ↦ s.1.j + 1) (encPair encSt encBool)
       encNat := binAdd' hj (const 1)
   have hpass := bool_and' hacc (blockTest' hA' e hx hblk)
-  exact SoS.PolyTime.ite_prop (binary_lt' hj hM)
-    (SoS.PolyTime.ite_prop (unary_lt' (unary_add' (length_bits.comp hbuf) (const 1))
+  exact ite_decide (binary_lt' hj hM)
+    (ite_decide (unary_lt' (unary_add' (length_bits.comp hbuf) (const 1))
       (lenBlk' e hx)) (stMk' hx hj hM hblk hacc)
-      (SoS.PolyTime.ite_prop (binary_lt' hj1 hM) (stMk' hx hj1 hM (const []) hpass)
+      (ite_decide (binary_lt' hj1 hM) (stMk' hx hj1 hM (const []) hpass)
         (doneSt' hpass))) hs
 
 end BDT24.Alg

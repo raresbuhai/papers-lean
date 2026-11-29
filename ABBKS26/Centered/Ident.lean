@@ -30,8 +30,8 @@ theorem eval_ident
     (he : ((2 * εh + 32 * (1.1 / w) ^ 6 * εq) / (32 * w ^ 2)) ^
       (1 / 4 : ℝ) ≤ ε₁)
     (hW : 64 * (d + 1 : ℝ) ^ 2 + 1 / w + 1 / εq + 1 / ε₁ ≤ W) :
-    SoS.DerivesNq ((system (psi F) εq εh).instances (fun _ ↦ deviation F i))
-      8 (W ^ 20) 1 (C ε₁ - quad (deviation F i * deviation F i)) := by
+    LinDerives ((system (psi F) εq εh).instances (fun _ ↦ deviation F i))
+      8 (W ^ 20) (C ε₁ - quad (deviation F i * deviation F i)) := by
   classical
   let E := deviation F i
   let e := 1.1 / w
@@ -107,8 +107,8 @@ theorem eigen_ident
     (hspec : LE (δ ^ 2 • P) ((F.cov i - 1) * (F.cov i - 1)))
     (hW₂ : 2 ≤ W) (hδW : 1 / δ ≤ W)
     (hW : 64 * (d + 1 : ℝ) ^ 2 + 1 / w ≤ W)
-    (hev : SoS.DerivesNq
-      ((system (psi F) εq εh).instances (fun _ ↦ deviation F i)) 8 (W ^ 20) 1
+    (hev : LinDerives
+      ((system (psi F) εq εh).instances (fun _ ↦ deviation F i)) 8 (W ^ 20)
       (C ε₁ - quad (deviation F i * deviation F i))) :
     (system (psi F) εq εh).Derives 8 (W ^ 24)
       (Real.sqrt d * (1.1 / w)) (C ((2 * ε₁ + 2 * γ ^ 2) / δ ^ 2) - quad P) := by
@@ -144,7 +144,7 @@ theorem eigen_ident
     · simp [A, system]
     · exact (totalDegree_sub _ _).trans (max_le (by simp)
         (IdentAux.nsq_degree.trans (by omega)))
-  have hrem := Rounding.FamilySystem.DerivesAt.ofIsSOS A (fun _ ↦ E) hR hdR hnR
+  have hrem := Rounding.FamilySystem.DerivesAt.of_isSumSq A (fun _ ↦ E) hR hdR hnR
   have ht := ((hevAt.smul hc0).add (hball.smul hb0)).add hrem
   simp only [mul_one] at ht
   have hpoly : C c * (C ε₁ - quad (E * E)) + C b * (1 - nsq) + R =

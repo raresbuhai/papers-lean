@@ -1,9 +1,9 @@
 module
 
 public import BDT24.Alg.Numerics
-public import Background.SumOfSquares.Algorithm.PolyTime
+public import SumOfSquaresSolver.Algorithm.PolyTime.Loop
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Factorial
 
 /-!
 # The numerics in polynomial time
@@ -20,7 +20,8 @@ namespace BDT24.Alg.PT
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS.PolyTime SoS.Loop
+open SoS.Solver.Loop
+open SoS.Solver.PolyTime (sqrtP' Small small_zero length_encRat_le_of_small)
 
 variable {α : Type} {input : α ↪ List Bool}
 
@@ -213,8 +214,9 @@ theorem cellInv' {n N K B R j : α → ℕ} (hn : ComputableInPolyTime n input e
     (fun a i hi ↦ by
       obtain ⟨h1, h2⟩ := small_bisect (Num.phiQ (n a) (N a))
         ((2 * (j a : ℚ) + 1) / 2 ^ (B a + 1)) (R a) (K a) i hi
-      have l1 := length_encRat_le_of_small h1
-      have l2 := length_encRat_le_of_small h2
+      -- sos-lean's encoding of rationals is ours (`Encoding.encRat`), by definition.
+      have l1 : (encRat _).length ≤ _ := length_encRat_le_of_small h1
+      have l2 : (encRat _).length ≤ _ := length_encRat_le_of_small h2
       have : ((Num.bisectStep (Num.phiQ (n a) (N a)) ((2 * (j a : ℚ) + 1) / 2 ^ (B a + 1)))^[i]
           (-((R a : ℚ) + 1), (R a : ℚ) + 1)) = Num.bisect (Num.phiQ (n a) (N a))
           ((2 * (j a : ℚ) + 1) / 2 ^ (B a + 1)) ((R a : ℚ) + 1) i := rfl

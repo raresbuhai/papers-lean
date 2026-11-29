@@ -1,14 +1,14 @@
 module
 
 public import BHSV25.BK.Copies
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryDiv
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Fold
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
 
 /-!
 # The reduction runs in polynomial time
@@ -19,7 +19,7 @@ computable in polynomial time from the encoded Unique Games instance to the enco
 The output is the number of vertices `k₀ N` and the adjacency table, whose entry for two vertex
 numbers is computed from their digits (`BHSV25.BK.Prm.rv`) by list functions
 (`BHSV25.BK.Mach.tableB`, `BHSV25.BK.Mach.adjTable_copies`); each piece is certified with
-complexitylib's list and number rules, as in `BGHKLMM26/Hardness/MachineList.lean` (whose helper
+cslib-frontier's list and number rules, as in `BGHKLMM26/Hardness/MachineList.lean` (whose helper
 lemmas `toBinary'`, `binMod'`, `lengthL'`, `nbrs'` are copied here). The entries of the
 permutation tables are only used as indices into lists of `R` digits. Every length is polynomial:
 `N = M^R 2^R L^t m'` with `L ≤ |cs|` and `m' = min(m, |cs|)`, and `t, R, M, k₀` are constants.

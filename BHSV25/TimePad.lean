@@ -1,10 +1,10 @@
 module
 
 public import BHSV25.Time
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Quantitative
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Degree.Bounds
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Bounds
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Quantitative
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.Bounds
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Bounds
 
 /-!
 # Running times with a padding
@@ -20,7 +20,7 @@ length of everything it reads.
 * `BHSV25.runsInTimeWith_fix_pad`: computing the paddings, writing the parameter and running `U`
   takes `c (|p| + 1)^C ((2^F₁ + 1) (2^F₂ + 1))^C · (m + 1)^C` steps on inputs of length `m`, where
   `c` and `C` depend only on `U`, `F₁` and `F₂`. The paddings are computed by doubling
-  (complexitylib's `Turing.MultiTapeTM.ComputableInO.unary_two_pow`), within explicit bounds.
+  (cslib-frontier's `Turing.MultiTapeTM.ComputableInO.unary_two_pow`), within explicit bounds.
 * `BHSV25.runsInTimeWith_graph_fix_pad`: the same for algorithms reading a graph as `(n, a)`.
 -/
 

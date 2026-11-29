@@ -2,8 +2,8 @@ module
 
 public import Background.BlackBox
 public import Background.Encoding
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Data.Nat.Size
 public import Mathlib.Data.Rat.Floor

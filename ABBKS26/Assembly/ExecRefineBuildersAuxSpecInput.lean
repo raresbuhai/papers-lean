@@ -73,41 +73,41 @@ theorem query_polytime (F : FrameCode) (hF : FrameSpec F)
 noncomputable section
 
 theorem psi_real (d : ℕ) (p : RawPoly) :
-    SoS.toReal ((psi d p).toPoly d) = SoS.toReal (p.toPoly d) - 3 * nsq ^ 2 := by
-  simp [psi, SoS.Poly.toPoly_append, NestedProgram.scale_toPoly,
-    MomentProgram.power_toPoly, MomentProgram.normSq_toPoly, SoS.toReal, nsq]
+    ((psi d p).toPoly d) = (p.toPoly d) - 3 * nsq ^ 2 := by
+  simp [psi, SoS.Solver.Poly.toPoly_append, NestedProgram.scale_toPoly,
+    MomentProgram.power_toPoly, MomentProgram.normSq_toPoly, nsq]
   simp only [map_ofNat]
   ring
 
 private theorem sum_addE (d : ℕ) (a b : List ℕ) :
-    (SoS.Poly.expo d (SoS.Poly.addE d a b)).sum =
-      (SoS.Poly.expo d a).sum + (SoS.Poly.expo d b).sum := by
-  have he : SoS.Poly.expo d (SoS.Poly.addE d a b) = SoS.Poly.addE d a b := by
-    apply List.ext_getElem (by simp [SoS.Poly.expo, SoS.Poly.addE])
+    (SoS.Solver.Poly.expo d (SoS.Solver.Poly.addE d a b)).sum =
+      (SoS.Solver.Poly.expo d a).sum + (SoS.Solver.Poly.expo d b).sum := by
+  have he : SoS.Solver.Poly.expo d (SoS.Solver.Poly.addE d a b) = SoS.Solver.Poly.addE d a b := by
+    apply List.ext_getElem (by simp [SoS.Solver.Poly.expo, SoS.Solver.Poly.addE])
     intro i hi hi'
-    have hid : i < d := by simpa [SoS.Poly.addE] using hi'
-    simp [SoS.Poly.expo, List.getD_eq_getElem?_getD, hid]
+    have hid : i < d := by simpa [SoS.Solver.Poly.addE] using hi'
+    simp [SoS.Solver.Poly.expo, List.getD_eq_getElem?_getD, hid]
   rw [he]
   exact List.sum_map_add
 
 private theorem normSq_raw (d : ℕ) :
-    ∀ z ∈ MomentProgram.normSq d, (SoS.Poly.expo d z.1).sum = 2 := by
+    ∀ z ∈ MomentProgram.normSq d, (SoS.Solver.Poly.expo d z.1).sum = 2 := by
   intro z hz
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hz
-  rw [← SoS.Mono.degree_toFinsupp (SoS.Poly.length_expo d _),
-    SoS.Poly.toFinsupp_expo,
+  rw [← SoS.Solver.Mono.degree_toFinsupp (SoS.Solver.Poly.length_expo d _),
+    SoS.Solver.Poly.toFinsupp_expo,
     MomentProgram.unitExp_toFinsupp _ _ _ (List.mem_range.mp hi),
     Finsupp.degree_single]
 
 private theorem normSq_square_raw (d : ℕ) :
     ∀ z ∈ MomentProgram.power d (MomentProgram.normSq d) 2,
-      (SoS.Poly.expo d z.1).sum = 4 := by
+      (SoS.Solver.Poly.expo d z.1).sum = 4 := by
   have he : MomentProgram.power d (MomentProgram.normSq d) 2 =
-      SoS.Coords.mulRaw d (MomentProgram.normSq d) (MomentProgram.normSq d) := by
+      SoS.Solver.Coords.mulRaw d (MomentProgram.normSq d) (MomentProgram.normSq d) := by
     unfold MomentProgram.power
     simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
     congr 1
-    unfold SoS.Coords.mulRaw MomentProgram.constant
+    unfold SoS.Solver.Coords.mulRaw MomentProgram.constant
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     conv_rhs => rw [← List.map_id (MomentProgram.normSq d)]
     apply List.map_congr_left
@@ -116,10 +116,10 @@ private theorem normSq_square_raw (d : ℕ) :
       obtain ⟨i, _, rfl⟩ := List.mem_map.mp hz
       simp [MomentProgram.unitExp]
     congr 1
-    · apply List.ext_getElem (by simp [SoS.Poly.addE, hlen])
+    · apply List.ext_getElem (by simp [SoS.Solver.Poly.addE, hlen])
       intro i hi hi'
-      have hid : i < d := by simpa [SoS.Poly.addE] using hi
-      simp only [SoS.Poly.addE, List.getElem_map, List.getElem_range,
+      have hid : i < d := by simpa [SoS.Solver.Poly.addE] using hi
+      simp only [SoS.Solver.Poly.addE, List.getElem_map, List.getElem_range,
         List.getD_nil, zero_add]
       exact List.getD_eq_getElem _ _ hi'
     · exact one_mul _
@@ -132,15 +132,15 @@ private theorem normSq_square_raw (d : ℕ) :
 /-- The encoded quartic and the radial correction have raw degree at most four, even
 when zero coefficients occur among the dense monomials. -/
 theorem payload_raw (F : FrameCode) (M : MomentCode) (a : Args) :
-    ∀ z ∈ payload F M a, (SoS.Poly.expo a.1.1 z.1).sum ≤ 4 := by
+    ∀ z ∈ payload F M a, (SoS.Solver.Poly.expo a.1.1 z.1).sum ≤ 4 := by
   intro z hz
   rcases List.mem_append.mp hz with hz | hz
   · obtain ⟨μ, hμ, rfl⟩ := List.mem_map.mp hz
-    have hm := SoS.Mono.mem_all.mp (SpecRound.monomials_eq a.1.1 ▸ hμ)
-    have he : SoS.Poly.expo a.1.1 μ = μ := by
+    have hm := SoS.Solver.Mono.mem_all.mp (SpecRound.monomials_eq a.1.1 ▸ hμ)
+    have he : SoS.Solver.Poly.expo a.1.1 μ = μ := by
       apply List.ext_getElem (by simpa using hm.1.symm)
       intro i hi hi'
-      simp [SoS.Poly.expo, List.getD_eq_getElem?_getD, hi']
+      simp [SoS.Solver.Poly.expo, List.getD_eq_getElem?_getD, hi']
     rw [he]
     exact hm.2
   · obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hz
@@ -174,10 +174,11 @@ theorem prepared_homogeneous {n k d : ℕ} (F : FrameCode) (hF : FrameSpec F)
     rw [MomentProgram.normSq_toPoly]
     exact IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_X_pow i 2
   change ((psi d (SpecPayload.run F MC (args k ps x h P, fuel))).toPoly d).IsHomogeneous 4
-  simp only [psi, SoS.Poly.toPoly_append, NestedProgram.scale_toPoly,
-    MomentProgram.power_toPoly, hround]
-  exact (rounded_homogeneous _ _ hquartic).add (by
-    simpa only [Nat.reduceMul] using (hn.pow 2).C_mul (-3))
+  simp only [psi, SoS.Solver.Poly.toPoly_append, NestedProgram.scale_toPoly,
+    MomentProgram.power_toPoly]
+  rw [← toReal_ratPoly, hround]
+  exact ((rounded_homogeneous _ _ hquartic).map (algebraMap ℚ ℝ)).add (by
+    simpa only [Nat.reduceMul] using (hn.pow 2).C_mul ((-3 : ℚ) : ℝ))
 
 /-- The concrete executable centered query has the required nested representation. -/
 theorem prepared_rep {n k d : ℕ} (F : FrameCode) (hF : FrameSpec F)

@@ -32,8 +32,8 @@ counts at most `n` (`(d+1)^(2s)`, `(d+1)^(3t)`, `(2d+2)^(2t)`, ...), the data `z
 
 namespace BS23.SmallRadius
 
-open MvPolynomial SoS SoS.Solver SoS.Poly RawAlg
-open Encoding (encRat)
+open MvPolynomial SoS SoS.Solver SoS.Solver.Poly RawAlg
+open _root_.Encoding (encRat)
 
 /-! ### Rationals with a bounded denominator -/
 
@@ -462,49 +462,42 @@ theorem termOK_unit {κ : ℕ} (hκ : 1 ≤ κ) (k : Fin L.N) {e : ℕ} (he : e 
   · exact coefOK_one hκ
   · exact coefOK_neg_one hκ
 
-/-- **The terms of the constraints.** -/
-theorem termOK_of_mem_constraints (z : Fin L.n → Fin L.d → ℚ) {Gs : List (List ℕ)}
-    (b : List ℕ → ℚ) (K Bd : ℚ) (hs : 1 ≤ s) (hst : s ≤ t) (hms : m * s ≤ t)
+/-- **The terms of the equalities.** -/
+theorem termOK_of_mem_equalities (z : Fin L.n → Fin L.d → ℚ) {Gs : List (List ℕ)}
+    (b : List ℕ → ℚ) (K : ℚ) (hs : 1 ≤ s) (hst : s ≤ t) (hms : m * s ≤ t)
     (hA : ∀ e ∈ L.As, e.length = L.d ∧ e.sum ≤ 2 * s)
     (hB : ∀ e ∈ L.Bs, e.length = L.d ∧ e.sum ≤ t) (hG : ∀ e ∈ Gs, e.length = L.d ∧ e.sum ≤ 2 * t)
     {Dz : ℕ} {Mz : ℚ} (hDz : 0 < Dz) (hMz : 1 ≤ Mz) (hz : ∀ i a, QB Dz Mz (z i a)) (hκ : 1 ≤ κ)
     (hzκ : Mz ^ (2 * s + 1) * ((Dz ^ (2 * s + 1) : ℕ) : ℚ) < 2 ^ κ)
     (hzκ' : Dz ^ (2 * s + 1) < 2 ^ κ)
     {Db : ℕ} {Mb : ℚ} (hDb : 0 < Db) (hb : ∀ γ ∈ Gs, QB Db Mb (K * b γ))
-    (hbκ : Mb * Db < 2 ^ κ) (hbκ' : Db < 2 ^ κ) (hBd : CoefOK κ Bd)
-    {f : RawPoly} (hf : f ∈ L.constraints z Gs b s m K Bd Lb) :
+    (hbκ : Mb * Db < 2 ^ κ) (hbκ' : Db < 2 ^ κ)
+    {f : RawPoly} (hf : f ∈ L.equalities z Gs b s m K Lb) :
     ∀ τ ∈ f, TermOK (L.N + L.d) (4 * t + 2) κ τ := by
   have hcoef := L.termOK_coefF (Lb := Lb) z hst hA hDz hMz hz hκ hzκ hzκ'
   have hmom := L.termOK_momF (Lb := Lb) b K hs hms hA hB hG hDb hb hκ hbκ hbκ'
-  have hneg : ∀ p : RawPoly, (∀ τ ∈ p, TermOK (L.N + L.d) (4 * t + 2) κ τ) →
-      ∀ τ ∈ neg p, TermOK (L.N + L.d) (4 * t + 2) κ τ := fun p hp τ hτ => by
-    obtain ⟨τ', hτ', rfl⟩ := mem_neg_iff' hτ
-    exact (hp τ' hτ').neg
-  have hbool : ∀ i, ∀ τ ∈ L.boolRaw i, TermOK (L.N + L.d) (4 * t + 2) κ τ := fun i τ hτ => by
+  rcases cases_of_mem_equalities hf with ⟨i, rfl⟩ | rfl | ⟨α, -, rfl⟩ | ⟨γ, -, rfl⟩
+  · intro τ hτ
     simp only [boolRaw, List.mem_cons, List.not_mem_nil, or_false] at hτ
     rcases hτ with rfl | rfl
     · exact L.termOK_unit hκ _ (by omega) (Or.inl rfl)
     · exact L.termOK_unit hκ _ (by omega) (Or.inr rfl)
-  have hsum : ∀ τ ∈ L.sumRaw, TermOK (L.N + L.d) (4 * t + 2) κ τ := fun τ hτ => by
+  · intro τ hτ
     rcases List.mem_cons.1 hτ with rfl | hτ
     · exact L.termOK_unit hκ _ (by omega) (Or.inl rfl)
     · obtain ⟨i, -, rfl⟩ := List.mem_map.1 hτ
       exact L.termOK_unit hκ _ (by omega) (Or.inr rfl)
-  rcases cases_of_mem_constraints hf with rfl | ⟨i, rfl | rfl⟩ | (rfl | rfl) |
-    ⟨α, -, rfl | rfl⟩ | ⟨γ, -, rfl | rfl⟩
-  · intro τ hτ
-    rcases List.mem_cons.1 hτ with rfl | hτ
-    · exact ⟨by simp, by simp, hBd⟩
-    · obtain ⟨k, -, rfl⟩ := List.mem_map.1 hτ
-      exact L.termOK_unit hκ _ (by omega) (Or.inr rfl)
-  · exact hbool i
-  · exact hneg _ (hbool i)
-  · exact hsum
-  · exact hneg _ hsum
   · exact fun τ hτ => hcoef τ (coeffV_sublist _ _ _ _ hτ)
-  · exact hneg _ fun τ hτ => hcoef τ (coeffV_sublist _ _ _ _ hτ)
   · exact fun τ hτ => hmom τ (coeffV_sublist _ _ _ _ hτ)
-  · exact hneg _ fun τ hτ => hmom τ (coeffV_sublist _ _ _ _ hτ)
+
+/-- **The terms of the ball.** -/
+theorem termOK_ballRaw {Bd : ℚ} (hκ : 1 ≤ κ) (hBd : CoefOK κ Bd) :
+    ∀ τ ∈ L.ballRaw Bd, TermOK (L.N + L.d) (4 * t + 2) κ τ := by
+  intro τ hτ
+  rcases List.mem_cons.1 hτ with rfl | hτ
+  · exact ⟨by simp, by simp, hBd⟩
+  · obtain ⟨k, -, rfl⟩ := List.mem_map.1 hτ
+    exact L.termOK_unit hκ _ (by omega) (Or.inr rfl)
 
 /-- The terms of the objective. -/
 theorem termOK_objRaw (hκ : 1 ≤ κ) : ∀ τ ∈ L.objRaw, TermOK (L.N + L.d) (4 * t + 2) κ τ := by
@@ -540,62 +533,66 @@ theorem length_momF_le {Gs : List (List ℕ)} (b : List ℕ → ℚ) (m : ℕ) (
     rwa [length_pLin] at this
   omega
 
-/-- **Every constraint has at most `F` terms**, for `F` above the lengths of all the rows. -/
-theorem length_le_of_mem_constraints (z : Fin L.n → Fin L.d → ℚ) {Gs : List (List ℕ)}
-    (b : List ℕ → ℚ) (K Bd : ℚ) {F : ℕ} (hF1 : L.N + 1 ≤ F) (hF2 : L.n + 2 ≤ F)
+/-- **Every equality has at most `F` terms**, for `F` above the lengths of all the rows. -/
+theorem length_le_of_mem_equalities (z : Fin L.n → Fin L.d → ℚ) {Gs : List (List ℕ)}
+    (b : List ℕ → ℚ) (K : ℚ) {F : ℕ} (hF2 : L.n + 2 ≤ F)
     (hF3 : L.A + L.n * (2 * L.d) ^ (2 * s) ≤ F) (hF4 : Gs.length + L.A ^ m + L.B * L.B ^ 2 ≤ F)
-    {f : RawPoly} (hf : f ∈ L.constraints z Gs b s m K Bd Lb) : f.length ≤ F := by
-  have hc : ∀ α, (L.coefRaw z s Lb α).length ≤ F := fun α =>
-    (List.filter_sublist.length_le).trans ((L.length_coefF_le z s Lb).trans hF3)
-  have hm : ∀ γ, (L.momRaw Gs b m K Lb γ).length ≤ F := fun γ =>
-    (List.filter_sublist.length_le).trans ((L.length_momF_le b m K Lb).trans hF4)
-  rcases cases_of_mem_constraints hf with rfl | ⟨i, rfl | rfl⟩ | (rfl | rfl) |
-    ⟨α, -, rfl | rfl⟩ | ⟨γ, -, rfl | rfl⟩
-  · simp only [ballRaw, List.length_cons, List.length_map, List.length_finRange]; omega
+    {f : RawPoly} (hf : f ∈ L.equalities z Gs b s m K Lb) : f.length ≤ F := by
+  rcases cases_of_mem_equalities hf with ⟨i, rfl⟩ | rfl | ⟨α, -, rfl⟩ | ⟨γ, -, rfl⟩
   · simp only [boolRaw, List.length_cons, List.length_nil]; omega
-  · simp only [neg, boolRaw, List.length_map, List.length_cons, List.length_nil]; omega
   · simp only [sumRaw, List.length_cons, List.length_map, List.length_finRange]; omega
-  · simp only [neg, sumRaw, List.length_map, List.length_cons, List.length_finRange]; omega
-  · exact hc α
-  · rw [length_neg']; exact hc α
-  · exact hm γ
-  · rw [length_neg']; exact hm γ
+  · exact (List.filter_sublist.length_le).trans ((L.length_coefF_le z s Lb).trans hF3)
+  · exact (List.filter_sublist.length_le).trans ((L.length_momF_le b m K Lb).trans hF4)
 
-/-- The number of constraints. -/
-theorem length_constraints (z : Fin L.n → Fin L.d → ℚ) (Gs : List (List ℕ)) (b : List ℕ → ℚ)
-    (s m : ℕ) (K Bd : ℚ) (Lb : ℕ) :
-    (L.constraints z Gs b s m K Bd Lb).length = 3 + 2 * L.n + 2 * L.A + 2 * Gs.length := by
-  simp only [constraints, List.length_cons, List.length_append, List.length_flatMap,
-    List.length_nil, List.length_finRange, List.map_const', List.sum_replicate, smul_eq_mul]
-  ring
+theorem length_ballRaw (Bd : ℚ) : (L.ballRaw Bd).length = L.N + 1 := by
+  simp [ballRaw]
+
+/-- The number of equalities. -/
+theorem length_equalities (z : Fin L.n → Fin L.d → ℚ) (Gs : List (List ℕ)) (b : List ℕ → ℚ)
+    (s m : ℕ) (K : ℚ) (Lb : ℕ) :
+    (L.equalities z Gs b s m K Lb).length = L.n + 1 + L.A + Gs.length := by
+  simp only [equalities, List.length_append, List.length_map, List.length_finRange,
+    List.length_cons, List.length_nil]
 
 end Lay
 
 /-! ### The size of a program -/
 
-/-- **The size of a program** whose constraints have at most `F` terms each, at most `nc` of
-them, an objective `q₀` with at most `no` terms and no squared terms, all terms `TermOK E S κ`. -/
+/-- **The size of a program** whose constraints (inequalities and equalities) have at most `F`
+terms each, at most `nc` of them, an objective `q₀` with at most `no` terms and no squared terms,
+all terms `TermOK E S κ`. -/
 theorem length_encProblem_le (P : Problem) {E S κ F nc no : ℕ}
-    (hcons : ∀ f ∈ P.2.2.1, (∀ τ ∈ f, TermOK E S κ τ) ∧ f.length ≤ F)
-    (hnc : P.2.2.1.length ≤ nc) (hobj : ∀ τ ∈ P.2.2.2.1, TermOK E S κ τ)
-    (hno : P.2.2.2.1.length ≤ no) (hrest : P.2.2.2.2 = []) :
+    (hcons : ∀ f ∈ P.ineqs ++ P.eqs, (∀ τ ∈ f, TermOK E S κ τ) ∧ f.length ≤ F)
+    (hnc : P.ineqs.length + P.eqs.length ≤ nc) (hobj : ∀ τ ∈ P.linearTerm, TermOK E S κ τ)
+    (hno : P.linearTerm.length ≤ no) (hrest : P.squaredTerms = []) :
     (encProblem P).length ≤ 2 * P.1 + 1 + (2 * P.2.1 + 1 +
-      (2 * (nc * (2 * (F * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1)) + 1 +
+      (2 * (2 * (nc * (2 * (F * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1)) + 1) + 1 +
         (2 * (no * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1))) := by
   set Tb := 2 * (2 * S + E) + 1 + (3 * κ + 3) with hTb
-  rw [SoS.Correct.length_encProblem, hrest]
+  rw [Correctness.length_encProblem, hrest]
   have h1 := length_encNat_le_self P.1
   have h2 := length_encNat_le_self P.2.1
-  have h3 : (Turing.MultiTapeTM.encList encRaw P.2.2.1).length ≤
-      nc * (2 * (F * (2 * Tb + 1)) + 1) := by
-    refine (Turing.MultiTapeTM.length_encList_le encRaw P.2.2.1 (b := F * (2 * Tb + 1))
-      fun f hf => ?_).trans (Nat.mul_le_mul_right _ hnc)
-    exact (length_encRaw_le_of (hcons f hf).1).trans
-      (Nat.mul_le_mul_right _ (hcons f hf).2)
-  have h4 : (encRaw P.2.2.2.1).length ≤ no * (2 * Tb + 1) :=
+  have hl : ∀ l : List RawPoly, (∀ f ∈ l, f ∈ P.ineqs ++ P.eqs) →
+      (Turing.MultiTapeTM.encList encRaw l).length ≤ l.length * (2 * (F * (2 * Tb + 1)) + 1) :=
+    fun l hl => Turing.MultiTapeTM.length_encList_le encRaw l (b := F * (2 * Tb + 1))
+      fun f hf => (length_encRaw_le_of (hcons f (hl f hf)).1).trans
+        (Nat.mul_le_mul_right _ (hcons f (hl f hf)).2)
+  have h3 := hl P.ineqs fun f hf => List.mem_append_left _ hf
+  have h3' := hl P.eqs fun f hf => List.mem_append_right _ hf
+  have h3'' : 2 * (Turing.MultiTapeTM.encList encRaw P.ineqs).length +
+      (Turing.MultiTapeTM.encList encRaw P.eqs).length ≤
+      2 * (nc * (2 * (F * (2 * Tb + 1)) + 1)) := by
+    have := Nat.mul_le_mul_right (2 * (F * (2 * Tb + 1)) + 1) hnc
+    rw [add_mul] at this
+    nlinarith
+  have h4 : (encRaw P.linearTerm).length ≤ no * (2 * Tb + 1) :=
     (length_encRaw_le_of hobj).trans (Nat.mul_le_mul_right _ hno)
   have h5 : (Turing.MultiTapeTM.encList encRaw ([] : List RawPoly)).length = 0 := rfl
   rw [h5]
+  have e1 : P.numVars = P.1 := rfl
+  have e2 : P.degree = P.2.1 := rfl
+  have h1' := length_encNat_le_self P.numVars
+  have h2' := length_encNat_le_self P.degree
   omega
 
 /-! ### The data and the coefficients of `B̃` -/
@@ -682,17 +679,17 @@ theorem size_arith {Z N t κ F nc no E S : ℕ} (hZ : 2 ^ 20 ≤ Z) (hN : N ≤ 
     (hE : E ≤ 5 * Z + 1) (hS : S ≤ Z) (ht : 64 * t ≤ Z) (hκ : κ ≤ 16 * Z ^ 2)
     (hF : F ≤ 2 * Z ^ 2) (hnc : nc ≤ 7 * Z) (hno : no ≤ Z) :
     2 * N + 1 + (2 * (64 * t) + 1 +
-      (2 * (nc * (2 * (F * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1)) + 1 +
+      (2 * (2 * (nc * (2 * (F * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1)) + 1) + 1 +
         (2 * (no * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1))) + 2 ≤ Z ^ 6 := by
   have hZ1 : 15 ≤ Z := le_trans (by norm_num) hZ
   have hTb : 2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1 ≤ 99 * Z ^ 2 := by nlinarith
   calc 2 * N + 1 + (2 * (64 * t) + 1 +
-      (2 * (nc * (2 * (F * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1)) + 1 +
+      (2 * (2 * (nc * (2 * (F * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1)) + 1) + 1 +
         (2 * (no * (2 * (2 * (2 * S + E) + 1 + (3 * κ + 3)) + 1)) + 1))) + 2
       ≤ 2 * (4 * Z + 1) + 1 + (2 * Z + 1 +
-        (2 * (7 * Z * (2 * (2 * Z ^ 2 * (99 * Z ^ 2)) + 1)) + 1 +
+        (2 * (2 * (7 * Z * (2 * (2 * Z ^ 2 * (99 * Z ^ 2)) + 1)) + 1) + 1 +
           (2 * (Z * (99 * Z ^ 2)) + 1))) + 2 := by gcongr
-    _ = 5544 * Z ^ 5 + 198 * Z ^ 3 + 24 * Z + 8 := by ring
+    _ = 11088 * Z ^ 5 + 198 * Z ^ 3 + 38 * Z + 10 := by ring
     _ ≤ Z ^ 6 := by
       have h1 : 1 ≤ Z := le_trans (by norm_num) hZ
       have h3 : Z ^ 3 ≤ Z ^ 5 := Nat.pow_le_pow_right h1 (by norm_num)
@@ -924,23 +921,34 @@ theorem length_roundProb_le {k : ℕ} {w R : ℚ} {n d : ℕ} (hG : NumGuard k w
     change (gams d t Lb).length + (Mono.allB Lb d (2 * s)).length ^ m +
       (Mono.allB Lb d t).length * (Mono.allB Lb d t).length ^ 2 ≤ _
     omega
-  have hcons : ∀ f ∈ L.constraints (remPts z Rem) (gams d t Lb) (bOf z t Lb) s m (Kc w R)
-      (ballBd n) Lb, (∀ τ ∈ f, TermOK (L.N + L.d) (4 * t + 2) κ τ) ∧
-        f.length ≤ n * n + 4 * n + 2 := fun f hf =>
-    ⟨L.termOK_of_mem_constraints (remPts z Rem) (bOf z t Lb) (Kc w R) (ballBd n) (by omega)
+  have hcons : ∀ f ∈ (problem (remPts z Rem) (bOf z t Lb) s t m (Kc w R) (ballBd n) Lb).ineqs ++
+      (problem (remPts z Rem) (bOf z t Lb) s t m (Kc w R) (ballBd n) Lb).eqs,
+      (∀ τ ∈ f, TermOK (L.N + L.d) (4 * t + 2) κ τ) ∧ f.length ≤ n * n + 4 * n + 2 := by
+    intro f hf
+    change f ∈ [L.ballRaw (ballBd n)] ++
+      L.equalities (remPts z Rem) (gams d t Lb) (bOf z t Lb) s m (Kc w R) Lb at hf
+    rcases List.mem_append.1 hf with hf | hf
+    · rw [List.mem_singleton] at hf
+      subst hf
+      refine ⟨L.termOK_ballRaw hκ1 hBdκ, ?_⟩
+      rw [L.length_ballRaw]
+      omega
+    · exact ⟨L.termOK_of_mem_equalities (remPts z Rem) (bOf z t Lb) (Kc w R) (by omega)
         hst hms.le (fun e he => (hgood.memA e).1 he) (fun e he => (hgood.memB e).1 he)
         (fun e he => (hgood.memG e).1 he) (by positivity) hMz hzq hκ1 hzκ hzκ' hDb
-        hbq hbκ hbκ' hBdκ hf,
-      L.length_le_of_mem_constraints (remPts z Rem) (bOf z t Lb) (Kc w R) (ballBd n)
-        (by omega) (by change Rem.length + 2 ≤ _; omega) hF3 hF4 hf⟩
-  have hnc : (L.constraints (remPts z Rem) (gams d t Lb) (bOf z t Lb) s m (Kc w R) (ballBd n)
-      Lb).length ≤ 6 * n + 3 := by
-    calc _ = 3 + 2 * L.n + 2 * L.A + 2 * (gams d t Lb).length :=
-          L.length_constraints (remPts z Rem) (gams d t Lb) (bOf z t Lb) s m (Kc w R) (ballBd n) Lb
-      _ ≤ 6 * n + 3 := by
-          change 3 + 2 * Rem.length + 2 * (Mono.allB Lb d (2 * s)).length +
-            2 * (gams d t Lb).length ≤ _
-          omega
+        hbq hbκ hbκ' hf,
+      L.length_le_of_mem_equalities (remPts z Rem) (bOf z t Lb) (Kc w R)
+        (by change Rem.length + 2 ≤ _; omega) hF3 hF4 hf⟩
+  have hnc : (problem (remPts z Rem) (bOf z t Lb) s t m (Kc w R) (ballBd n) Lb).ineqs.length +
+      (problem (remPts z Rem) (bOf z t Lb) s t m (Kc w R) (ballBd n) Lb).eqs.length ≤
+        6 * n + 3 := by
+    change [L.ballRaw (ballBd n)].length +
+      (L.equalities (remPts z Rem) (gams d t Lb) (bOf z t Lb) s m (Kc w R) Lb).length ≤ _
+    simp only [Lay.equalities, List.length_append, List.length_map, List.length_finRange,
+      List.length_cons, List.length_nil]
+    change 0 + 1 + (Rem.length + (0 + 1) + (Mono.allB Lb d (2 * s)).length +
+      (gams d t Lb).length) ≤ _
+    omega
   have hobj := L.termOK_objRaw (t := t) hκ1
   have hno : L.objRaw.length ≤ n := by
     simp only [Lay.objRaw, List.length_map, List.length_finRange]

@@ -3,10 +3,10 @@ module
 public import Background.Encoding
 public import Background.UniqueGames
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
-public import Complexity.Computability.Machines.Turing.MultiTape.PolyTime
-public import Complexity.Computability.Complexity.Classes.NP
-public import Complexity.Computability.Complexity.Classes.P
-public import Complexity.Computability.Complexity.Classes.Promise.Reduction
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Complexity.Classes.NP
+public import CslibFrontier.Computability.Complexity.Classes.P
+public import CslibFrontier.Computability.Complexity.Classes.Promise.Reduction
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Clique
@@ -18,14 +18,14 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 # Graphs, spectra, colorings and models
 
 The definitions that the main theorems of [BHSV25] are stated in (`BHSV25/Challenge.lean`).
-Together with what they import (Mathlib, CSLib's multitape Turing machines, complexitylib's
+Together with what they import (Mathlib, CSLib's multitape Turing machines, cslib-frontier's
 polynomial time, `P`, `NP` and NP-hardness of promise problems, and the Unique Games Conjecture of
 `Background/UniqueGames.lean`), they are what a reader has to check to know what the theorems
 say.
 
 * **Graphs** (`BHSV25.Graph`): a simple graph on `0, …, n - 1`, encoded by `n` and its adjacency
   table (`BHSV25.encGraph`). Algorithms are deterministic multitape Turing machines running in
-  polynomial time in the length of this encoding (complexitylib's
+  polynomial time in the length of this encoding (cslib-frontier's
   `Turing.MultiTapeTM.ComputableInPolyTime`), so polynomial in `n`.
 * **Spectra** (`BHSV25.Graph.normAdj`, `BHSV25.Graph.eig`): the eigenvalues, with multiplicity, of
   the normalized adjacency matrix `D^(-1/2) A D^(-1/2)`, which is `A / d` for a `d`-regular graph.

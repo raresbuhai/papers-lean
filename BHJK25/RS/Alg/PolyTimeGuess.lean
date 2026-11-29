@@ -2,8 +2,8 @@ module
 
 public import BHJK25.RS.Alg.Basic
 public import Background.PolyTime.Lists
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
 
 /-!
 # A guess is checked in polynomial time
@@ -56,14 +56,6 @@ theorem toTuple_polytime : ComputableInPolyTime Dat.toTuple encDat encTuple := o
 
 /-! ### Small certificates -/
 
-/-- A case distinction on a decidable proposition. -/
-theorem ite_prop {β : Type} {encB : β ↪ List Bool} {p : α → Prop} [DecidablePred p]
-    {f g : α → β} (hp : ComputableInPolyTime (fun a ↦ decide (p a)) input encBool)
-    (hf : ComputableInPolyTime f input encB) (hg : ComputableInPolyTime g input encB) :
-    ComputableInPolyTime (fun a ↦ if p a then f a else g a) input encB := by
-  have := ite' hp hf hg
-  simpa only [decide_eq_true_eq] using this
-
 /-- A unary natural, in binary. -/
 theorem toBin {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
     ComputableInPolyTime f input encNat :=
@@ -72,7 +64,7 @@ theorem toBin {f : α → ℕ} (hf : ComputableInPolyTime f input encUnary) :
 /-- The sum of a list of binary naturals. -/
 theorem sum' {f : α → List ℕ} (hf : ComputableInPolyTime f input (encList encNat)) :
     ComputableInPolyTime (fun a ↦ (f a).sum) input encNat :=
-  (ComputableInPolyTime.of_tidy ComputableTidilyInPolyTime.binary_sum).comp' hf
+  ComputableInPolyTime.binary_sum.comp' hf
 
 /-! ### The fields of the data -/
 
@@ -211,7 +203,7 @@ theorem constCheck_polytime {t : α → ℕ} {pts : α → List (List ℕ × Lis
 theorem decidePts_polytime {d : α → Dat} {pts : α → List (List ℕ × List ℕ)}
     (hd : ComputableInPolyTime d input encDat) (hpts : ComputableInPolyTime pts input encPts) :
     ComputableInPolyTime (fun a ↦ decidePts (d a) (pts a)) input encBool :=
-  ite_prop (unary_le' (const 2) (dat_m hd))
+  ite_decide (unary_le' (const 2) (dat_m hd))
     (decodeL_polytime.comp' ((dat_fl hd).prod ((dat_elts hd).prod ((dat_m hd).prod
       ((dat_W hd).prod hpts)))))
     (constCheck_polytime (unary_add' (dat_W hd) (const 1)) hpts)

@@ -38,7 +38,7 @@ theorem spectral_projection
   have _ := hτ
   apply RoundCondAux.spectral_cut (between D) (RoundCondAux.between_psd D π γ hD)
   intro v
-  have hh := (SoS.isSumSq_map (eval v) (sos_bounds D π γ hD).2.2.2).nonneg
+  have hh := ((sos_bounds D π γ hD).2.2.2.map (eval v)).nonneg
   simpa only [map_sub, map_mul, eval_C, ApproxAux.eval_nsq, Q, ApproxAux.eval_quad,
     qform, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul, sqnorm,
     sub_nonneg] using hh
@@ -48,9 +48,9 @@ theorem round_ident
     (A : List (RPoly d)) (D : Data k d) (P : Mat d) (deg : ℕ)
     (c τ ε M : ℝ) (hτ : 0 < τ) (hε : c / τ ≤ ε)
     (hP : P.PosSemidef) (hle : LE (τ • P) (between D))
-    (hid : SoS.DerivesNq A deg M 1 (C c - Q D)) (hdeg : 2 ≤ deg) :
-    SoS.DerivesNq A deg
-      (M / τ + SoS.coeffNorm1 (Q D - C τ * quad P) / τ + |ε - c / τ|) 1
+    (hid : LinDerives A deg M (C c - Q D)) (hdeg : 2 ≤ deg) :
+    LinDerives A deg
+      (M / τ + SoS.coeffNorm1 (Q D - C τ * quad P) / τ + |ε - c / τ|)
       (C ε - quad P) := by
   have _ := hP
   have hhom : (Q D - C τ * quad P).IsHomogeneous 2 :=
@@ -66,10 +66,10 @@ theorem round_ident
       ((totalDegree_mul _ _).trans (by
         rw [totalDegree_C, zero_add]
         exact IdentAux.quad_degree _)))).trans hdeg
-  have hg := SoS.DerivesNq.ofIsSOS (q := 1) A
-    (by simpa only [SoS.IsSOS, SoS.toReal_real] using hgap) hgd le_rfl
-  have hc := SoS.DerivesNq.ofIsSOS (q := 1) (k := deg) A
-    (SoS.IsSOS.const (sub_nonneg.mpr hε)) (by rw [totalDegree_C]; omega) (le_refl _)
+  have hg := LinDerives.of_isSumSq A
+    hgap hgd le_rfl
+  have hc := LinDerives.of_isSumSq (k := deg) A
+    (SoS.isSumSq_C (sub_nonneg.mpr hε)) (by rw [totalDegree_C]; omega) (le_refl _)
   have hh := ((hid.smul (inv_nonneg.mpr hτ.le)).add
     (hg.smul (inv_nonneg.mpr hτ.le))).add hc
   have he : C τ⁻¹ * (C c - Q D) + C τ⁻¹ * (Q D - C τ * quad P) +
@@ -107,7 +107,7 @@ theorem round_feasible
         simpa [Rounding.plainSystem, system] using hf
       subst f
       simp only [sub_zero, mul_zero, pow_zero, RoundCondAux.subst_one]
-      exact SoS.DerivesNq.of_mem (by simp [ball]) le_rfl le_rfl
+      exact LinDerives.of_mem (by simp [ball]) le_rfl le_rfl
     · simp [Rounding.plainSystem]
   have ht' : 1 ≤ t := by omega
   have hb := ApproxAux.size_bounds_one ht' hW.1
@@ -128,15 +128,14 @@ theorem round_feasible
           IdentAux.norm_quad R 1 (RoundCondAux.projection_entry R hR)
       calc
         _ ≤ W := by linarith [hb.2.2.1]
-        _ ≤ _ := by simpa using SoS.pow_le_pow_of_two_le hW2 (show 1 ≤ 20 * t by omega)
+        _ ≤ _ := by simpa using SoSKit.pow_le_pow_of_two_le hW2 (show 1 ≤ 20 * t by omega)
     · let s := j + 2
       have hs : 2 ≤ s ∧ s ≤ 2 * t := by dsimp [s]; omega
       have hd : (constraint M ε s).totalDegree ≤ 4 * s :=
         (ApproxAux.constraint_homogeneous M ε s (hM.1 1 (by omega) (by omega))
           (hM.1 s (by omega) hs.2)).totalDegree_le
-      exact SoS.DerivesNq.ofIsSOS ball
-        (by simpa only [SoS.IsSOS, SoS.toReal_real] using
-          feasibility D M t π γ η ε R hD hη hsmall hM hε hR hm s hs.1 hs.2)
+      exact LinDerives.of_isSumSq ball
+        (feasibility D M t π γ η ε R hD hη hsmall hM hε hR hm s hs.1 hs.2)
         (RoundCondAux.subst_degree _ _)
         (RoundCondAux.constraint_subst_norm D M t s π ε W (1 - R) ht' hs ⟨hε0, hε1⟩
           hW (Rounding.DetRoundAux.projection_compl R hR) hd)

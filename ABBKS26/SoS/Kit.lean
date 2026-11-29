@@ -21,6 +21,159 @@ open Common MvPolynomial Matrix
 open scoped BigOperators
 variable {d : ℕ}
 
+/-! ### Generalities -/
+
+section Generalities
+
+variable {σ : Type*} {W : ℝ}
+
+theorem pow_le_pow_of_two_le (hW : 2 ≤ W) {a b : ℕ} (h : a ≤ b) : W ^ a ≤ W ^ b :=
+  pow_le_pow_right₀ (by linarith) h
+
+theorem pow_nonneg_of_two_le (hW : 2 ≤ W) (a : ℕ) : 0 ≤ W ^ a :=
+  pow_nonneg (by linarith) a
+
+theorem le_pow_of_two_le (hW : 2 ≤ W) {n : ℕ} (hn : 1 ≤ n) : W ≤ W ^ n :=
+  (pow_one W).symm.le.trans (pow_le_pow_of_two_le hW hn)
+
+theorem one_le_pow_of_two_le (hW : 2 ≤ W) (n : ℕ) : 1 ≤ W ^ n :=
+  one_le_pow₀ (by linarith)
+
+theorem add_le_pow_succ (hW : 2 ≤ W) {x y : ℝ} {c : ℕ} (hx : x ≤ W ^ c) (hy : y ≤ W ^ c) :
+    x + y ≤ W ^ (c + 1) := by
+  rw [pow_succ]
+  nlinarith [pow_nonneg_of_two_le hW c]
+
+/-- Transitivity of `x ≼ y`, that is, of `IsSumSq (y - x)`. -/
+theorem isSumSq_sub_trans {R : Type*} [CommRing R] {x y z : R} (hxy : IsSumSq (y - x))
+    (hyz : IsSumSq (z - y)) : IsSumSq (z - x) := by
+  have h := hyz.add hxy
+  rwa [sub_add_sub_cancel] at h
+
+/-- `SoSKit.isSumSq_powMean` for `j + 1`, by induction on `j`. -/
+theorem isSumSq_powMean_succ {ι : Type*} (s : Finset ι) (a : ι → MvPolynomial σ ℝ) (j : ℕ) :
+    IsSumSq (C ((s.card : ℝ) ^ (2 ^ (j + 1) - 1)) * ∑ i ∈ s, a i ^ 2 ^ (j + 1) -
+      (∑ i ∈ s, a i) ^ 2 ^ (j + 1)) := by
+  induction j with
+  | zero => simpa using SoS.isSumSq_card_mul_sum_sq_sub s a
+  | succ j ih =>
+    obtain ⟨f, hf⟩ : ∃ f, 2 ^ (j + 1) = f + 1 :=
+      ⟨2 ^ (j + 1) - 1, (Nat.sub_add_cancel Nat.one_le_two_pow).symm⟩
+    have h2 : 2 ^ (j + 1 + 1) = 2 * f + 2 := by rw [pow_succ, hf]; ring
+    have hT : IsSumSq ((∑ i ∈ s, a i) ^ (f + 1)) := by
+      rw [← hf, pow_succ, pow_mul]
+      exact IsSumSq.sq _
+    rw [hf, show f + 1 - 1 = f by omega, C_pow] at ih
+    rw [h2, show 2 * f + 2 - 1 = 2 * f + 1 by omega, C_pow]
+    have hS : ∑ i ∈ s, a i ^ (2 * f + 2) = ∑ i ∈ s, (a i ^ (f + 1)) ^ 2 :=
+      Finset.sum_congr rfl fun i _ ↦ by ring
+    have e : ∀ N S₂ S₁ T : MvPolynomial σ ℝ, N ^ (2 * f + 1) * S₂ - T ^ (2 * f + 2) =
+        N ^ (2 * f) * (N * S₂ - S₁ ^ 2) + ((N ^ f * S₁) ^ 2 - (T ^ (f + 1)) ^ 2) :=
+      fun _ _ _ _ ↦ by ring
+    rw [hS, e _ _ (∑ i ∈ s, a i ^ (f + 1))]
+    exact (((SoS.isSumSq_C (Nat.cast_nonneg _)).pow _).mul
+      (SoS.isSumSq_card_mul_sum_sq_sub s fun i ↦ a i ^ (f + 1))).add
+        (SoS.isSumSq_pow_sub_pow hT ih 2)
+
+/-- Power means: `(∑ aᵢ)^(2^j) ≼ N^(2^j - 1) ∑ aᵢ^(2^j)` for `N` terms. -/
+theorem isSumSq_powMean {ι : Type*} (s : Finset ι) (a : ι → MvPolynomial σ ℝ) (j : ℕ) :
+    IsSumSq (C ((s.card : ℝ) ^ (2 ^ j - 1)) * ∑ i ∈ s, a i ^ 2 ^ j -
+      (∑ i ∈ s, a i) ^ 2 ^ j) := by
+  cases j with
+  | zero => simp only [pow_zero, Nat.sub_self, C_1, one_mul, pow_one, sub_self]; exact .zero
+  | succ j => exact isSumSq_powMean_succ s a j
+
+/-- Two terms: `(x + y)^(2^j) ≼ 2^(2^j - 1) (x^(2^j) + y^(2^j))`. -/
+theorem isSumSq_add_pow_le (x y : MvPolynomial σ ℝ) (j : ℕ) :
+    IsSumSq (C ((2 : ℝ) ^ (2 ^ j - 1)) * (x ^ 2 ^ j + y ^ 2 ^ j) - (x + y) ^ 2 ^ j) := by
+  have h := isSumSq_powMean (Finset.univ : Finset (Fin 2)) ![x, y] j
+  rw [Finset.card_univ, Fintype.card_fin, Fin.sum_univ_two, Fin.sum_univ_two] at h
+  simpa using h
+
+/-- `X^(2β) ≼ (∑ₐ Xₐ²)^deg β`. -/
+private theorem isSumSq_sumSq_pow_sub_monomial_mul_self [Fintype σ] (β : σ →₀ ℕ) :
+    IsSumSq ((∑ a, X a ^ 2 : MvPolynomial σ ℝ) ^ β.degree - monomial β 1 * monomial β 1) := by
+  classical
+  have hm : (monomial β 1 * monomial β 1 : MvPolynomial σ ℝ) =
+      ∏ a ∈ β.support, (X a ^ 2) ^ β a := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod, ← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun a _ ↦ by ring
+  have hY : (∑ a, X a ^ 2 : MvPolynomial σ ℝ) ^ β.degree =
+      ∏ a ∈ β.support, (∑ b, X b ^ 2) ^ β a := by
+    rw [Finset.prod_pow_eq_pow_sum, Finsupp.degree_apply]
+  rw [hm, hY]
+  refine SoS.isSumSq_prod_sub_prod _ (fun a _ ↦ (IsSumSq.sq _).pow _) fun a _ ↦
+    SoS.isSumSq_pow_sub_pow (IsSumSq.sq _) ?_ _
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a), add_sub_cancel_left]
+  exact IsSumSq.sum_sq _ _
+
+/-- If `m², m'² ≼ Y`, then `± m m' ≼ Y`. -/
+private theorem isSumSq_sub_mul_of_sub_mul_self {Y m m' : MvPolynomial σ ℝ}
+    (h : IsSumSq (Y - m * m)) (h' : IsSumSq (Y - m' * m')) :
+    IsSumSq (Y - m * m') ∧ IsSumSq (Y + m * m') := by
+  have hh : (0 : ℝ) ≤ 1 / 2 := by norm_num
+  have h2 := SoS.C_half_mul_two (σ := σ)
+  constructor
+  · have e : Y - m * m' = C (1 / 2) * (Y - m * m) + C (1 / 2) * (Y - m' * m') +
+        C (1 / 2) * (m - m') ^ 2 := by
+      linear_combination (-(Y - m * m')) * h2
+    rw [e]
+    exact ((SoS.isSumSq_C_mul hh h).add (SoS.isSumSq_C_mul hh h')).add
+      (SoS.isSumSq_C_mul hh (IsSumSq.sq _))
+  · have e : Y + m * m' = C (1 / 2) * (Y - m * m) + C (1 / 2) * (Y - m' * m') +
+        C (1 / 2) * (m + m') ^ 2 := by
+      linear_combination (-(Y + m * m')) * h2
+    rw [e]
+    exact ((SoS.isSumSq_C_mul hh h).add (SoS.isSumSq_C_mul hh h')).add
+      (SoS.isSumSq_C_mul hh (IsSumSq.sq _))
+
+/-- A monomial `c X^γ` of degree `2D` has `c X^γ ≼ |c| (∑ₐ Xₐ²)^D`. -/
+private theorem isSumSq_C_abs_mul_sub_monomial [Fintype σ] {γ : σ →₀ ℕ} {D : ℕ}
+    (hγ : γ.degree = 2 * D) (c : ℝ) :
+    IsSumSq (C |c| * (∑ a, X a ^ 2 : MvPolynomial σ ℝ) ^ D - monomial γ c) := by
+  obtain ⟨β, hβ, hβD⟩ := Finsupp.exists_le_degree_eq γ D (by omega)
+  obtain ⟨β', rfl⟩ := le_iff_exists_add.mp hβ
+  have hβ'D : β'.degree = D := by
+    rw [map_add] at hγ
+    omega
+  have h := isSumSq_sumSq_pow_sub_monomial_mul_self (σ := σ) β
+  have h' := isSumSq_sumSq_pow_sub_monomial_mul_self (σ := σ) β'
+  rw [hβD] at h
+  rw [hβ'D] at h'
+  obtain ⟨hm, hp⟩ := isSumSq_sub_mul_of_sub_mul_self h h'
+  have hmon : (monomial (β + β') c : MvPolynomial σ ℝ) =
+      C c * (monomial β 1 * monomial β' 1) := by
+    rw [monomial_mul_monomial, C_mul_monomial, mul_one, mul_one]
+  rw [hmon]
+  rcases le_or_gt 0 c with hc | hc
+  · rw [abs_of_nonneg hc, ← mul_sub]
+    exact SoS.isSumSq_C_mul hc hm
+  · have e : ∀ A B : MvPolynomial σ ℝ, C (-c) * A - C c * B = C (-c) * (A + B) := fun A B ↦ by
+      rw [C_neg]
+      ring
+    rw [abs_of_neg hc, e]
+    exact SoS.isSumSq_C_mul (by linarith) hp
+
+/-- Coefficient norms: a homogeneous `p` of degree `2D` in finitely many variables has
+`p ≼ ‖p‖₁ (∑ₐ Xₐ²)^D`. -/
+theorem isSumSq_l1 [Fintype σ] {p : MvPolynomial σ ℝ} {D : ℕ} (hp : p.IsHomogeneous (2 * D)) :
+    IsSumSq (C (SoS.coeffNorm1 p) * (∑ a, X a ^ 2) ^ D - p) := by
+  have e : ∑ γ ∈ p.support, (C |p.coeff γ| * (∑ a, X a ^ 2 : MvPolynomial σ ℝ) ^ D -
+      monomial γ (p.coeff γ)) = C (SoS.coeffNorm1 p) * (∑ a, X a ^ 2) ^ D - p := by
+    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, ← map_sum, ← as_sum, SoS.coeffNorm1]
+  rw [← e]
+  refine IsSumSq.sum fun γ hγ ↦ isSumSq_C_abs_mul_sub_monomial ?_ _
+  by_contra h
+  exact mem_support_iff.1 hγ (hp.coeff_eq_zero h)
+
+/-- A real polynomial with coefficients at most `M` has `‖p‖₁ ≤ (number of monomials) · M`. -/
+theorem coeffNorm1_le_card_mul {p : MvPolynomial σ ℝ} {M : ℝ} (h : ∀ m, |p.coeff m| ≤ M) :
+    SoS.coeffNorm1 p ≤ p.support.card * M := by
+  unfold SoS.coeffNorm1
+  simpa using Finset.sum_le_card_nsmul p.support _ M fun m _ ↦ h m
+
+end Generalities
+
 private def signedSqrt (t : ℝ) : ℝ :=
   if 0 ≤ t then Real.sqrt |t| else -Real.sqrt |t|
 
@@ -37,7 +190,7 @@ private theorem sqrt_mul_signedSqrt (t : ℝ) : Real.sqrt |t| * signedSqrt t = t
 /-- The two-square inequality has a square certificate. -/
 theorem two_squares (x y : RPoly d) :
     IsSumSq (2 * x ^ 2 + 2 * y ^ 2 - (x - y) ^ 2) := by
-  convert SoS.isSumSq_sq (x + y) using 1
+  convert IsSumSq.sq (x + y) using 1
   ring
 
 /-- Weighted Cauchy–Schwarz has a norm-controlled certificate. -/
@@ -97,7 +250,7 @@ theorem powers (X Y : RPoly d)
   induction m with
   | zero => simp only [pow_zero, sub_self]; exact IsSumSq.zero
   | succ m ih =>
-    convert (hY.mul ih).add ((SoS.isSumSq_pow hX m).mul h) using 1
+    convert (hY.mul ih).add ((hX.pow m).mul h) using 1
     simp only [pow_succ]
     ring
 
@@ -110,7 +263,7 @@ theorem mixed_powers (X Y : RPoly d) (a b : ℝ)
   have hp := powers X (C a * nsq) hX ((SoS.isSumSq_C ha).mul hN) hx p
   have hq := powers Y (C b * nsq) hY ((SoS.isSumSq_C hb).mul hN) hy q
   have ht := prod ((C a * nsq) ^ p) ((C b * nsq) ^ q) (X ^ p) (Y ^ q)
-    (SoS.isSumSq_pow ((SoS.isSumSq_C ha).mul hN) p) (SoS.isSumSq_pow hY q) hp hq
+    (((SoS.isSumSq_C ha).mul hN).pow p) (hY.pow q) hp hq
   simpa only [mul_pow, C_mul, C_pow, pow_add, mul_mul_mul_comm] using ht
 
 /-- Telescoping controls the difference of powers. -/
@@ -145,7 +298,7 @@ theorem telescoping (X Y : RPoly d) (Λ : ℝ)
     ring
   have hfactor : (∑ k ∈ Finset.range s, T k) * (X - Y) = X ^ s - Y ^ s := by
     simpa only [T, Nat.sub_sub] using geom_sum₂_mul X Y s
-  convert hbound'.mul (SoS.isSumSq_sq (X - Y)) using 1
+  convert hbound'.mul (IsSumSq.sq (X - Y)) using 1
   rw [sub_mul, ← mul_pow, hfactor]
   dsimp [U]
   simp only [C_mul, C_pow]
@@ -233,10 +386,10 @@ theorem l1_square (E : RPoly d)
     IsSumSq (C (SoS.coeffNorm1 E ^ 2) * nsq ^ r - E ^ 2) := by
   have hh : (E ^ 2).IsHomogeneous (2 * r) := by
     simpa only [mul_comm] using hE.pow 2
-  have h := SoS.isSumSq_l1 hh
+  have h := isSumSq_l1 hh
   have hn := SoS.coeffNorm1_pow_le E 2
   have hs := SoS.isSumSq_C_mul (sub_nonneg.2 hn)
-    (SoS.isSumSq_pow (IsSumSq.sum_sq _ _) r : IsSumSq ((nsq : RPoly d) ^ r))
+    ((IsSumSq.sum_sq _ _).pow r : IsSumSq ((nsq : RPoly d) ^ r))
   convert hs.add h using 1
   simp only [C_sub, nsq]
   ring
@@ -250,7 +403,7 @@ theorem evaluate_bound (E : RPoly d)
     exact Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (v i)
   have he : eval v (nsq : RPoly d) = sqnorm v := by
     simp [nsq, sqnorm, dotProduct, pow_two]
-  have hv := (SoS.isSumSq_map (eval v) h).nonneg
+  have hv := (h.map (eval v)).nonneg
   simp only [map_sub, map_mul, map_pow, eval_C, he] at hv
   have hr : (Real.sqrt η * Real.sqrt (sqnorm v) ^ r) ^ 2 = η * sqnorm v ^ r := by
     rw [mul_pow, ← pow_mul, mul_comm r 2, pow_mul, Real.sq_sqrt hn, Real.sq_sqrt hη]

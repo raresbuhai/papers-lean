@@ -83,7 +83,7 @@ theorem norm_polarize (p : RPoly d) (hp : p.totalDegree ≤ 4) :
   linarith
 
 theorem rounded_homogeneous (p : QPoly d) (prec : ℕ)
-    (hp : p.IsHomogeneous 4) : (SoS.toReal (roundPoly prec p)).IsHomogeneous 4 := by
+    (hp : p.IsHomogeneous 4) : (toReal (roundPoly prec p)).IsHomogeneous 4 := by
   apply IsHomogeneous.map
   apply IsHomogeneous.sum
   intro α hα

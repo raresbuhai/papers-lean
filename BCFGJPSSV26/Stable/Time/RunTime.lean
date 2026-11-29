@@ -3,7 +3,7 @@ module
 public import BCFGJPSSV26.Stable.Time.PolyTimeCore
 public import BCFGJPSSV26.Stable.Time.Accuracy
 public import Background.BlackBox
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Constructible
 
 /-!
 # The running time of the algorithm
@@ -165,7 +165,7 @@ theorem exists_budget_inO : ∃ D : ℕ,
       (fun y ↦ (encILN y).length + (encILN y).length) :=
     (ComputableInO.snd _ _).prod (ComputableInO.fst _ _)
   have h := hU.comp' hg
-  have hb : ∀ y : (Instance × ℕ) × ℕ, (encILN y).length + (encILN y).length +
+  have hb0 : ∀ y : (Instance × ℕ) × ℕ, (encILN y).length + (encILN y).length +
       (c * ((encPair encUnary (encPair encInstance encUnary) (y.2, y.1)).length + 1) ^ d +
         (Par.budget y.2 y.1.1 y.1.2 + 1) ^ 2) ≤ (10 + c * 2 ^ d) * (wt y ^ (d + 2) + 1) := by
     intro y
@@ -201,6 +201,12 @@ theorem exists_budget_inO : ∃ D : ℕ,
     generalize wt y ^ (d + 2) = P at h1 h2 hW1 ⊢
     generalize c * 2 ^ d = Q at h1 ⊢
     nlinarith [Nat.zero_le Q]
+  have hb : ∀ y : (Instance × ℕ) × ℕ, (encILN y).length + (encILN y).length +
+      (c * ((encPair encUnary (encPair encInstance encUnary) (y.2, y.1)).length + 1) ^ d +
+        Par.budget y.2 y.1.1 y.1.2) ≤ (10 + c * 2 ^ d) * (wt y ^ (d + 2) + 1) := fun y ↦ by
+    have := hb0 y
+    have : Par.budget y.2 y.1.1 y.1.2 ≤ (Par.budget y.2 y.1.1 y.1.2 + 1) ^ 2 := by nlinarith
+    omega
   refine ⟨d + 2, h.mono _ hb fun y ↦ (hb y).trans' ?_⟩
   dsimp only
   have := budget_le_wt y

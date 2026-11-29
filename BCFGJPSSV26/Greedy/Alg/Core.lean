@@ -2,7 +2,7 @@ module
 
 public import BCFGJPSSV26.Greedy.Alg.Merge
 public import BCFGJPSSV26.Greedy.LMP
-public import Complexity.Foundations.Data.List.EraseDups
+public import CslibFrontier.Foundations.Data.List.EraseDups
 
 /-!
 # The core theorem

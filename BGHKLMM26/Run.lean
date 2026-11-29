@@ -16,7 +16,7 @@ certified, as for [BKS23] in this repository.
 
 namespace BGHKLMM26.Alg.O
 
-open SoS SoS.Solver SoS.Loop
+open SoS SoS.Solver SoS.Solver.Loop
 
 variable (Q₀ : ℕ) (I : Instance) (out : RawPoly)
 
@@ -83,7 +83,7 @@ namespace BGHKLMM26.Alg
 
 /-- **The algorithm with budget `L`**: the solver runs with budget `L`. -/
 def run (Q₀ : ℕ) (x : (Instance × List Bool) × ℕ) : List Bool :=
-  O.algC Q₀ x.1.1 (SoS.Core.core (solverInput Q₀ x.1.1, x.2))
+  O.algC Q₀ x.1.1 (outOf Q₀ x.1.1 x.2)
     (cellOfCoins (tPar Q₀ x.1.1) x.1.2)
 
 /-- **The algorithm is `run` with the solver's budget.** -/

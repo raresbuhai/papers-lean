@@ -2390,7 +2390,7 @@ private theorem id_reserve_row {w : ℚ} (k h : ℕ) (hw : 0 < w ∧ w ≤ 1 / 2
     have hm : stepBranchCap .identical k p ≤
         ((List.range (k - 1)).map fun j ↦
           stepBranchCap .identical k (params .identical w k j)).foldl max 0 :=
-      SoS.Poly.le_foldl_max (x := stepBranchCap .identical k p)
+      SoS.Solver.Poly.le_foldl_max (x := stepBranchCap .identical k p)
       (List.mem_map.mpr ⟨h, List.mem_range.mpr hh, rfl⟩) 0
     exact hm.trans ((Nat.le_mul_of_pos_left _ (by omega)).trans (le_max_right 1 _))
   have hpack : D ≤ B := by

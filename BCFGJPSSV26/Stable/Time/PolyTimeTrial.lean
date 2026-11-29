@@ -2,7 +2,7 @@ module
 
 public import BCFGJPSSV26.Stable.Alg.Trial
 public import BCFGJPSSV26.Stable.Time.PolyTimeSubmod
-public import Complexity.Computability.Machines.Turing.MultiTape.PolyTime
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
 
 /-!
 # A trial runs in polynomial time

@@ -2,7 +2,8 @@ module
 
 public import ABBKS26.Rounding.Nested
 public import ABBKS26.Rounding.DetRoundAux
-public import Background.SumOfSquares.Algorithm.Correct
+public import SumOfSquaresSolver.Algorithm.Correct
+public import SumOfSquaresSolver.Main
 
 /-!
 # Deterministic subspace rounding
@@ -52,21 +53,30 @@ structure RoundOutput (d : ℕ) where
 
 def RoundOutput.proj (Y : RoundOutput d) : Mat d := projector Y.basis
 
+/-- `y` satisfies the constraints of the solver problem `P`: its inequalities and its
+equalities. -/
+def SatisfiesProblem (P : SoS.Solver.Problem) (y : Fin P.numVars → ℝ) : Prop :=
+  (∀ f ∈ P.system.ineq, 0 ≤ eval y f) ∧ ∀ h ∈ P.system.eq, eval y h = 0
+
 def RoundInput.Target (I : RoundInput) (v : Vec I.ambient) : Prop :=
   sqnorm v = 1 ∧ ∃ y : Fin I.problem.numVars → ℝ,
     (∀ i : Fin I.ambient, ∀ h : i.val < I.problem.numVars, y ⟨i.val, h⟩ = v i) ∧
-    ∀ f ∈ I.problem.system, 0 ≤ eval y (SoS.toReal f)
+    SatisfiesProblem I.problem y
+
+/-- The size `normBound (1 + 2 ∑ ‖f‖₁)` of the concentration certificate: the multipliers have
+norm at most `normBound`, and each constraint `f` of the problem enters at most twice. -/
+def RoundInput.sizeBound (I : RoundInput) : ℝ :=
+  I.normBound * (1 + 2 * ((I.problem.ineqList ++ I.problem.eqList).map SoS.coeffNorm1).sum)
 
 def RoundInput.Concentrated (I : RoundInput) : Prop :=
   I.ambient ≤ I.problem.numVars ∧ I.problem.Valid ∧ 0 < I.radius ∧ I.radius ≤ 1 / 2 ∧
-    1 ≤ I.rankBound ∧ 1 ≤ I.normBound ∧
+    1 ≤ I.rankBound ∧ 1 ≤ I.normBound ∧ (∃ y, SatisfiesProblem I.problem y) ∧
     ∃ (R : Mat I.ambient) (ε : ℝ), Projection R ∧ R.rank ≤ I.rankBound ∧
       0 ≤ ε ∧ ε ≤ (I.radius : ℝ) ^ 4 / 160000 ∧
       ∃ emb : Fin I.ambient ↪ Fin I.problem.numVars,
         (∀ i, (emb i).val = i.val) ∧
-        rename emb (nsq - 1) ∈ I.problem.system.map SoS.toReal ∧
-        rename emb (1 - nsq) ∈ I.problem.system.map SoS.toReal ∧
-        SoS.DerivesN (I.problem.system.map SoS.toReal) I.problem.degree I.normBound
+        rename emb (nsq - 1) ∈ I.problem.system.eq ∧
+        SoS.Derives I.problem.system I.problem.degree 1 I.sizeBound
           (rename emb (quad R) - C (1 - ε))
 
 def RoundOutput.WellConditioned (Y : RoundOutput d) (p : ℕ) : Prop :=
@@ -98,8 +108,9 @@ def objectiveProblem (I : RoundInput)
       (List.finRange I.ambient).map fun b : Fin I.ambient ↦
         (pairExponent I.problem.numVars a.val b.val, Q a b)), []))
 
+/-- The quadratic pseudo-moments of a solver output (`0` for the output `none`). -/
 def readMoments (I : RoundInput) (out : SoS.Solver.Output) : Mat I.ambient :=
-  fun a b ↦ (SoS.Poly.coeff I.problem.numVars out
+  fun a b ↦ (SoS.Solver.Poly.coeff I.problem.numVars (out.getD [])
     (pairExponent I.problem.numVars a b) : ℝ)
 
 def solverAccuracy (I : RoundInput) (P : SoS.Solver.Problem) : ℚ :=
@@ -107,40 +118,40 @@ def solverAccuracy (I : RoundInput) (P : SoS.Solver.Problem) : ℚ :=
     Nat.clog 2 ⌈I.normBound⌉₊ + 4 * Nat.clog 2 ⌈1 / I.radius⌉₊ +
       Nat.clog 2 (I.ambient + 2) + 24)
 
-private theorem pairExponent_finsupp (n : ℕ) (a b : Fin n) :
-    SoS.Mono.toFinsupp n (pairExponent n a b) =
+theorem pairExponent_finsupp (n : ℕ) (a b : Fin n) :
+    SoS.Solver.Mono.toFinsupp n (pairExponent n a b) =
       Finsupp.single a 1 + Finsupp.single b 1 := by
   ext j
-  simp [SoS.Mono.toFinsupp_apply, pairExponent, List.getD_eq_getElem?_getD,
+  simp [SoS.Solver.Mono.toFinsupp_apply, pairExponent, List.getD_eq_getElem?_getD,
     j.isLt, Finsupp.single_apply, Fin.ext_iff, eq_comm]
 
-private theorem moment_pair (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
-    (out : SoS.Solver.Output)
+theorem moment_pair (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
+    (out : SoS.Solver.RawPoly)
     (E : SoS.PseudoExpectation (Fin I.problem.numVars) I.problem.degree)
     (hdeg : 2 ≤ I.problem.degree) (hE : SoS.Solver.HasMoments E
       (out.toPoly I.problem.numVars)) (a b : Fin I.ambient) :
-    readMoments I out a b = E (X ⟨a.val, a.isLt.trans_le h⟩ *
+    readMoments I (some out) a b = E (X ⟨a.val, a.isLt.trans_le h⟩ *
       X ⟨b.val, b.isLt.trans_le h⟩) := by
   let a' : Fin I.problem.numVars := ⟨a.val, a.isLt.trans_le h⟩
   let b' : Fin I.problem.numVars := ⟨b.val, b.isLt.trans_le h⟩
   have hlen : (pairExponent I.problem.numVars a b).length = I.problem.numVars := by
     simp [pairExponent]
-  have hm := hE (Finsupp.single a' 1 + Finsupp.single b' 1) (by
+  have hm := hE.1 (Finsupp.single a' 1 + Finsupp.single b' 1) (by
     simpa using hdeg)
   have hx : (monomial (Finsupp.single a' 1 + Finsupp.single b' 1)) (1 : ℝ) =
       X a' * X b' := by rw [X, X, monomial_mul_monomial, one_mul]
   rw [hx] at hm
-  rw [← pairExponent_finsupp I.problem.numVars a' b', SoS.Poly.coeff_toPoly out hlen]
+  rw [← pairExponent_finsupp I.problem.numVars a' b', SoS.Solver.Poly.coeff_toPoly out hlen]
     at hm
   exact hm.symm
 
-private theorem moment_psd (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
-    (out : SoS.Solver.Output)
+theorem moment_psd (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
+    (out : SoS.Solver.RawPoly)
     (E : SoS.PseudoExpectation (Fin I.problem.numVars) I.problem.degree)
     (hdeg : 2 ≤ I.problem.degree) (hE : SoS.Solver.HasMoments E
-      (out.toPoly I.problem.numVars)) : (readMoments I out).PosSemidef := by
+      (out.toPoly I.problem.numVars)) : (readMoments I (some out)).PosSemidef := by
   have hm := moment_pair I h out E hdeg hE
-  have hsym : (readMoments I out).IsHermitian := by
+  have hsym : (readMoments I (some out)).IsHermitian := by
     rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
     ext a b
     simp only [transpose_apply, hm, mul_comm]
@@ -159,9 +170,9 @@ private theorem moment_psd (I : RoundInput) (h : I.ambient ≤ I.problem.numVars
     dsimp only [f]
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.mul_sum _ _ _
-  have he : E (f * f) = v ⬝ᵥ (readMoments I out *ᵥ v) := by
+  have he : E (f * f) = v ⬝ᵥ (readMoments I (some out) *ᵥ v) := by
     rw [hexpand]
-    simp only [E.map_sum, mulVec, dotProduct, Finset.mul_sum]
+    simp only [map_sum E, mulVec, dotProduct, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro a _
     apply Finset.sum_congr rfl
@@ -221,25 +232,69 @@ private theorem accuracy_scaled_bound (I : RoundInput) (P : SoS.Solver.Problem)
   norm_num at he
   nlinarith [mul_pos hη (by positivity : (0 : ℝ) < 2 ^ L)]
 
-private theorem system_coeffNorm_bound (P : SoS.Solver.Problem)
-    (f : MvPolynomial (Fin P.numVars) ℝ) (hf : f ∈ P.system.map SoS.toReal) :
-    SoS.coeffNorm f ≤ 2 ^ (SoS.Solver.encProblem P).length := by
-  obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hf
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hg
-  exact (SoS.coeffNorm_le_coeffNorm1 _).trans
-    (((SoS.Correct.coeffNorm1_toReal_le _ _).trans (SoS.Correct.rawNorm1_le _)).trans
-      (pow_le_pow_right₀ (by norm_num) (SoS.Correct.length_encRaw_le_of_mem hp)))
+/-- Every constraint of the problem has `‖f‖₁ ≤ 2^|P|`. -/
+theorem coeffNorm1_constraint_le (P : SoS.Solver.Problem)
+    {f : MvPolynomial (Fin P.numVars) ℝ} (hf : f ∈ P.ineqList ++ P.eqList) :
+    SoS.coeffNorm1 f ≤ 2 ^ (SoS.Solver.encProblem P).length := by
+  simp only [SoS.Solver.Problem.ineqList, SoS.Solver.Problem.eqList, List.mem_append,
+    List.mem_map] at hf
+  rcases hf with ⟨p, hp, rfl⟩ | ⟨p, hp, rfl⟩
+  · exact ((SoS.Solver.Correctness.coeffNorm1_toPoly_le _ _).trans
+      (SoS.Solver.Correctness.rawNorm1_le _)).trans
+      (pow_le_pow_right₀ (by norm_num) (SoS.Solver.Correctness.length_encRaw_le_of_mem hp))
+  · exact ((SoS.Solver.Correctness.coeffNorm1_toPoly_le _ _).trans
+      (SoS.Solver.Correctness.rawNorm1_le _)).trans
+      (pow_le_pow_right₀ (by norm_num) (SoS.Solver.Correctness.length_encRaw_le_of_mem_eqs hp))
 
-private theorem moment_quad (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
-    (out : SoS.Solver.Output)
+private theorem two_mul_add_one_le_two_pow {L : ℕ} (hL : 3 ≤ L) : 2 * L + 1 ≤ 2 ^ L := by
+  induction L, hL using Nat.le_induction with
+  | base => norm_num
+  | succ L _ ih => rw [pow_succ]; omega
+
+/-- The constraints of the problem have total norm `1 + 2 ∑ ‖f‖₁ ≤ 2^(2|P|)`. -/
+theorem constraint_norm_le (P : SoS.Solver.Problem) :
+    1 + 2 * ((P.ineqList ++ P.eqList).map SoS.coeffNorm1).sum ≤
+      2 ^ (2 * (SoS.Solver.encProblem P).length) := by
+  let L := (SoS.Solver.encProblem P).length
+  have hlen := SoS.Solver.Correctness.length_encProblem P
+  have hI := SoS.Solver.Correctness.length_le_encList SoS.Solver.Poly.encRaw P.ineqs
+  have hE := SoS.Solver.Correctness.length_le_encList SoS.Solver.Poly.encRaw P.eqs
+  have hcount : (P.ineqList ++ P.eqList).length ≤ L := by
+    simp only [List.length_append, SoS.Solver.Problem.ineqList, SoS.Solver.Problem.eqList,
+      List.length_map]
+    change _ ≤ (SoS.Solver.encProblem P).length
+    rw [hlen]
+    omega
+  have h3 : 3 ≤ L := by
+    change 3 ≤ (SoS.Solver.encProblem P).length
+    rw [hlen]
+    omega
+  have hsum : ((P.ineqList ++ P.eqList).map SoS.coeffNorm1).sum ≤ L * 2 ^ L := by
+    have h := List.sum_le_length_nsmul ((P.ineqList ++ P.eqList).map SoS.coeffNorm1) (2 ^ L)
+      (fun x hx ↦ by
+        obtain ⟨f, hf, rfl⟩ := List.mem_map.1 hx
+        exact coeffNorm1_constraint_le P hf)
+    rw [List.length_map, nsmul_eq_mul] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hcount) (by positivity))
+  have hnat : 1 + 2 * (L * 2 ^ L) ≤ 2 ^ (2 * L) := by
+    have h := two_mul_add_one_le_two_pow h3
+    have h1 : 1 ≤ 2 ^ L := Nat.one_le_two_pow
+    calc 1 + 2 * (L * 2 ^ L) ≤ (2 * L + 1) * 2 ^ L := by nlinarith
+      _ ≤ 2 ^ L * 2 ^ L := Nat.mul_le_mul_right _ h
+      _ = 2 ^ (2 * L) := by rw [← pow_add]; ring_nf
+  have hreal : (1 : ℝ) + 2 * (L * 2 ^ L) ≤ 2 ^ (2 * L) := by exact_mod_cast hnat
+  linarith
+
+theorem moment_quad (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
+    (out : SoS.Solver.RawPoly)
     (E : SoS.PseudoExpectation (Fin I.problem.numVars) I.problem.degree)
     (hdeg : 2 ≤ I.problem.degree) (hE : SoS.Solver.HasMoments E
       (out.toPoly I.problem.numVars)) (emb : Fin I.ambient ↪ Fin I.problem.numVars)
     (hemb : ∀ i, (emb i).val = i.val) (A : Mat I.ambient) :
-    E (rename emb (quad A)) = (A * readMoments I out).trace := by
+    E (rename emb (quad A)) = (A * readMoments I (some out)).trace := by
   have hi : ∀ i, emb i = ⟨i.val, i.isLt.trans_le h⟩ :=
     fun i ↦ Fin.ext (hemb i)
-  simp only [quad, map_sum, map_mul, rename_C, rename_X, E.map_sum,
+  simp only [quad, map_sum, map_mul, rename_C, rename_X, map_sum E,
     trace, diag, Matrix.mul_apply]
   apply Finset.sum_congr rfl
   intro a _
@@ -249,49 +304,49 @@ private theorem moment_quad (I : RoundInput) (h : I.ambient ≤ I.problem.numVar
     MvPolynomial (Fin I.problem.numVars) ℝ)]
   rw [mul_assoc, E.map_C_mul]
 
-private theorem moment_nsq (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
-    (out : SoS.Solver.Output)
+theorem moment_nsq (I : RoundInput) (h : I.ambient ≤ I.problem.numVars)
+    (out : SoS.Solver.RawPoly)
     (E : SoS.PseudoExpectation (Fin I.problem.numVars) I.problem.degree)
     (hdeg : 2 ≤ I.problem.degree) (hE : SoS.Solver.HasMoments E
       (out.toPoly I.problem.numVars)) (emb : Fin I.ambient ↪ Fin I.problem.numVars)
     (hemb : ∀ i, (emb i).val = i.val) :
-    E (rename emb nsq) = (readMoments I out).trace := by
-  simp only [nsq, map_sum, map_pow, rename_X, E.map_sum, trace, diag]
+    E (rename emb nsq) = (readMoments I (some out)).trace := by
+  simp only [nsq, map_sum, map_pow, rename_X, map_sum E, trace, diag]
   apply Finset.sum_congr rfl
   intro a _
   rw [moment_pair I h out E hdeg hE a a, pow_two,
     show emb a = ⟨a.val, a.isLt.trans_le h⟩ from Fin.ext (hemb a)]
 
-private theorem list_map_flatMap_sum {α β M : Type*} [AddCommMonoid M]
+theorem list_map_flatMap_sum {α β M : Type*} [AddCommMonoid M]
     (l : List α) (f : α → List β) (g : β → M) :
     ((l.flatMap f).map g).sum = (l.map fun a ↦ ((f a).map g).sum).sum := by
   induction l with
   | nil => simp
   | cons a l ih => simp [ih]
 
-private theorem objective_poly (I : RoundInput) (_h : I.ambient ≤ I.problem.numVars)
+theorem objective_poly (I : RoundInput) (_h : I.ambient ≤ I.problem.numVars)
     (Q : Matrix (Fin I.ambient) (Fin I.ambient) ℚ)
     (emb : Fin I.ambient ↪ Fin I.problem.numVars) (hemb : ∀ i, (emb i).val = i.val) :
-    SoS.toReal (((objectiveProblem I Q).2.2.2.1).toPoly I.problem.numVars) =
+    ((objectiveProblem I Q).2.2.2.1).toPoly I.problem.numVars =
       rename emb (quad (Q.map (algebraMap ℚ ℝ))) := by
   have ht (a b : Fin I.ambient) :
-      (SoS.Mono.toFinsupp I.problem.numVars
-        (SoS.Poly.expo I.problem.numVars (pairExponent I.problem.numVars a b))) =
+      (SoS.Solver.Mono.toFinsupp I.problem.numVars
+        (SoS.Solver.Poly.expo I.problem.numVars (pairExponent I.problem.numVars a b))) =
         Finsupp.single (emb a) 1 + Finsupp.single (emb b) 1 := by
     ext i
-    rw [SoS.Mono.toFinsupp_apply, SoS.Poly.getD_expo _ i.isLt]
+    rw [SoS.Solver.Mono.toFinsupp_apply, SoS.Solver.Poly.getD_expo _ i.isLt]
     simp [
       pairExponent, List.getD_eq_getElem?_getD, i.isLt, Finsupp.single_apply,
       Fin.ext_iff, hemb, eq_comm]
-  change SoS.toReal (SoS.Solver.RawPoly.toPoly I.problem.numVars
+  change SoS.Solver.RawPoly.toPoly I.problem.numVars
     ((List.finRange I.ambient).flatMap fun a : Fin I.ambient ↦
     (List.finRange I.ambient).map fun b : Fin I.ambient ↦
-      (pairExponent I.problem.numVars a b, Q a b))) = _
-  rw [SoS.Poly.toPoly_eq_sum]
+      (pairExponent I.problem.numVars a b, Q a b)) = _
+  rw [SoS.Solver.Poly.toPoly_eq_sum]
   rw [list_map_flatMap_sum]
   simp only [List.map_map]
-  rw [← Fin.sum_univ_def, SoS.toReal, map_sum]
-  simp only [Function.comp_apply, ← Fin.sum_univ_def, map_sum, map_monomial,
+  rw [← Fin.sum_univ_def]
+  simp only [Function.comp_apply, ← Fin.sum_univ_def, map_sum,
     ht, quad, map_mul, rename_C, rename_X, Matrix.map_apply]
   apply Finset.sum_congr rfl
   intro a _
@@ -321,19 +376,22 @@ theorem solver_reading
       ((Qrat.map (algebraMap ℚ ℝ) * M).trace < 1 - (I.radius : ℝ) ^ 2 / 4 →
         (I.radius : ℝ) ^ 2 / 8 ≤ ((1 - Q) * M).trace) := by
   have _hQ := hQ
-  rcases hI with ⟨ha, hvalid, hγ, hγ1, _, _, R, ε, _, _, _, _,
-    emb, hemb, hsp, hsm, _⟩
+  rcases hI with ⟨ha, hvalid, hγ, hγ1, _, _, ⟨y₀, hy₀⟩, R, ε, _, _, _, _,
+    emb, hemb, hsp, _⟩
+  let P := objectiveProblem I Qrat
+  let η : ℝ := solverAccuracy I P
+  have hη : 0 < η := by dsimp [η, solverAccuracy]; positivity
+  have hfeas : (SoS.PseudoExpectation.ofPoint P.degree y₀).ApproxSatisfies P.system η :=
+    (SoS.PseudoExpectation.satisfies_ofPoint hy₀.1 hy₀.2).approxSatisfies.weaken hη.le
+  cases out with
+  | none => exact absurd hfeas (hc _)
+  | some out =>
   rcases hc with ⟨E, hE, hA, hopt⟩
   change SoS.PseudoExpectation (Fin I.problem.numVars) I.problem.degree at E
   change SoS.Solver.HasMoments E (out.toPoly I.problem.numVars) at hE
-  change E.ApproxSatisfies I.problem.system
-    ((solverAccuracy I (objectiveProblem I Qrat) : ℝ) +
-      solverAccuracy I (objectiveProblem I Qrat)) 0 at hA
-  let P := objectiveProblem I Qrat
-  let η : ℝ := solverAccuracy I P
-  let M := readMoments I out
+  change E.ApproxSatisfies I.problem.system (η + η) at hA
+  let M := readMoments I (some out)
   let A := Qrat.map (algebraMap ℚ ℝ)
-  have hη : 0 < η := by dsimp [η, solverAccuracy]; positivity
   have hγr : (0 : ℝ) < I.radius := by exact_mod_cast hγ
   have hγr1 : (I.radius : ℝ) ≤ 1 / 2 := by
     have h : (2 : ℝ) * I.radius ≤ 1 := by
@@ -344,9 +402,7 @@ theorem solver_reading
     one_le_pow₀ (by norm_num)
   have hηle : η ≤ (I.radius : ℝ) ^ 2 / 1024 :=
     (le_mul_of_one_le_right hη.le hpow).trans hscale
-  have hM : M.PosSemidef := moment_psd I ha out E hvalid.2.1 hE
-  have hAre : E.ApproxSatisfies (I.problem.system.map SoS.toReal) (η + η) 0 :=
-    hA.map_toReal
+  have hM : M.PosSemidef := moment_psd I ha out E hvalid.two_le_degree hE
   have hn : (rename emb (nsq : RPoly I.ambient)).totalDegree ≤ 2 := by
     simp only [nsq, map_sum, map_pow, rename_X]
     apply totalDegree_finsetSum_le
@@ -354,36 +410,27 @@ theorem solver_reading
     simp
   have hdp : (rename emb (nsq - 1 : RPoly I.ambient)).totalDegree ≤ I.problem.degree := by
     rw [map_sub, map_one]
-    exact ((totalDegree_sub _ _).trans (max_le hn (by simp))).trans hvalid.2.1
-  have hdm : (rename emb (1 - nsq : RPoly I.ambient)).totalDegree ≤ I.problem.degree := by
-    rw [map_sub, map_one]
-    exact ((totalDegree_sub _ _).trans (max_le (by simp) hn)).trans hvalid.2.1
-  have hp := hAre.neg_le_apply_of_mem hsp (by
-    rw [max_eq_left (Nat.zero_le _)]
-    exact hdp)
-  have hm := hAre.neg_le_apply_of_mem hsm (by
-    rw [max_eq_left (Nat.zero_le _)]
-    exact hdm)
-  simp only [SoS.toReal_real, map_sub, map_one, E.map_sub, E.map_one,
-    moment_nsq I ha out E hvalid.2.1 hE emb hemb] at hp hm
-  have hnp := system_coeffNorm_bound P _ hsp
-  have hnm := system_coeffNorm_bound P _ hsm
+    exact ((totalDegree_sub _ _).trans (max_le hn (by simp))).trans hvalid.two_le_degree
+  have hp := hA.2 _ hsp 1 (by simpa using hdp)
+  rw [one_mul, SoS.coeffNorm_one, mul_one, map_sub, map_one, map_sub E, E.map_one,
+    moment_nsq I ha out E hvalid.two_le_degree hE emb hemb] at hp
+  have hnp : SoS.coeffNorm (rename emb (nsq - 1 : RPoly I.ambient)) ≤
+      2 ^ (SoS.Solver.encProblem P).length :=
+    (SoS.coeffNorm_le_coeffNorm1 _).trans
+      (coeffNorm1_constraint_le P (List.mem_append_right _ hsp))
   have htr : |M.trace - 1| ≤ (I.radius : ℝ) ^ 2 / 512 := by
-    have hep : 2 * η * SoS.coeffNorm (rename emb (nsq - 1 : RPoly I.ambient)) ≤
+    have hep : (η + η) * SoS.coeffNorm (rename emb (nsq - 1 : RPoly I.ambient)) ≤
         (I.radius : ℝ) ^ 2 / 512 :=
       (mul_le_mul_of_nonneg_left hnp (by positivity)).trans (by linarith)
-    have hem : 2 * η * SoS.coeffNorm (rename emb (1 - nsq : RPoly I.ambient)) ≤
-        (I.radius : ℝ) ^ 2 / 512 :=
-      (mul_le_mul_of_nonneg_left hnm (by positivity)).trans (by linarith)
-    simp only [map_sub, map_one] at hep hem
-    apply abs_le.2
-    constructor <;> dsimp only [η, P, M] at * <;> linarith
+    rw [map_sub, map_one] at hep
+    exact hp.trans hep
   have htr4 : |M.trace - 1| ≤ 1 / 4 := htr.trans (by nlinarith)
   have hobj : P.objective E = (A * M).trace := by
-    change E (SoS.toReal (((objectiveProblem I Qrat).2.2.2.1).toPoly
-      I.problem.numVars)) + 0 = _
+    change E (((objectiveProblem I Qrat).2.2.2.1).toPoly
+      I.problem.numVars) + 0 = _
     rw [add_zero]
-    rw [objective_poly I ha Qrat emb hemb, moment_quad I ha out E hvalid.2.1 hE emb hemb]
+    rw [objective_poly I ha Qrat emb hemb,
+      moment_quad I ha out E hvalid.two_le_degree hE emb hemb]
   have hpert := DetRoundAux.abs_trace_mul_le (A - Q) M ((I.radius : ℝ) ^ 2 / 256)
     hM (by positivity) (by convert hq using 1; ring)
   rw [sub_mul, trace_sub] at hpert
@@ -395,13 +442,14 @@ theorem solver_reading
   refine ⟨hM, htr4, ?_, ?_⟩
   · intro hstop v hv
     obtain ⟨hvnorm, y, hy, hyA⟩ := hv
-    have hcpt := hopt (SoS.Correct.ofPoint I.problem.degree y)
-      (SoS.Correct.ofPoint_approxSatisfies hyA hη.le)
-    have heval : P.objective (SoS.Correct.ofPoint I.problem.degree y) = qform A v := by
-      change (SoS.Correct.ofPoint I.problem.degree y)
-        (SoS.toReal (((objectiveProblem I Qrat).2.2.2.1).toPoly I.problem.numVars)) + 0 = _
+    have hcpt := hopt (SoS.PseudoExpectation.ofPoint I.problem.degree y)
+      ((SoS.PseudoExpectation.satisfies_ofPoint hyA.1 hyA.2).approxSatisfies.weaken hη.le)
+    have heval : P.objective (SoS.PseudoExpectation.ofPoint I.problem.degree y) =
+        qform A v := by
+      change (SoS.PseudoExpectation.ofPoint I.problem.degree y)
+        (((objectiveProblem I Qrat).2.2.2.1).toPoly I.problem.numVars) + 0 = _
       rw [add_zero]
-      rw [objective_poly I ha Qrat emb hemb, SoS.Correct.ofPoint_apply]
+      rw [objective_poly I ha Qrat emb hemb, SoS.PseudoExpectation.ofPoint_apply]
       simp only [quad, eval_rename, map_sum, eval_mul, eval_C, eval_X, Function.comp_apply,
         qform, mulVec, dotProduct, Finset.mul_sum]
       apply Finset.sum_congr rfl
@@ -414,7 +462,8 @@ theorem solver_reading
         have he : emb b = ⟨b.val, b.isLt.trans_le ha⟩ := Fin.ext (hemb b)
         rw [he]; exact hy b _]
       ring
-    change P.objective E ≤ P.objective (SoS.Correct.ofPoint I.problem.degree y) + η at hcpt
+    change P.objective E ≤
+      P.objective (SoS.PseudoExpectation.ofPoint I.problem.degree y) + η at hcpt
     rw [hobj, heval] at hcpt
     have hpv := DetRoundAux.abs_qform_le (A - Q) ((I.radius : ℝ) ^ 2 / 256)
       (by positivity) (by convert hq using 1; ring) v

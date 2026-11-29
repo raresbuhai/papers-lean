@@ -50,12 +50,12 @@ private theorem raw_degree_time {α : Type} {enc : α ↪ List Bool}
     {n : α → ℕ} {p : α → RawPoly}
     (hn : ComputableInPolyTime n enc encUnary)
     (hp : ComputableInPolyTime p enc encRawPoly) :
-    ComputableInPolyTime (fun a ↦ SoS.Poly.degree (n a) (p a)) enc encNat := by
-  unfold SoS.Poly.degree
+    ComputableInPolyTime (fun a ↦ SoS.Solver.Poly.degree (n a) (p a)) enc encNat := by
+  unfold SoS.Solver.Poly.degree
   apply maximum_time.comp
   apply mapWithInput (filterWithInput hp (by fun_prop))
-  exact .of_tidy (ComputableTidilyInPolyTime.binary_sum.comp
-    (SoS.Poly.expo' (hn.comp (fst _ _)) ((fst _ _).comp (snd _ _))).tidy)
+  exact ComputableInPolyTime.binary_sum.comp
+    (SoS.Solver.Poly.expo' (hn.comp (fst _ _)) ((fst _ _).comp (snd _ _)))
 
 @[local fun_prop]
 private theorem binary_of_unary {α : Type} {enc : α ↪ List Bool} {n : α → ℕ}
@@ -69,14 +69,14 @@ private theorem basis_time {α : Type} {enc : α ↪ List Bool}
     (hd : ComputableInPolyTime d enc encUnary)
     (hK : ComputableInPolyTime K enc encUnary)
     (hp : ComputableInPolyTime p enc encRawPoly) :
-    ComputableInPolyTime (fun a ↦ SoS.Mono.allB (fuel a) (d a)
-      ((K a - SoS.Poly.degree (d a) (p a)) / 2)) enc encRows := by
-  have hs : ComputableInPolyTime (fun a ↦ K a - SoS.Poly.degree (d a) (p a))
+    ComputableInPolyTime (fun a ↦ SoS.Solver.Mono.allB (fuel a) (d a)
+      ((K a - SoS.Solver.Poly.degree (d a) (p a)) / 2)) enc encRows := by
+  have hs : ComputableInPolyTime (fun a ↦ K a - SoS.Solver.Poly.degree (d a) (p a))
       enc encUnary := by
     have hmin := binary_min_unary' hK (raw_degree_time hd hp)
     have h := unary_sub' hK hmin
     exact h.of_enc_eq fun a ↦ by congr 1; omega
-  exact SoS.PolyTime.allBE' hf hd ((unary_div_const 2).comp hs)
+  exact SoS.Solver.PolyTime.allBE' hf hd ((unary_div_const 2).comp hs)
 
 @[local fun_prop]
 private theorem d_time {α : Type} {enc : α ↪ List Bool} {q : α → Args}
@@ -143,14 +143,14 @@ private theorem familyBases_time {α : Type} {enc : α ↪ List Bool} {q : α �
   have hK := K_time (hq.comp (fst enc encRawPoly))
   have hs : ComputableInPolyTime (fun a : α × RawPoly ↦
       (nestedInput (q a.1)).degree -
-        SoS.Poly.degree (2 * (nestedInput (q a.1)).family.dimension) a.2)
+        SoS.Solver.Poly.degree (2 * (nestedInput (q a.1)).family.dimension) a.2)
       (encPair enc encRawPoly) encUnary := by
     have hmin := binary_min_unary' hK (raw_degree_time (unary_mul' (const 2) hd) (snd _ _))
     exact (unary_sub' hK hmin).of_enc_eq fun a ↦ by
       simp only [Function.comp_apply]
       congr 1
       omega
-  exact SoS.PolyTime.allBE' (fuel_time (hq.comp (fst _ _))) hd
+  exact SoS.Solver.PolyTime.allBE' (fuel_time (hq.comp (fst _ _))) hd
     ((unary_div_const 2).comp hs)
 
 @[local fun_prop]
@@ -216,7 +216,7 @@ private theorem numVars_time {α : Type} {enc : α ↪ List Bool} {q : α → Ar
 private theorem zip_time {α β : Type} {enc : α ↪ List Bool} {e : β ↪ List Bool}
     {l : α → List β} (hl : ComputableInPolyTime l enc (encList e)) :
     ComputableInPolyTime (fun a ↦ (l a).zipIdx) enc (encList (encPair e encUnary)) :=
-  .of_tidy ((ComputableTidilyInPolyTime.zipIdx e).comp hl.tidy)
+   (ComputableInPolyTime.zipIdx e).comp hl
 
 @[local fun_prop]
 private theorem gramRaw_time {α : Type} {enc : α ↪ List Bool}
@@ -242,7 +242,7 @@ private theorem gramRaw_time {α : Type} {enc : α ↪ List Bool}
               ((length_list (encList encNat)).comp
                 (hM.comp ((fst _ _).comp (fst _ _))))))
           ((snd _ _).comp (fst _ _))) (const 1))).prod (const 1)
-  exact SoS.PolyTime.mulRaw'
+  exact SoS.Solver.PolyTime.mulRaw'
     (unary_add' (d_time (hq.comp (fst _ _))) (numVars_time (hq.comp (fst _ _))))
     hrow hrow
 
@@ -307,7 +307,7 @@ private theorem substitute_time {α : Type} {enc : α ↪ List Bool}
   dsimp only
   apply flatMapWithInput (clean_time (unary_mul' (const 2) (d_time hq)) hp)
   apply scale_polytime ((snd _ _).comp (snd _ _))
-  apply SoS.Poly.prodRaw'
+  apply SoS.Solver.Poly.prodRaw'
     (unary_add' (d_time (hq.comp (fst _ _))) (numVars_time (hq.comp (fst _ _))))
     (fuel_time (hq.comp (fst _ _)))
   apply flatMapWithInput (range.comp (unary_mul' (const 2) (d_time (hq.comp (fst _ _)))))
@@ -333,14 +333,14 @@ private theorem templateRaw_time {α : Type} {enc : α ↪ List Bool} {q : α �
   apply listAppend'
   · apply flatMapWithInput (zip_time (cons' (constant_time (const 1)) (plain_time hq)))
     have hq' := hq.comp (fst enc (encPair encRawPoly encUnary))
-    exact SoS.PolyTime.mulRaw' (unary_add' (d_time hq') (numVars_time hq'))
+    exact SoS.Solver.PolyTime.mulRaw' (unary_add' (d_time hq') (numVars_time hq'))
       (gramRaw_time hq' (plainStart_time hq' ((snd _ _).comp (snd _ _)))
         (rows_get_time (plainBases_time hq') ((snd _ _).comp (snd _ _))))
       (clean_time (d_time hq') ((fst _ _).comp (snd _ _)))
   · apply flatMapWithInput (zip_time (slots_time hq))
     have hq' := hq.comp (fst enc (encPair encNat encUnary))
     have ha := (snd encNat encUnary).comp (snd enc (encPair encNat encUnary))
-    exact SoS.PolyTime.mulRaw' (unary_add' (d_time hq') (numVars_time hq'))
+    exact SoS.Solver.PolyTime.mulRaw' (unary_add' (d_time hq') (numVars_time hq'))
       (gramRaw_time hq' (slotStart_time hq' ha)
         (family_rows_time hq' ((fst _ _).comp (snd _ _))))
       (substitute_time hq' ha
@@ -367,7 +367,7 @@ private theorem residual_time {α : Type} {enc : α ↪ List Bool} {q : α → A
   exact listAppend'
     (listAppend' (constant_time (rat_mul' (const 4) hε))
       (scale_polytime (const (-1))
-        (SoS.PolyTime.mulRaw' (unary_add' (d_time hq) (numVars_time hq)) huv huv)))
+        (SoS.Solver.PolyTime.mulRaw' (unary_add' (d_time hq) (numVars_time hq)) huv huv)))
     (scale_polytime (const (-1)) (templateRaw_time hq))
 
 @[local fun_prop]
@@ -379,27 +379,31 @@ private theorem normRaw_time {α : Type} {enc : α ↪ List Bool} {n d : α → 
   exact (unitExp_polytime (hn.comp (fst _ _)) (snd _ _) (const 2)).prod (const 1)
 
 @[local fun_prop]
-private theorem constraints_time {α : Type} {enc : α ↪ List Bool} {q : α → Args}
+private theorem ineqs_time {α : Type} {enc : α ↪ List Bool} {q : α → Args}
     (hq : ComputableInPolyTime q enc encArgs) :
-    ComputableInPolyTime (fun x ↦ constraints (nestedInput (q x)))
-      enc (encList encRawPoly) := by
-  unfold constraints
+    ComputableInPolyTime (fun x ↦ ineqs (nestedInput (q x))) enc (encList encRawPoly) := by
+  unfold ineqs
+  dsimp only
+  apply cons' _ (const [])
+  have hB : ComputableInPolyTime (fun x ↦ (nestedInput (q x)).ball) enc encRat := by
+    dsimp only [nestedInput]
+    fun_prop
+  exact listAppend' (constant_time hB)
+    (scale_polytime (const (-1)) (normRaw_time (numVars_time hq) (numVars_time hq)))
+
+@[local fun_prop]
+private theorem eqs_time {α : Type} {enc : α ↪ List Bool} {q : α → Args}
+    (hq : ComputableInPolyTime q enc encArgs) :
+    ComputableInPolyTime (fun x ↦ eqs (nestedInput (q x))) enc (encList encRawPoly) := by
+  unfold eqs
   dsimp only
   have hs := listAppend' (normRaw_time (numVars_time hq) (d_time hq))
     (constant_time (const (-1)))
-  apply listAppend'
-  · apply listAppend' (cons' hs (cons' (scale_polytime (const (-1)) hs) (const [])))
-    apply flatMapWithInput (SoS.PolyTime.allBE' (fuel_time hq) (d_time hq) (K_time hq))
-    have hc := split_polytime.comp
-      ((d_time (hq.comp (fst _ _))).prod
-        ((snd _ _).prod (residual_time (hq.comp (fst _ _)))))
-    exact cons' hc (cons' (scale_polytime (const (-1)) hc) (const []))
-  · apply cons' _ (const [])
-    have hB : ComputableInPolyTime (fun x ↦ (nestedInput (q x)).ball) enc encRat := by
-      dsimp only [nestedInput]
-      fun_prop
-    exact listAppend' (constant_time hB)
-      (scale_polytime (const (-1)) (normRaw_time (numVars_time hq) (numVars_time hq)))
+  apply cons' hs
+  apply mapWithInput (SoS.Solver.PolyTime.allBE' (fuel_time hq) (d_time hq) (K_time hq))
+  exact split_polytime.comp
+    ((d_time (hq.comp (fst _ _))).prod
+      ((snd _ _).prod (residual_time (hq.comp (fst _ _)))))
 
 private theorem degree_time : ComputableInPolyTime
     (fun q : Args ↦ degree (nestedInput q)) encArgs encNat := by
@@ -407,7 +411,8 @@ private theorem degree_time : ComputableInPolyTime
   dsimp only
   have hdegrees : ComputableInPolyTime (fun q : Args ↦
       (nestedInput q).family.families.map
-        (SoS.Poly.degree (2 * (nestedInput q).family.dimension))) encArgs (encList encNat) := by
+        (SoS.Solver.Poly.degree (2 * (nestedInput q).family.dimension)))
+      encArgs (encList encNat) := by
     apply mapWithInput (families_time id')
     exact raw_degree_time (unary_mul' (const 2) (d_time (fst _ _))) (snd _ _)
   have hmax := maximum_time.comp hdegrees
@@ -421,10 +426,13 @@ private theorem degree_time : ComputableInPolyTime
 theorem concrete_build_polytime : ComputableInPolyTime build
     (encPair encNestedArgs encUnary) encProblem := by
   change ComputableInPolyTime (fun q : Args ↦
-    (numVars (nestedInput q), degree (nestedInput q), constraints (nestedInput q), [], []))
+    (numVars (nestedInput q), degree (nestedInput q),
+      (ineqs (nestedInput q), eqs (nestedInput q)), [], []))
     encArgs (encPair encNat (encPair encNat
-      (encPair (encList encRawPoly) (encPair encRawPoly (encList encRawPoly)))))
+      (encPair (encPair (encList encRawPoly) (encList encRawPoly))
+        (encPair encRawPoly (encList encRawPoly)))))
   exact (binary_of_unary (numVars_time id')).prod
-    (degree_time.prod ((constraints_time id').prod ((const []).prod (const []))))
+    (degree_time.prod (((ineqs_time id').prod (eqs_time id')).prod
+      ((const []).prod (const []))))
 
 end ABBKS26.Assembly.Exec.NestedProgram

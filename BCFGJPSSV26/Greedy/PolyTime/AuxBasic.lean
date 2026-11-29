@@ -2,7 +2,7 @@ module
 
 public import BCFGJPSSV26.Greedy.Alg.Defs
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryLog
 
 /-!
 # Polynomial time of the core: generic certificates and encodings
@@ -81,7 +81,7 @@ theorem natCeil {q : α → ℚ} (hq : ComputableInPolyTime q input encRat) :
     ComputableInPolyTime (fun a ↦ ⌈q a⌉₊) input encNat := by
   have h : ComputableInPolyTime (fun a ↦ (-⌊-q a⌋).toNat) input encNat :=
     intBin_toNat.comp (g := fun a ↦ -⌊-q a⌋)
-      (.of_tidy (ComputableTidilyInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hq)).tidy))
+      (ComputableInPolyTime.intBin_neg.comp (rat_floor' (rat_neg' hq)))
   refine h.of_enc_eq fun a ↦ ?_
   rw [Int.floor_neg, neg_neg, Int.ceil_toNat]
 

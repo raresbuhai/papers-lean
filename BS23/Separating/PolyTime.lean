@@ -2,7 +2,7 @@ module
 
 public import BS23.Separating.Alg
 public import BS23.Colinear.PolyTime
-public import Background.SumOfSquares.Algorithm.PolyTime
+public import SumOfSquaresSolver.Algorithm.PolyTime
 
 /-!
 # The separating algorithm as a list program in polynomial time
@@ -19,10 +19,11 @@ with `r` and `Kc` in unary (`BS23.Separating.PT.runL_polytime`).
   instead of `List.finRange` (`BS23.Separating.PT.linRawL`, `BS23.Separating.PT.pairRawL`,
   `BS23.Separating.PT.ballRawL`), and the problem is `BS23.Separating.PT.probL`.
 * **Every object of size `d^O(t)` is cut at the budget.** The powers `⟨u, v⟩^p` are the budgeted
-  products `SoS.Poly.prodRaw d Lb` (at most `Lb` terms, `SoS.Poly.prodRaw_polytime`), so the
+  products `SoS.Solver.Poly.prodRaw d Lb` (at most `Lb` terms, `SoS.Solver.Poly.prodRaw_polytime`),
+  so the
   program and the evaluations of `q` have size polynomial in `Lb` and the input, and the solver
-  `SoS.Core.core` is polynomial-time in its input and its unary budget `Lb (|P| + 2)³`
-  (`SoS.PolyTime.core_polytime'`). Nothing else is large: the degrees `2s`, `2t = 2 r s` are
+  `SoS.Solver.Core.core` is polynomial-time in its input and its unary budget `Lb (|P| + 2)³`
+  (`SoS.Solver.PolyTime.core_polytimeM`). Nothing else is large: the degrees `2s`, `2t = 2 r s` are
   linear in the length of the encoding of `wmin` and in `r`, and the pivot reads `⌈log₂ n⌉ + Kc`
   coins.
 * **The parameters are part of the input.** The ratio `r` and the number `Kc` of extra coin bits
@@ -36,7 +37,7 @@ namespace BS23.Separating.PT
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS.Solver SoS.Poly
+open SoS.Solver SoS.Solver.Poly
 open BS23.Colinear BS23.Colinear.PT
 
 variable {α : Type} {input : α ↪ List Bool}
@@ -69,8 +70,8 @@ def ballRawL (d : ℕ) : RawPoly := ([], 256) :: (List.range d).map fun k ↦ (e
 
 /-- The problem, as `BS23.Separating.prob`, for a table of `n` points in dimension `d`. -/
 def probT (n d Lb s t : ℕ) (Z : List (List ℚ)) : Problem :=
-  (d, 2 * t, [ballRawL d, pairRawL n d Lb (2 * s) Z ++ [([], -1)],
-    ([], 1024 ^ t) :: scaleRaw (-1) (pairRawL n d Lb (2 * t) Z)], ([], []))
+  (d, 2 * t, ([ballRawL d, pairRawL n d Lb (2 * s) Z ++ [([], -1)],
+    ([], 1024 ^ t) :: scaleRaw (-1) (pairRawL n d Lb (2 * t) Z)], []), ([], []))
 
 /-- The problem on the whitened points. -/
 def probL (Lb s t : ℕ) (pts : Points) : Problem :=
@@ -78,11 +79,12 @@ def probL (Lb s t : ℕ) (pts : Points) : Problem :=
 
 /-- `q(u)`, as `BS23.Separating.qvOf`. -/
 def qvOfL (d Lb p : ℕ) (out : RawPoly) (u : List ℚ) : ℚ :=
-  ((powRawL d Lb p u).map fun t ↦ t.2 * SoS.Poly.coeff d out (expo d t.1)).sum
+  ((powRawL d Lb p u).map fun t ↦ t.2 * Poly.coeff d out (expo d t.1)).sum
 
-/-- The solver output for the weight bound `w`, the points and the budget. -/
+/-- The solver output for the weight bound `w`, the points and the budget (empty if the solver
+reports no solution). -/
 def outL (r : ℕ) (w : ℚ) (pts : Points) (Lb : ℕ) : RawPoly :=
-  solve Lb (probL Lb (logInv w + 1) (r * (logInv w + 1)) pts)
+  (solve Lb (probL Lb (logInv w + 1) (r * (logInv w + 1)) pts)).getD []
 
 /-- The label of point `j` for the pivot `p`. -/
 def labelL (r : ℕ) (w : ℚ) (pts : Points) (Lb p j : ℕ) : ℕ :=
@@ -193,7 +195,7 @@ theorem expAt_polytime : ComputableInPolyTime (fun p : ℕ × ℕ × ℕ ↦ exp
       encUnary := (fst _ _).comp ((snd _ _).comp (fst _ _))
   have he : ComputableInPolyTime (fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.1.2.2) (encPair E encUnary)
       encNat := (snd _ _).comp ((snd _ _).comp (fst _ _))
-  exact mapWithInput (range.comp (fst _ _)) (ite_prop (decide_eq' (snd _ _) hk) he (const 0))
+  exact mapWithInput (range.comp (fst _ _)) (ite_decide (decide_eq' (snd _ _) hk) he (const 0))
 
 @[fun_prop]
 theorem expAt' {d k e : α → ℕ} (hd : ComputableInPolyTime d input encUnary)
@@ -298,7 +300,7 @@ abbrev encPT : ℕ × ℕ × ℕ × ℕ × ℕ × List (List ℚ) ↪ List Bool 
 theorem probT_polytime : ComputableInPolyTime
     (fun q : ℕ × ℕ × ℕ × ℕ × ℕ × List (List ℚ) ↦
       probT q.1 q.2.1 q.2.2.1 q.2.2.2.1 q.2.2.2.2.1 q.2.2.2.2.2)
-    encPT SoS.PolyTime.encProblemM := by
+    encPT SoS.Solver.PolyTime.encProblemM := by
   unfold probT
   have hn : ComputableInPolyTime (fun q : ℕ × ℕ × ℕ × ℕ × ℕ × List (List ℚ) ↦ q.1) encPT
       encUnary := fst _ _
@@ -322,35 +324,35 @@ theorem probT_polytime : ComputableInPolyTime
         scaleRaw (-1) (pairRawL q.1 q.2.1 q.2.2.1 (2 * q.2.2.2.2.1) q.2.2.2.2.2)) encPT encRaw :=
     cons' ((const _).prod (rat_pow' (const 1024) ht)) (scaleRaw' (const (-1))
       (pairRawL' hn hd hLb ht2 hZ))
-  exact (toBinary' hd).prod ((toBinary' ht2).prod ((cons' (ballRawL_polytime.comp hd)
-    (cons' hlow (cons' hhigh (const [])))).prod (const _)))
+  exact (toBinary' hd).prod ((toBinary' ht2).prod (((cons' (ballRawL_polytime.comp hd)
+    (cons' hlow (cons' hhigh (const [])))).prod (const [])).prod (const _)))
 
 @[fun_prop]
 theorem probL' {Lb s t : α → ℕ} {P : α → Points} (hLb : ComputableInPolyTime Lb input encUnary)
     (hs : ComputableInPolyTime s input encUnary) (ht : ComputableInPolyTime t input encUnary)
     (hP : ComputableInPolyTime P input encM) :
     ComputableInPolyTime (fun a ↦ probL (Lb a) (s a) (t a) (P a)) input
-      SoS.PolyTime.encProblemM :=
+      SoS.Solver.PolyTime.encProblemM :=
   probT_polytime.comp (g := fun a ↦ ((P a).length, dim (P a), Lb a, s a, t a, whitenL (P a)))
     ((len' hP).prod ((dim' hP).prod (hLb.prod (hs.prod (ht.prod (whitenL_polytime.comp hP))))))
 
-/-- The solver `SoS.Core.core` on a computed input and a computed unary budget. -/
+/-- The solver `SoS.Solver.Core.core` on a computed input and a computed unary budget. -/
 theorem sosCore' {f : α → SoS.Solver.Input} {g : α → ℕ}
-    (hf : ComputableInPolyTime f input SoS.PolyTime.encInputM)
+    (hf : ComputableInPolyTime f input SoS.Solver.PolyTime.encInputM)
     (hg : ComputableInPolyTime g input encUnary) :
-    ComputableInPolyTime (fun a ↦ SoS.Core.core (f a, g a)) input encRaw :=
-  SoS.PolyTime.core_polytime'.comp (g := fun a ↦ (f a, g a)) (hf.prod hg)
+    ComputableInPolyTime (fun a ↦ Core.core (f a, g a)) input (encOption encRaw) :=
+  SoS.Solver.PolyTime.core_polytimeM.comp (g := fun a ↦ (f a, g a)) (hf.prod hg)
 
-theorem encProblem_eq (P : Problem) : encProblem P = SoS.PolyTime.encProblemM P := rfl
+theorem encProblem_eq (P : Problem) : encProblem P = SoS.Solver.PolyTime.encProblemM P := rfl
 
 /-- **The solver call** in polynomial time, in the budget `Lb` (in unary) and the problem. -/
 @[fun_prop]
 theorem solve' {Lb : α → ℕ} {P : α → Problem} (hLb : ComputableInPolyTime Lb input encUnary)
-    (hP : ComputableInPolyTime P input SoS.PolyTime.encProblemM) :
-    ComputableInPolyTime (fun a ↦ solve (Lb a) (P a)) input encRaw := by
+    (hP : ComputableInPolyTime P input SoS.Solver.PolyTime.encProblemM) :
+    ComputableInPolyTime (fun a ↦ solve (Lb a) (P a)) input (encOption encRaw) := by
   have hlen : ComputableInPolyTime (fun a ↦ (encProblem (P a)).length) input encUnary := by
     simp only [encProblem_eq]
-    exact (encoding_length SoS.PolyTime.encProblemM).comp hP
+    exact (encoding_length SoS.Solver.PolyTime.encProblemM).comp hP
   have hl2 := unary_add' hlen (const 2)
   have hacc : ComputableInPolyTime (fun a ↦ acc (P a)) input encRat := by
     unfold acc
@@ -365,6 +367,14 @@ theorem solve' {Lb : α → ℕ} {P : α → Problem} (hLb : ComputableInPolyTim
   have hbud : ComputableInPolyTime (fun a ↦ solverBudget (Lb a) (P a)) input encUnary :=
     unary_mul' hLb hcube
   exact sosCore' (f := fun a ↦ (P a, acc (P a), acc (P a))) (hP.prod (hacc.prod hacc)) hbud
+
+/-- The solver's moments, empty if it reports no solution, in polynomial time. -/
+@[fun_prop]
+theorem solveD' {Lb : α → ℕ} {P : α → Problem} (hLb : ComputableInPolyTime Lb input encUnary)
+    (hP : ComputableInPolyTime P input SoS.Solver.PolyTime.encProblemM) :
+    ComputableInPolyTime (fun a ↦ (solve (Lb a) (P a)).getD []) input encRaw :=
+  .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput (solve' hLb hP).tidy
+    (ComputableTidilyInPolyTime.const []))
 
 theorem qvOfL_polytime : ComputableInPolyTime
     (fun q : ℕ × ℕ × ℕ × RawPoly × List ℚ ↦ qvOfL q.1 q.2.1 q.2.2.1 q.2.2.2.1 q.2.2.2.2)
@@ -390,7 +400,7 @@ theorem qvOfL_polytime : ComputableInPolyTime
   have hc : ComputableInPolyTime (fun z : (ℕ × ℕ × ℕ × RawPoly × List ℚ) × (List ℕ × ℚ) ↦ z.2.2)
       (encPair E encTerm) encRat := (snd _ _).comp (snd _ _)
   exact rat_sum' (mapWithInput (powRawL' hd hLb hp hu)
-    (rat_mul' hc (SoS.Poly.coeff' hd' hout (SoS.Poly.expo' hd' he))))
+    (rat_mul' hc (SoS.Solver.Poly.coeff' hd' hout (SoS.Solver.Poly.expo' hd' he))))
 
 @[fun_prop]
 theorem qvOfL' {d Lb p : α → ℕ} {out : α → RawPoly} {u : α → List ℚ}
@@ -430,7 +440,7 @@ theorem pivot' {Kc n : α → ℕ} {c : α → List Bool} (hKc : ComputableInPol
   have hsum : ComputableInPolyTime (fun a ↦
       ((List.range (Nat.clog 2 (n a) + Kc a)).map fun t ↦
         if (c a).getD t false then 2 ^ t else 0).sum) input encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_sum.comp hmap.tidy)
+    ComputableInPolyTime.binary_sum.comp hmap
   exact binary_mod.comp (g := fun a ↦ (((List.range (Nat.clog 2 (n a) + Kc a)).map
     fun t ↦ if (c a).getD t false then 2 ^ t else 0).sum, n a)) (hsum.prod (toBinary' hn))
 
@@ -467,7 +477,7 @@ theorem runL_polytime : ComputableInPolyTime
       pivot z.1.2.1.2.length z.1.1.2 z.1.2.2.1) E encNat := pivot' hKc (len' hP) hc
   have hs : ComputableInPolyTime (fun z : ((ℕ × ℕ) × (ℚ × Points) × List Bool × ℕ) × ℕ ↦
       logInv z.1.2.1.1 + 1) E encUnary := unary_add' (logInv' hw) (const 1)
-  have hout := solve' hLb (probL' hLb hs (unary_mul' hr hs) hP)
+  have hout := solveD' hLb (probL' hLb hs (unary_mul' hr hs) hP)
   have hZ : ComputableInPolyTime (fun z : ((ℕ × ℕ) × (ℚ × Points) × List Bool × ℕ) × ℕ ↦
       whitenL z.1.2.1.2) E encM := whitenL' hP
   have hZp : ComputableInPolyTime (fun z : ((ℕ × ℕ) × (ℚ × Points) × List Bool × ℕ) × ℕ ↦
@@ -481,6 +491,6 @@ theorem runL_polytime : ComputableInPolyTime
     unfold tau
     exact rat_div' (const 1) (rat_mul' (const 4) (rat_pow' (const 64) hs))
   exact mapWithInput (range.comp (len' ((snd _ _).comp ((fst _ _).comp (snd _ _)))))
-    (ite_prop (rat_le' hq htau) (const 0) (const 1))
+    (ite_decide (rat_le' hq htau) (const 0) (const 1))
 
 end BS23.Separating.PT

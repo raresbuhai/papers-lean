@@ -1,11 +1,11 @@
 module
 
 public import BMW26.Alg.Algorithm
-public import Background.SumOfSquares.Algorithm.PolyTime
+public import SumOfSquaresSolver.Algorithm.PolyTime
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
-public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Eq
 
 /-!
 # The algorithm runs in polynomial time
@@ -13,7 +13,7 @@ public import Complexity.Computability.Machines.Turing.MultiTape.Complexity.Poly
 `BMW26.Alg.alg_runsInTime`: for every `c`, the algorithm runs in time `O((N + 2)^k)` on inputs of
 encoded length `N`, for some `k`. As in [BKS23] in this repository:
 
-* Certificates (`Turing.MultiTapeTM.ComputableInPolyTime`, complexitylib's `fun_prop` calculus)
+* Certificates (`Turing.MultiTapeTM.ComputableInPolyTime`, cslib-frontier's `fun_prop` calculus)
   for every function of `BMW26.Alg.runAlg`, ending with `BMW26.Alg.PT.runAlg_polytime`: polynomial
   time in the input `(n, adj)` and the budget, in unary. Vertex numbers are unary (the vertex count
   `BMW26.Alg.numV` is at most the length of the adjacency table), exponents binary (as in the
@@ -33,7 +33,12 @@ namespace BMW26.Alg.PT
 
 open Turing.MultiTapeTM ComputableInPolyTime
 open Encoding (encRat)
-open SoS SoS.Poly SoS.PolyTime
+open SoS SoS.Solver SoS.Solver.Poly
+open SoS.Solver.PolyTime (encE encProblemM encInputM toBinary')
+
+/-- Points, as lists of rationals in our encoding (by definition the solver's,
+`SoS.Solver.PolyTime.encPt`). -/
+abbrev encPt : List ℚ ↪ List Bool := encList encRat
 
 variable {α : Type} {input : α ↪ List Bool}
 
@@ -85,7 +90,7 @@ theorem expo1_polytime : ComputableInPolyTime (fun x : ℕ × ℕ ↦ expo1 x.1 
     (encPair encUnary encUnary) encE := by
   unfold expo1
   exact mapWithInput (by fun_prop)
-    (ite_prop (p := fun q : (ℕ × ℕ) × ℕ ↦ q.2 = q.1.2) (by fun_prop) (const 1) (const 0))
+    (ite_decide (condition := fun q : (ℕ × ℕ) × ℕ ↦ q.2 = q.1.2) (by fun_prop) (const 1) (const 0))
 
 @[fun_prop]
 theorem expo1' {f g : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
@@ -97,8 +102,10 @@ theorem expo2_polytime : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ exp
     (encPair encUnary (encPair encUnary encUnary)) encE := by
   unfold expo2
   exact mapWithInput (by fun_prop) (binAdd'
-    (ite_prop (p := fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.2 = q.1.2.1) (by fun_prop) (const 1) (const 0))
-    (ite_prop (p := fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.2 = q.1.2.2) (by fun_prop) (const 1) (const 0)))
+    (ite_decide (condition := fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.2 = q.1.2.1) (by fun_prop) (const 1)
+      (const 0))
+    (ite_decide (condition := fun q : (ℕ × ℕ × ℕ) × ℕ ↦ q.2 = q.1.2.2) (by fun_prop) (const 1)
+      (const 0)))
 
 @[fun_prop]
 theorem expo2' {f g h : α → ℕ} (hf : ComputableInPolyTime f input encUnary)
@@ -124,14 +131,13 @@ theorem boundC_polytime : ComputableInPolyTime boundC encUnary encRaw := by
   exact cons' ((const []).prod (rat_ofUnary id')) (mapWithInput (by fun_prop) (by fun_prop))
 
 theorem boolC_polytime : ComputableInPolyTime (fun x : ℕ × ℕ ↦ boolC x.1 x.2)
-    (encPair encUnary encUnary) (encList encRaw) := by
+    (encPair encUnary encUnary) encRaw := by
   unfold boolC
   fun_prop
 
-theorem balC_polytime : ComputableInPolyTime balC encUnary (encList encRaw) := by
+theorem balC_polytime : ComputableInPolyTime balC encUnary encRaw := by
   unfold balC
-  exact cons' (mapWithInput (by fun_prop) (by fun_prop))
-    (cons' (mapWithInput (by fun_prop) (by fun_prop)) (const []))
+  exact mapWithInput (by fun_prop) (by fun_prop)
 
 theorem cutC_polytime : ComputableInPolyTime
     (fun x : ℕ × ℕ × ℚ × List (ℕ × ℕ) ↦ cutC x.1 x.2.1 x.2.2.1 x.2.2.2)
@@ -166,17 +172,17 @@ theorem problemOf_polytime : ComputableInPolyTime
   have hb : ComputableInPolyTime (fun x : ℕ × ℕ × ℚ × List (ℕ × ℕ) ↦ boundC x.1) enc encRaw :=
     boundC_polytime.comp hn
   have hbo : ComputableInPolyTime (fun x : ℕ × ℕ × ℚ × List (ℕ × ℕ) ↦
-      (List.range x.1).flatMap (boolC x.1)) enc (encList encRaw) :=
-    flatMapWithInput (by fun_prop) (boolC_polytime.comp (g := fun p : (ℕ × ℕ × ℚ × List (ℕ × ℕ))
+      (List.range x.1).map (boolC x.1)) enc (encList encRaw) :=
+    mapWithInput (by fun_prop) (boolC_polytime.comp (g := fun p : (ℕ × ℕ × ℚ × List (ℕ × ℕ))
       × ℕ ↦ (p.1.1, p.2)) (by fun_prop))
   have hba : ComputableInPolyTime (fun x : ℕ × ℕ × ℚ × List (ℕ × ℕ) ↦ balC x.1) enc
-      (encList encRaw) := balC_polytime.comp hn
+      encRaw := balC_polytime.comp hn
   have hc : ComputableInPolyTime (fun x : ℕ × ℕ × ℚ × List (ℕ × ℕ) ↦
       cutC x.1 x.2.1 x.2.2.1 x.2.2.2) enc encRaw := cutC_polytime
   have ho : ComputableInPolyTime (fun x : ℕ × ℕ × ℚ × List (ℕ × ℕ) ↦ objective x.1) enc
       (encPair encRaw (encList encRaw)) := objective_polytime.comp hn
-  exact (toBinary' hn).prod ((const 4).prod ((cons' hb (listAppend' (listAppend' hbo hba)
-    (cons' hc (const [])))).prod ho))
+  exact (toBinary' hn).prod ((const 4).prod (((cons' hb (cons' hc (const []))).prod
+    (listAppend' hbo (cons' hba (const [])))).prod ho))
 
 @[fun_prop]
 theorem problemOf' {f g : α → ℕ} {h : α → ℚ} {k : α → List (ℕ × ℕ)}
@@ -226,9 +232,17 @@ theorem budget_polytime (c : ℕ) : ComputableInPolyTime
 /-! ### The solver and the moment table -/
 
 theorem core_run_polytime (c : ℕ) : ComputableInPolyTime
-    (fun y : (ℕ × List Bool) × ℕ ↦ SoS.Core.core (solverInputOf c y.1, y.2)) encY encRaw :=
-  core_polytime'.comp (g := fun y : (ℕ × List Bool) × ℕ ↦ (solverInputOf c y.1, y.2))
+    (fun y : (ℕ × List Bool) × ℕ ↦ Core.core (solverInputOf c y.1, y.2)) encY
+    (encOption encRaw) :=
+  SoS.Solver.PolyTime.core_polytimeM.comp
+    (g := fun y : (ℕ × List Bool) × ℕ ↦ (solverInputOf c y.1, y.2))
     (((solverInputOf_polytime c).comp (fst _ _)).prod (snd _ _))
+
+theorem momentsOf_polytime (c : ℕ) : ComputableInPolyTime
+    (fun y : (ℕ × List Bool) × ℕ ↦ momentsOf c y.1 y.2) encY encRaw := by
+  unfold momentsOf
+  exact .of_tidy (ComputableTidilyInPolyTime.optionGetDWithInput (core_run_polytime c).tidy
+    (ComputableTidilyInPolyTime.const []))
 
 theorem coeffAt_polytime : ComputableInPolyTime
     (fun x : ℕ × Solver.RawPoly × List ℕ ↦ coeffAt x.1 x.2.1 x.2.2)
@@ -410,13 +424,13 @@ theorem runAlg_polytime (c : ℕ) : ComputableInPolyTime (runAlg c) encY encOutp
     fun_prop
   have h : ComputableInPolyTime (fun y : (ℕ × List Bool) × ℕ ↦
       Round.roundOut (numV y.1.1 y.1.2) (dimOf (numV y.1.1 y.1.2)) c
-        (momentTable (numV y.1.1 y.1.2) (SoS.Core.core (solverInputOf c y.1, y.2)))
+        (momentTable (numV y.1.1 y.1.2) (momentsOf c y.1 y.2))
         (edgeList (numV y.1.1 y.1.2) y.1.2)) encY encOutput :=
     (roundOut_polytime c).comp (g := fun y : (ℕ × List Bool) × ℕ ↦
       (numV y.1.1 y.1.2, dimOf (numV y.1.1 y.1.2),
-        momentTable (numV y.1.1 y.1.2) (SoS.Core.core (solverInputOf c y.1, y.2)),
+        momentTable (numV y.1.1 y.1.2) (momentsOf c y.1 y.2),
         edgeList (numV y.1.1 y.1.2) y.1.2))
-      (hn.prod ((dimOf' hn).prod ((momentTable' hn (core_run_polytime c)).prod
+      (hn.prod ((dimOf' hn).prod ((momentTable' hn (momentsOf_polytime c)).prod
         (edgeList' hn hb))))
   exact h
 

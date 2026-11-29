@@ -12,7 +12,8 @@ spectral concentration lemma (Lemma 5.1), with proofs `sorry`. `lake comparator`
 What a reader has to trust is this file and what it imports: the definitions in
 `BMW26/Model.lean` (the percolated hypercube, renamings, recovery, randomized algorithms, the FKN
 system, Laplacian forms), the encodings in `Background/Encoding.lean`, the sum-of-squares proofs of
-`Background/SumOfSquares/Proof.lean`, CSLib's multitape Turing machines, and Mathlib.
+[sos-lean](https://github.com/raresbuhai/sos-lean) (`SumOfSquares/Proof.lean`), CSLib's multitape
+Turing machines, and Mathlib.
 
 ## Theorem 1.2
 
@@ -62,35 +63,26 @@ Formally (`BMW26.hypercube_recovery`):
 `δ`, there is a degree-`4` sum-of-squares proof that `𝒫` implies `∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - O(δ)`.
 Furthermore, `δ` only appears in the proof as part of degree-`1` monomials.
 
-Formally (`BMW26.sos_fkn`), in two parts with one constant `K`:
+Formally (`BMW26.sos_fkn`), with one constant `K`:
 
 * **The system** is `BMW26.fknSystem q`, in the variables `f(x)` and `δ` (`BMW26.FKNVar`), with `δ`
-  replaced by a polynomial `q`. With `q = δ` (the variable `X none`) it is the paper's system.
-* **Sum-of-squares proofs** are those of `Background/SumOfSquares/Proof.lean` (`SoS.Proof`):
-  `g = ∑_S p_S ∏_{i ∈ S} fᵢ` for sums of squares `p_S`, with `deg p_S + ∑_{i ∈ S} deg fᵢ ≤ 4`. The
-  products `p_S ∏_{i ∈ S} fᵢ` are the *terms* of the proof.
-* **First part: the theorem with its "furthermore", literally.** For the paper's system there is a
-  proof `P` of `∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - K δ` in which every monomial containing `δ`, in every term, is
-  `δ` itself. This reads "degree-`1` monomials" as monomials of total degree `1`; it implies the
-  weaker reading, degree `1` in `δ`. The condition is on each term, so `δ` cannot hide in terms
-  that cancel, and it keeps `δ` out of the squares that make up the multipliers, since a square
-  containing `δ` would contain `δ²`.
-* **Second part: the "furthermore" as the paper uses it.** `δ` can be replaced by any polynomial
-  `q` of degree at most `2`, such as `(⟨f, L f⟩ - 2)/2` in [BMW26, Lemma 6.3], and there is still
-  a proof of degree `4`. Substituting `q` for `δ` in a proof as in the first part gives one; the
-  statement asserts only that one exists for each `q`.
-* **`O(δ)`** is `K δ`, and `K q` in the second part, for one constant `K`, the same for every `d`
-  and `q`.
-* **The coefficient bound.** Every coefficient of the constraints, of
-  `∑ᵢ ⟨f, χᵢ⟩⁴ - (1 - K q)` and of the multipliers `p_S` is at most `2^B` in absolute value, with
-  `B = b + K (d + 1)`, when every coefficient of `q` is at most `2^b` (`SoS.CoeffsLE`; `b = 0` for
-  `q = δ`, as in the first part). This is `SoS.Proof.BitComplexityLE` and `SoS.DerivesWithin`,
-  which the background calls bit complexity, but it bounds magnitudes only: the coefficients are
-  real numbers, with no bound on the length of an encoding of them or of the polynomials being
-  squared, and nothing says how to find the proof. With
-  `n = 2^d` the number of points of the cube, the coefficients are at most `2^b · poly(n)`. The
-  paper states no such bound. It is the size that approximate soundness pays for
-  (`SoS.PseudoExpectation.ApproxSatisfies.apply_derivesWithin`): it lets the theorem apply to
+  replaced by a polynomial `q`: the inequalities `∑ᵢ ⟨f, χᵢ⟩² - (1 - q) ≥ 0` and `q ≥ 0`, and the
+  equalities `f(x)² - 1 = 0`. With `q = δ` (the variable `X none`) it is the paper's system.
+* **Sum-of-squares proofs** are those of sos-lean (`SoS.Derives A k w Z g`):
+  `g = ∑ⱼ sⱼ ∏_{p ∈ Tⱼ} p + ∑ₗ rₗ hₗ` with sums of squares `sⱼ`, sets `Tⱼ` of at most `w`
+  inequalities of `A`, equalities `hₗ` of `A` and any polynomials `rₗ`; every term has degree at
+  most `k`, and the size `∑ⱼ ‖sⱼ‖₁ ∏_{p ∈ Tⱼ} ‖p‖₁ + ∑ₗ ‖rₗ‖₁ ‖hₗ‖₁` is at most `Z`, where `‖·‖₁` is
+  the sum of the absolute values of the coefficients (`SoS.coeffNorm1`). Here the degree is `4`
+  and the width `1`: no product of two constraints is needed.
+* **The "furthermore", as the paper uses it.** `δ` can be replaced by any polynomial `q` of degree
+  at most `2`, such as `(⟨f, L f⟩ - 2)/2` in [BMW26, Lemma 6.3], and there is still a proof of
+  degree `4`. The statement is for every such `q`; `q = δ` is the theorem itself. The literal
+  reading, that every monomial containing `δ` in every term of the proof is `δ`, is not stated.
+* **`O(δ)`** is `K q`, for one constant `K`, the same for every `d` and `q`.
+* **The size** is at most `K^(d + 1) (1 + ‖q‖₁)`, which is `poly(n) (1 + ‖q‖₁)` for the number
+  `n = 2^d` of points of the cube. The paper states no such bound. It is what approximate
+  soundness pays for (`SoS.Derives.neg_le_apply`: a degree-`4` pseudo-expectation that satisfies
+  the system up to `η` gives `g` a value at least `-η Z`), so the theorem applies to
   pseudo-expectations that satisfy the constraints only approximately, as those of a solver do.
 
 ## Lemma 5.1
@@ -132,23 +124,14 @@ theorem hypercube_recovery :
   sorry
 
 open MvPolynomial in
-/-- **Theorem 4.1** of [BMW26], the sum-of-squares FKN theorem: the constraints
-`∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - δ`, `δ ≥ 0` and `f(x)² = 1` prove `∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - K δ` in degree `4`, by a
-proof whose coefficients are at most `2^(K (d + 1))` in absolute value and in which `δ` appears in
-each term only as the monomial `δ`; and when `δ` is replaced by any polynomial `q` of degree at most
-`2`, there is still such a proof of degree `4`, whose coefficients are at most `2^(b + K (d + 1))`
-when those of `q` are at most `2^b`. -/
+/-- **Theorem 4.1** of [BMW26], the sum-of-squares FKN theorem: for every polynomial `q` of degree
+at most `2` in place of `δ`, the constraints `∑ᵢ ⟨f, χᵢ⟩² ≥ 1 - q`, `q ≥ 0` and `f(x)² = 1` prove
+`∑ᵢ ⟨f, χᵢ⟩⁴ ≥ 1 - K q` in degree `4` and width `1`, by a proof of size at most
+`K^(d + 1) (1 + ‖q‖₁)`. -/
 theorem sos_fkn :
-    ∃ K : ℝ,
-      (∀ d : ℕ, ∃ P : SoS.Proof (fknSystem (X none : MvPolynomial (FKNVar d) ℝ))
-          (∑ i, fourierCoeff i ^ 4 - (1 - C K * X none)) 4,
-        P.BitComplexityLE (K * (d + 1)) ∧
-          ∀ S, ∀ m ∈ (P.mult S * SoS.System.prod (fknSystem (X none : MvPolynomial (FKNVar d) ℝ))
-            S).support, m none ≠ 0 → m = Finsupp.single none 1) ∧
-      ∀ (d b : ℕ) (q : MvPolynomial (FKNVar d) ℝ), q.totalDegree ≤ 2 →
-        SoS.CoeffsLE q (2 ^ b) →
-          SoS.DerivesWithin (fknSystem q) 4 (b + K * (d + 1))
-            (∑ i, fourierCoeff i ^ 4 - (1 - C K * q)) :=
+    ∃ K : ℝ, ∀ (d : ℕ) (q : MvPolynomial (FKNVar d) ℝ), q.totalDegree ≤ 2 →
+      SoS.Derives (fknSystem q) 4 1 (K ^ (d + 1) * (1 + SoS.coeffNorm1 q))
+        (∑ i, fourierCoeff i ^ 4 - (1 - C K * q)) :=
   sorry
 
 /-- **Lemma 5.1** of [BMW26], spectral concentration of the percolated hypercube: with probability

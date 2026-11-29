@@ -35,8 +35,8 @@ theorem norm_ledger
     (D : Data k d) (M : ℕ → QPoly d) (w β : ℚ) (γ : ℝ)
     (hw : 0 < w ∧ w ≤ 1 / 2) (hβ : 0 < β ∧ β ≤ 1 / 4)
     (hD : D.Valid (w / 2) γ) (hγ : γ ≤ gammaStar β)
-    (hM : momentCertificate D (fun r ↦ SoS.toReal (M r)) (tDegree w) (etaStar w β / 4)) :
-    NormLedger D (fun r ↦ SoS.toReal (roundPoly (robustPrecision d w β) (M r)))
+    (hM : momentCertificate D (fun r ↦ toReal (M r)) (tDegree w) (etaStar w β / 4)) :
+    NormLedger D (fun r ↦ toReal (roundPoly (robustPrecision d w β) (M r)))
       (tDegree w) (w / 2) (epsilonSys w β) (sizeParameter d w β) := by
   classical
   -- The coarse ledger only needs the isotropy bound already contained in `hD`.
@@ -122,36 +122,36 @@ theorem norm_ledger
     exact hCdiv.trans hCW
   · intro s hs hs'
     have hr : 2 * s ≤ 4 * t := by omega
-    have herr := NormsAux.error_norm D (fun r ↦ SoS.toReal (M r))
+    have herr := NormsAux.error_norm D (fun r ↦ toReal (M r))
       (etaStar w β / 4) hη ⟨hs, hs'⟩ hM
     have hbase : 4 * s * (d + 1 : ℝ) ≤ B := by
       have hsR : (s : ℝ) ≤ 2 * t := by exact_mod_cast hs'
       have hda : (d + 1 : ℝ) ≤ A := by linarith
       dsimp [B]
       nlinarith
-    have herr' : SoS.coeffNorm1 (SoS.toReal (M (2 * s)) - moment D (2 * s)) ≤
+    have herr' : SoS.coeffNorm1 (toReal (M (2 * s)) - moment D (2 * s)) ≤
         B ^ (2 * s) := herr.trans (pow_le_pow_left₀ (by positivity) hbase _)
     have hhom : (M (2 * s)).IsHomogeneous (2 * s) :=
       IsHomogeneous.of_map (algebraMap ℚ ℝ).injective (hM.1 s hs hs')
     have hround : SoS.coeffNorm1
-        (SoS.toReal (roundPoly (robustPrecision d w β) (M (2 * s)) - M (2 * s))) ≤
+        (toReal (roundPoly (robustPrecision d w β) (M (2 * s)) - M (2 * s))) ≤
         B ^ (2 * s) := by
       apply (ApproxAux.rounding_norm _ _ _ hhom).trans
       have hdb : (d + 1 : ℝ) ≤ B := by dsimp [B]; nlinarith
       exact (div_le_self (by positivity) (one_le_pow₀ (by norm_num))).trans
         (pow_le_pow_left₀ (by positivity) hdb _)
     have hnorm : SoS.coeffNorm1
-        (SoS.toReal (roundPoly (robustPrecision d w β) (M (2 * s)))) ≤
+        (toReal (roundPoly (robustPrecision d w β) (M (2 * s)))) ≤
         3 * B ^ (2 * s) := by
       have h₂ := SoS.coeffNorm1_add_le
-        (SoS.toReal (M (2 * s)) - moment D (2 * s)) (moment D (2 * s))
+        (toReal (M (2 * s)) - moment D (2 * s)) (moment D (2 * s))
       have h₃ := SoS.coeffNorm1_add_le
-        (SoS.toReal (roundPoly (robustPrecision d w β) (M (2 * s))) -
-          SoS.toReal (M (2 * s))) (SoS.toReal (M (2 * s)))
-      simp only [SoS.toReal, map_sub] at hround
+        (toReal (roundPoly (robustPrecision d w β) (M (2 * s))) -
+          toReal (M (2 * s))) (toReal (M (2 * s)))
+      simp only [toReal, map_sub] at hround
       change SoS.coeffNorm1
-        (SoS.toReal (roundPoly (robustPrecision d w β) (M (2 * s))) -
-          SoS.toReal (M (2 * s))) ≤ B ^ (2 * s) at hround
+        (toReal (roundPoly (robustPrecision d w β) (M (2 * s))) -
+          toReal (M (2 * s))) ≤ B ^ (2 * s) at hround
       simp only [sub_add_cancel] at h₂ h₃
       linarith [hpop (2 * s) hr]
     apply hnorm.trans

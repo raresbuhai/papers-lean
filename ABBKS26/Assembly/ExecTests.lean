@@ -30,7 +30,7 @@ structure TestSpecL (T : TestCode) : Prop where
     T.run mode ((d, Δ, estimateList A, estimateList B), fuel) =
       testList (T.tests mode Δ A B fuel)
 
-private def testScale (Δ : ℚ) : ℚ := SoS.Loop.sqrtP 0 (SoS.Loop.sqrtP 0 Δ)
+private def testScale (Δ : ℚ) : ℚ := SoS.Solver.Loop.sqrtP 0 (SoS.Solver.Loop.sqrtP 0 Δ)
 
 private def comparisonL (d : ℕ) (Δ : ℚ) (A B : MatrixL) : MatrixL :=
   RoundProgram.table d fun i j ↦ 2 * testScale Δ ^ 2 * ent B i j - ent A i j
@@ -60,8 +60,8 @@ private def rawTestL (mode : Mode) (d : ℕ) (Δ : ℚ) (A B : EstimateL) : Test
   match mode with
   | .identical => meanL d A B
   | .centered =>
-    (SoS.PDTestRat.test (comparisonL d Δ A.2 B.2)).elim
-      ((SoS.PDTestRat.test (comparisonL d Δ B.2 A.2)).elim
+    (SoS.Solver.PDTestRat.test (comparisonL d Δ A.2 B.2)).elim
+      ((SoS.Solver.PDTestRat.test (comparisonL d Δ B.2 A.2)).elim
         (quadraticL d A B) (fun z ↦ spectralL d Δ A.2 z true))
       (fun z ↦ spectralL d Δ B.2 z false)
 
@@ -75,7 +75,7 @@ private theorem testScale_polytime {α : Type} {enc : α ↪ List Bool} {Δ : α
     (hΔ : ComputableInPolyTime Δ enc encRat) :
     ComputableInPolyTime (fun a ↦ testScale (Δ a)) enc encRat := by
   unfold testScale
-  exact SoS.PolyTime.sqrtP' (const 0) (SoS.PolyTime.sqrtP' (const 0) hΔ)
+  exact SoS.Solver.PolyTime.sqrtP' (const 0) (SoS.Solver.PolyTime.sqrtP' (const 0) hΔ)
 
 @[local fun_prop]
 private theorem comparisonL_polytime {α : Type} {enc : α ↪ List Bool}
@@ -163,10 +163,10 @@ private theorem rawTestL_polytime (mode : Mode) : ComputableInPolyTime
   | centered =>
     unfold rawTestL
     apply optionElimWithInput
-      (SoS.PDTestRat.test_polytime.comp (comparisonL_polytime
+      (SoS.Solver.PDTestRat.test_polytime.comp (comparisonL_polytime
         (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)))
     · apply optionElimWithInput
-        (SoS.PDTestRat.test_polytime.comp (comparisonL_polytime
+        (SoS.Solver.PDTestRat.test_polytime.comp (comparisonL_polytime
           (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)))
       · exact quadraticL_polytime (by fun_prop) (by fun_prop) (by fun_prop)
       · exact spectralL_polytime (by fun_prop) (by fun_prop) (by fun_prop)
@@ -274,11 +274,11 @@ private theorem testScale_bounds (Δ : ℚ) (hΔ : (2 : ℝ) ^ 40 ≤ Δ) :
   have hs : Real.sqrt Δ = r ^ 4 := by
     rw [← hr8, show r ^ 8 = (r ^ 4) ^ 2 by ring]
     exact Real.sqrt_sq (by positivity)
-  let s := SoS.Loop.sqrtP 0 Δ
+  let s := SoS.Solver.Loop.sqrtP 0 Δ
   have hs0 : 0 ≤ s := FrameAux.sqrtP_nonneg _ _
   have hsle : (s : ℝ) ≤ r ^ 4 := hs ▸ FrameAux.sqrtP_le 0 hΔ0
   have hserr : r ^ 4 ≤ (s : ℝ) + 1 := by
-    have h := (abs_le.mp (SoS.Loop.abs_sqrtP_sub_le 0 hΔ0)).1
+    have h := (abs_le.mp (SoS.Solver.Loop.abs_sqrtP_sub_le 0 hΔ0)).1
     rw [hs] at h
     norm_num at h
     linarith only [h]
@@ -286,7 +286,7 @@ private theorem testScale_bounds (Δ : ℚ) (hΔ : (2 : ℝ) ^ 40 ≤ Δ) :
     exact_mod_cast FrameAux.sqrtP_nonneg 0 s
   have ht : (testScale Δ : ℝ) ≤ Real.sqrt s := FrameAux.sqrtP_le 0 hs0
   have hterr : Real.sqrt s ≤ (testScale Δ : ℝ) + 1 := by
-    have h := (abs_le.mp (SoS.Loop.abs_sqrtP_sub_le 0 hs0)).1
+    have h := (abs_le.mp (SoS.Solver.Loop.abs_sqrtP_sub_le 0 hs0)).1
     change -(1 / 2 ^ 0 : ℝ) ≤ (testScale Δ : ℝ) - Real.sqrt s at h
     norm_num only [pow_zero, div_one] at h
     linarith only [h]
@@ -405,9 +405,9 @@ private theorem comparison_properties {d : ℕ} (A B : Robust.Estimate d) (Δ : 
     (hB : (B.cov.map (algebraMap ℚ ℝ)).PosDef)
     (hΔ : (2 : ℝ) ^ 40 ≤ Δ) :
     let C := comparisonL d Δ (estimateList A).2 (estimateList B).2
-    (SoS.PDTestRat.test C = none → LE (A.cov.map (algebraMap ℚ ℝ))
+    (SoS.Solver.PDTestRat.test C = none → LE (A.cov.map (algebraMap ℚ ℝ))
       ((2 * ((Δ : ℝ) ^ (1 / 8 : ℝ)) ^ 4) • B.cov.map (algebraMap ℚ ℝ))) ∧
-    ∀ z, SoS.PDTestRat.test C = some z →
+    ∀ z, SoS.Solver.PDTestRat.test C = some z →
       PairSpec .centered Δ A B
         (testOf d (spectralL d Δ (estimateList B).2 z false)) := by
   let C := comparisonL d Δ (estimateList A).2 (estimateList B).2
@@ -421,7 +421,7 @@ private theorem comparison_properties {d : ℕ} (A B : Robust.Estimate d) (Δ : 
   have hBt : EBᵀ = EB := by
     simpa only [IsHermitian, conjTranspose_eq_transpose_of_trivial] using hB.1
   have hDt : Dᵀ = D := by simp only [D, transpose_sub, transpose_smul, hAt, hBt]
-  have hentry (i j : Fin d) : D i j = SoS.PDTestRat.entry C i j := by
+  have hentry (i j : Fin d) : D i j = SoS.Solver.PDTestRat.entry C i j := by
     have he : ent C i j = 2 * testScale Δ ^ 2 * B.cov i j - A.cov i j := by
       change matrixOf d C i j = _
       rw [show matrixOf d C = _ from decode_table d _]
@@ -432,12 +432,12 @@ private theorem comparison_properties {d : ℕ} (A B : Robust.Estimate d) (Δ : 
     rw [he]
     simp only [D, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, EA, EB,
       map_apply, s, Rat.cast_sub, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat, eq_ratCast]
-  obtain ⟨hnone, hsome⟩ := SoS.PDTestRat.test_spec C
+  obtain ⟨hnone, hsome⟩ := SoS.Solver.PDTestRat.test_spec C
     (by simp [C, comparisonL, RoundProgram.table]) D hentry hDt
   obtain ⟨hslo, hshi⟩ := testScale_bounds Δ hΔ
   have hs0 : 0 ≤ s := by
-    change 0 ≤ (SoS.Loop.sqrtP 0 (SoS.Loop.sqrtP 0 Δ) : ℝ)
-    exact_mod_cast FrameAux.sqrtP_nonneg 0 (SoS.Loop.sqrtP 0 Δ)
+    change 0 ≤ (SoS.Solver.Loop.sqrtP 0 (SoS.Solver.Loop.sqrtP 0 Δ) : ℝ)
+    exact_mod_cast FrameAux.sqrtP_nonneg 0 (SoS.Solver.Loop.sqrtP 0 Δ)
   have hs2 : s ^ 2 ≤ r ^ 4 := by
     have hh := pow_le_pow_left₀ hs0 hshi 2
     nlinarith only [hh]
@@ -516,7 +516,7 @@ private theorem rawTestL_spec : TestSpec (fun {d} mode Δ A B _ ↦
     | centered =>
       obtain ⟨hnA, hsA⟩ := comparison_properties A B Δ ha.1 hb.1 hΔ
       obtain ⟨hnB, hsB⟩ := comparison_properties B A Δ hb.1 ha.1 hΔ
-      cases hAB : SoS.PDTestRat.test
+      cases hAB : SoS.Solver.PDTestRat.test
           (comparisonL d Δ (estimateList A).2 (estimateList B).2) with
       | some z =>
         have ht : testOf d (rawTestL .centered d Δ (estimateList A) (estimateList B)) =
@@ -526,7 +526,7 @@ private theorem rawTestL_spec : TestSpec (fun {d} mode Δ A B _ ↦
         intro k'
         exact hsA z hAB
       | none =>
-        cases hBA : SoS.PDTestRat.test
+        cases hBA : SoS.Solver.PDTestRat.test
             (comparisonL d Δ (estimateList B).2 (estimateList A).2) with
         | some z =>
           have ht : testOf d (rawTestL .centered d Δ (estimateList A) (estimateList B)) =
@@ -625,7 +625,7 @@ private theorem first_polytime {α : Type} {enc : α ↪ List Bool}
     (hx : ComputableInPolyTime x enc encVector) :
     ComputableInPolyTime (fun a ↦ firstL (d a) (T a) (x a)) enc encBool := by
   unfold firstL
-  apply ite_prop
+  apply ite_decide
   · exact rat_le' (eval_polytime hd (by fun_prop) hx) (by fun_prop)
   · fun_prop
   · fun_prop
@@ -640,9 +640,9 @@ private theorem wins_polytime {α : Type} {enc : α ↪ List Bool}
     ComputableInPolyTime (fun p ↦ winsL (d p) (tests p) (a p) (b p) (x p))
       enc encBool := by
   unfold winsL
-  apply ite_prop (by fun_prop)
+  apply ite_decide (by fun_prop)
   · exact first_polytime hd (by fun_prop) hx
-  · apply ite_prop (by fun_prop)
+  · apply ite_decide (by fun_prop)
     · exact bool_not.comp (first_polytime hd (by fun_prop) hx)
     · exact const true
 

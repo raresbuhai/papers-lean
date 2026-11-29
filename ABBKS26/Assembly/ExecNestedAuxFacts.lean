@@ -16,58 +16,58 @@ open scoped BigOperators
 
 /-- Constants retain their usual interpretation even in zero variables. -/
 theorem constant_toPoly (v : ℕ) (c : ℚ) :
-    (constant c).toPoly v = C c := by
+    (constant c).toPoly v = C (c : ℝ) := by
   simp [constant, SoS.Solver.RawPoly.toPoly]
 
 /-- Scaling preserves the interpretation without collecting duplicate terms. -/
 theorem scale_toPoly (v : ℕ) (c : ℚ) (p : RawPoly) :
-    (scale c p).toPoly v = C c * p.toPoly v := by
+    (scale c p).toPoly v = C (c : ℝ) * p.toPoly v := by
   simp only [scale, SoS.Solver.RawPoly.toPoly, List.map_map, ← List.sum_map_mul_left]
   congr 1
   apply List.map_congr_left
   intro t _
-  simp [mul_assoc]
+  simp [mul_assoc, Rat.cast_mul, C_mul]
 
 /-- A dense unit row decodes to a single finitely supported exponent. -/
 theorem unitExp_toFinsupp (v i e : ℕ) (hi : i < v) :
-    SoS.Mono.toFinsupp v (unitExp v i e) = Finsupp.single ⟨i, hi⟩ e := by
+    SoS.Solver.Mono.toFinsupp v (unitExp v i e) = Finsupp.single ⟨i, hi⟩ e := by
   ext j
   simp [unitExp, List.getD_eq_getElem?_getD, Finsupp.single_apply, Fin.ext_iff, eq_comm]
 
 /-- An in-range singleton term is precisely the corresponding variable power. -/
 theorem unit_toPoly (v i e : ℕ) (c : ℚ) (hi : i < v) :
-    SoS.Solver.RawPoly.toPoly v [(unitExp v i e, c)] = C c * X ⟨i, hi⟩ ^ e := by
-  rw [SoS.Poly.toPoly_eq_sum']
-  simp [SoS.Poly.termPoly, unitExp_toFinsupp v i e hi, X_pow_eq_monomial,
+    SoS.Solver.RawPoly.toPoly v [(unitExp v i e, c)] = C (c : ℝ) * X ⟨i, hi⟩ ^ e := by
+  rw [SoS.Solver.Poly.toPoly_eq_sum']
+  simp [SoS.Solver.Poly.termPoly, unitExp_toFinsupp v i e hi, X_pow_eq_monomial,
     C_mul_monomial]
 
 
 /-- Interpret solver-variable rows in the natural-index polynomial ring. -/
 noncomputable def decode (v : ℕ) (p : RawPoly) : Rounding.NPoly :=
-  rename Fin.val (SoS.toReal (p.toPoly v))
+  rename Fin.val ((p.toPoly v))
 
 theorem decode_append (v : ℕ) (p q : RawPoly) :
     decode v (p ++ q) = decode v p + decode v q := by
-  simp [decode, SoS.Poly.toPoly_append, SoS.toReal]
+  simp [decode, SoS.Solver.Poly.toPoly_append]
 
 theorem decode_constant (v : ℕ) (c : ℚ) : decode v (constant c) = C (c : ℝ) := by
-  simp [decode, constant_toPoly, SoS.toReal]
+  simp [decode, constant_toPoly]
 
 theorem decode_scale (v : ℕ) (c : ℚ) (p : RawPoly) :
     decode v (scale c p) = C (c : ℝ) * decode v p := by
-  simp [decode, scale_toPoly, SoS.toReal]
+  simp [decode, scale_toPoly]
 
 /-- The sphere uses only the first d solver variables. -/
 theorem decode_norm (v d : ℕ) (hd : d ≤ v) :
     decode v (normRaw v d) = ∑ i : Fin d, (X i.val : Rounding.NPoly) ^ 2 := by
   unfold decode normRaw
-  rw [SoS.Solver.RawPoly.toPoly, List.map_map, SoS.Coords.sum_range_map]
-  simp only [SoS.toReal, map_sum]
+  rw [SoS.Solver.RawPoly.toPoly, List.map_map, SoS.Solver.Coords.sum_range_map]
+  simp only [map_sum]
   apply Finset.sum_congr rfl
   intro i _
   have h := unit_toPoly v i.val 2 1 (i.isLt.trans_le hd)
-  have hr := congrArg (fun f ↦ rename Fin.val (SoS.toReal f)) h
-  simpa [SoS.Solver.RawPoly.toPoly, SoS.toReal] using hr
+  have hr := congrArg (fun f ↦ rename Fin.val f) h
+  simpa [SoS.Solver.RawPoly.toPoly] using hr
 
 /-- The ball includes every solver variable, in the same order as `nestedSystem`. -/
 theorem decode_ball (v : ℕ) (b : ℚ) :
@@ -80,25 +80,25 @@ theorem decode_ball (v : ℕ) (b : ℚ) :
 
 /-- Normalizing an already normalized exponent row has no effect. -/
 theorem expo_idem (v : ℕ) (e : List ℕ) :
-    SoS.Poly.expo v (SoS.Poly.expo v e) = SoS.Poly.expo v e := by
-  change (List.range v).map (fun i ↦ (SoS.Poly.expo v e).getD i 0) = _
+    SoS.Solver.Poly.expo v (SoS.Solver.Poly.expo v e) = SoS.Solver.Poly.expo v e := by
+  change (List.range v).map (fun i ↦ (SoS.Solver.Poly.expo v e).getD i 0) = _
   apply List.map_congr_left
   intro i hi
-  exact SoS.Poly.getD_expo e (List.mem_range.1 hi)
+  exact SoS.Solver.Poly.getD_expo e (List.mem_range.1 hi)
 
 /-- Deleting all copies of a cancelled monomial preserves every coefficient. -/
 theorem coeff_clean (v : ℕ) (p : RawPoly) (μ : List ℕ) :
-    SoS.Poly.coeff v (clean v p) μ = SoS.Poly.coeff v p μ := by
-  rw [SoS.Poly.coeff]
+    SoS.Solver.Poly.coeff v (clean v p) μ = SoS.Solver.Poly.coeff v p μ := by
+  rw [SoS.Solver.Poly.coeff]
   simp only [clean, List.filter_map, List.filter_filter, List.map_map,
     Function.comp_def, expo_idem]
   have htest (t : List ℕ × ℚ) :
-      (decide (SoS.Poly.expo v t.1 = μ) &&
-        decide (SoS.Poly.coeff v p (SoS.Poly.expo v t.1) ≠ 0)) =
-      decide (SoS.Poly.expo v t.1 = μ ∧ SoS.Poly.coeff v p μ ≠ 0) := by
-    by_cases ht : SoS.Poly.expo v t.1 = μ <;> simp [ht]
+      (decide (SoS.Solver.Poly.expo v t.1 = μ) &&
+        decide (SoS.Solver.Poly.coeff v p (SoS.Solver.Poly.expo v t.1) ≠ 0)) =
+      decide (SoS.Solver.Poly.expo v t.1 = μ ∧ SoS.Solver.Poly.coeff v p μ ≠ 0) := by
+    by_cases ht : SoS.Solver.Poly.expo v t.1 = μ <;> simp [ht]
   simp only [htest]
-  by_cases hμ : SoS.Poly.coeff v p μ = 0
+  by_cases hμ : SoS.Solver.Poly.coeff v p μ = 0
   · simp [hμ]
   · simp only [hμ, ne_eq, not_false_eq_true, and_true]
     rfl
@@ -107,8 +107,9 @@ theorem coeff_clean (v : ℕ) (p : RawPoly) (μ : List ℕ) :
 theorem clean_toPoly (v : ℕ) (p : RawPoly) :
     (clean v p).toPoly v = p.toPoly v := by
   ext α
-  rw [← SoS.Poly.toFinsupp_ofFn α]
-  rw [SoS.Poly.coeff_toPoly _ (by simp), SoS.Poly.coeff_toPoly _ (by simp), coeff_clean]
+  rw [← SoS.Solver.Poly.toFinsupp_ofFn α]
+  rw [SoS.Solver.Poly.coeff_toPoly _ (by simp), SoS.Solver.Poly.coeff_toPoly _ (by simp),
+    coeff_clean]
 
 @[fun_prop]
 theorem unitExp_polytime {α : Type} {input : α ↪ List Bool}
@@ -138,7 +139,7 @@ theorem clean_polytime : ComputableInPolyTime
     (fun q : ℕ × RawPoly ↦ clean q.1 q.2) (encPair encUnary encRawPoly) encRawPoly := by
   unfold clean
   apply mapWithInput (filterWithInput (by fun_prop) (by fun_prop))
-  exact (SoS.Poly.expo' (by fun_prop) (by fun_prop)).prod (by fun_prop)
+  exact (SoS.Solver.Poly.expo' (by fun_prop) (by fun_prop)).prod (by fun_prop)
 
 /-- Coefficient splitting scans the sparse input once for each requested exponent. -/
 theorem split_polytime : ComputableInPolyTime

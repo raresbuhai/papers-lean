@@ -4,7 +4,7 @@ public import BB20.Learning.Algorithm
 public import BB20.Machine.ThrPolyTime
 public import BB20.Machine.ThrSpec
 public import Background.PolyTime.Rat
-public import Complexity.Computability.Machines.Turing.MultiTape.Encodings.Option
+public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Option
 
 /-!
 # The thresholds, computed in polynomial time

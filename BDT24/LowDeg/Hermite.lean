@@ -43,7 +43,8 @@ theorem exists_hermR_comb_of_natDegree_le (k : ℕ) : ∀ p : ℝ[X], p.natDegre
     set a := p.coeff (k + 1)
     obtain ⟨c, hc⟩ := ih (p - a • hermR (k + 1)) <| by
       refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_
-      rw [Polynomial.coeff_sub, Polynomial.coeff_smul, Polynomial.coeff_map, smul_eq_mul]
+      rw [Polynomial.coeff_sub, AddMonoidAlgebra.coeff_smul_apply, Polynomial.coeff_map,
+        smul_eq_mul]
       rcases (Nat.succ_le_of_lt hN).eq_or_lt with h | h
       · rw [← h, Polynomial.coeff_hermite_self]
         simp [a]

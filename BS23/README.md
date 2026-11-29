@@ -99,7 +99,7 @@ and `t = r s`:
    two, so the whitened points `xⱼ` have a diagonal covariance with entries in `(1/2, 2]`, and the
    explicit ball constraint that the solver needs is the paper's bound on the covariance norm of
    `v`, up to constants;
-2. the solver of [../Background/SumOfSquares](../Background/SumOfSquares/README.md) finds a
+2. the solver of [sos-lean](https://github.com/raresbuhai/sos-lean) finds a
    degree-`2t` pseudo-expectation `Ẽ` over `v ∈ ℝ^d` with `‖v‖² ≤ 256`, `F_{2s}(v) ≥ 1` and
    `F_{2t}(v) ≤ 1024^t`, for the pair moments `F_p(v) = n⁻² ∑_{i,j} ⟨xᵢ - xⱼ, v⟩^p`
    ([Separating/Program.lean](Separating/Program.lean));
@@ -116,8 +116,7 @@ The analysis:
   analyzed with its exact positivity on squares (only the constraints are satisfied
   approximately), each constraint on its own, the bound `|Ẽ f| ≤ ‖f‖₁ 258^t` from the ball, the
   weak triangle inequality `Ẽ (A + B)^(2s) ≤ 2^(2s-1) (Ẽ A^(2s) + Ẽ B^(2s))` and Jensen's
-  inequality for powers of a sum of squares
-  ([../Background/SumOfSquares/PseudoBounds.lean](../Background/SumOfSquares/PseudoBounds.lean)),
+  inequality for powers of a sum of squares ([Common/PseudoBounds.lean](Common/PseudoBounds.lean)),
   with no sum-of-squares proofs from the constraints. The same-cluster terms of `F_{2t}`, compared
   with Gaussian moments, bound `Ẽ N^t` for the noise form `N(v) = vᵀ W Σ Wᵀ v`, Jensen bounds
   `Ẽ N^s`, and then `Ẽ F_{2s} ≥ 1/2` makes `q` large on the difference of the whitened means of
@@ -141,10 +140,8 @@ The analysis:
   ([Separating/PolyTime.lean](Separating/PolyTime.lean),
   [Separating/RunTime.lean](Separating/RunTime.lean)): the solver is run with the budget
   `(d + 5)^(2t + 1) (|P| + 2)³` rather than its default `(|P| + 2)^(2t + 1)`, which would give
-  `|x|^O(log (1/wmin))`. Its correctness is proved for every budget that suffices
-  (`SoS.Correct.core_correct_of_budget` in
-  [../Background/SumOfSquares/Algorithm/Correct.lean](../Background/SumOfSquares/Algorithm/Correct.lean)),
-  and the powers `⟨u, v⟩^p` in the program are cut at the budget. One machine serves all `δ`: it
+  `|x|^O(log (1/wmin))`. Its correctness is proved for every budget that suffices (sos-lean's
+  `SoS.Solver.Correctness.core_correct_of_budget`), and the powers `⟨u, v⟩^p` in the program are cut at the budget. One machine serves all `δ`: it
   computes `R` from `δ` and writes it and the budget in unary, and the list program takes `r` and
   `Kc` as part of its input, so the degree of its polynomial time bound does not depend on `δ`.
   For `δ ≤ 0` it outputs nothing.
@@ -277,7 +274,7 @@ deterministic on the good event:
   machine runs it over `ℚ`, the analysis over `ℝ`, and the two agree on rational points
   ([Colinear/Cast.lean](Colinear/Cast.lean)). It ignores its coins, and every number it computes is
   a closed-form expression of polynomial size (sums over the points, determinants, Hermite
-  polynomials of degree at most `M`), so complexitylib's polynomial-time calculus certifies it
+  polynomials of degree at most `M`), so cslib-frontier's polynomial-time calculus certifies it
   ([Colinear/PolyTime.lean](Colinear/PolyTime.lean), with `PolyTimeBasic`, `PolyTimeLinAlg`,
   `PolyTimeScore` and `PolyTimeOneDim`).
 
@@ -336,12 +333,14 @@ Maximizing `∑ᵢ wᵢ` in every round means that the cluster sizes need not be
   and `D_j = ‖G⁻¹μ - m_j‖²`. A sum of squares plus an explicit combination of the equality
   constraints, with bounded norms, proves `p_j^(2t) D_j^(2t) ≤ c p_j^(2t-m) D_j^t`, `m = t/s`, from
   the moment constraint, the scale bound and the cluster bound, by power means and Hölder's
-  inequality for Boolean variables. These certificates are built with
-  [../Background/SumOfSquares/IdealSOS.lean](../Background/SumOfSquares/IdealSOS.lean), whose
-  products do not double the degree, and
-  [../Background/SumOfSquares/PowerSOS.lean](../Background/SumOfSquares/PowerSOS.lean). Roots are
-  taken only of values of the pseudo-expectation, by log-convexity of its even moments
-  ([../Background/SumOfSquares/Holder.lean](../Background/SumOfSquares/Holder.lean)): the cross
+  inequality for Boolean variables (sos-lean's `SoS.Derives.pow_mean_boolean`, substituted). These
+  are sos-lean proofs `SoS.Derives` from the equalities alone, whose products do not double the
+  degree, with their sizes tracked as powers of `n`
+  ([SmallRadius/IdentRules.lean](SmallRadius/IdentRules.lean)) and the coefficient norms of the
+  equalities counted ([SmallRadius/Program.lean](SmallRadius/Program.lean)); the power-mean
+  inequalities are in [Common/SumSq.lean](Common/SumSq.lean). Roots are taken only of values of the
+  pseudo-expectation, by log-convexity of its even moments
+  ([Common/Holder.lean](Common/Holder.lean)): the cross
   mass is `Ẽ[p_j p_l] ≤ 2 n² (2^18 s / ‖m_j - m_l‖²)^s + 1` for `j ≠ l`.
 * **Rounding** ([SmallRadius/RoundTable.lean](SmallRadius/RoundTable.lean),
   [SmallRadius/RoundStep.lean](SmallRadius/RoundStep.lean)) is arithmetic on the tables `Ẽ wᵢ` and
@@ -366,7 +365,7 @@ Maximizing `∑ᵢ wᵢ` in every round means that the cluster sizes need not be
 | Files | Content |
 | --- | --- |
 | [Model.lean](Model.lean), [Challenge.lean](Challenge.lean) | Mixtures with one covariance, rounded samples, randomized algorithms and their time bounds, and the statements. |
-| [Common/](Common/) | The good event and its probability (`Good`, `GoodProb`, `Glue`), its uniform form (`Uniform`, `UniformProof`), Gaussian moments, Hermite polynomials, the mismatch lemma, and the input of the algorithms. |
+| [Common/](Common/) | The good event and its probability (`Good`, `GoodProb`, `Glue`), its uniform form (`Uniform`, `UniformProof`), Gaussian moments, Hermite polynomials, the mismatch lemma, the input of the algorithms, and the sum-of-squares facts beyond sos-lean: bounds on pseudo-expectations (`PseudoBounds`, `Holder`) and power means (`SumSq`). |
 | [Separating/](Separating/) | Theorem 1.1: whitening and the model quantities (`Whiten`, `Setup`, `MomentClose`), the program and the algorithm (`Program`, `Alg`), the analysis (`Feasible`, `PseudoAnalysis`, `Rounding`, `Coins`), the running time (`PolyTime`, `RunTime`) and `Main`. |
 | [ColinearSoS/](ColinearSoS/) | Theorem 1.2: the programs and the algorithm (`Program`, `Alg`), the analysis (`Defs`, `Poly`, `Frame`, `Bernstein`, `Ratios`, `MomentPoly`, `PseudoAnalysis`, `Rounding`, `Correct`), the running time (`PolyTime`, `RunTime`) and `Main`. |
 | [Colinear/](Colinear/) | The line clustering (`OneDim`, `OneDimCorrect`, `OneDimApply`) and the covariance comparison (`Moments`) used for Theorem 1.2, the basis used for the whitening of Theorems 1.1 and 1.2 (`Basis`), and the second proof of Theorem 1.2: the algorithm (`Alg`), its analysis (`HermiteScore`, `Population`, `Line`, `Gradient`, `Direction`, `Cast`, `Correct`), its running time (`PolyTime*`) and `Main`. |

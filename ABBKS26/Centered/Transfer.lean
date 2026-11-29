@@ -24,12 +24,12 @@ variable {k d : ℕ}
 
 private theorem square_sum_bound {σ : Type} (a b c : MvPolynomial σ ℝ) :
     IsSumSq (3 * (a ^ 2 + b ^ 2 + c ^ 2) - (a + b + c) ^ 2) := by
-  convert ((SoS.isSumSq_sq (a - b)).add (SoS.isSumSq_sq (b - c))).add
-    (SoS.isSumSq_sq (c - a)) using 1
+  convert ((IsSumSq.sq (a - b)).add (IsSumSq.sq (b - c))).add
+    (IsSumSq.sq (c - a)) using 1
   ring
 
 private theorem fourth_sos {R : Type} [CommSemiring R] (p : R) : IsSumSq (p ^ 4) := by
-  convert SoS.isSumSq_sq (p ^ 2) using 1
+  convert IsSumSq.sq (p ^ 2) using 1
   ring
 
 private theorem polarize_sub (p q : RPoly d) :
@@ -54,8 +54,8 @@ private theorem norm_polarization_bound :
   let A : BiPoly d := aeval (fun i ↦ X (Sum.inr i) + X (Sum.inl i)) nsq
   let B : BiPoly d := aeval (fun i ↦ X (Sum.inr i) - X (Sum.inl i)) nsq
   have hN : IsSumSq (nsq : RPoly d) := IsSumSq.sum_sq _ _
-  have hA : IsSumSq A := SoS.isSumSq_map (aeval _).toRingHom hN
-  have hB : IsSumSq B := SoS.isSumSq_map (aeval _).toRingHom hN
+  have hA : IsSumSq A := hN.map (aeval _).toRingHom
+  have hB : IsSumSq B := hN.map (aeval _).toRingHom
   have hpar : A + B = 2 * (liftV nsq + liftU nsq) := by
     simp only [A, B, nsq, map_sum, map_pow, aeval_X, liftV, liftU, rename_X,
       Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -64,15 +64,15 @@ private theorem norm_polarization_bound :
     ring
   have hcross : IsSumSq ((A + B) ^ 4 - A ^ 4 - B ^ 4) := by
     have h₁ := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 4)
-      ((SoS.isSumSq_pow hA 3).mul hB)
+      ((hA.pow 3).mul hB)
     have h₂ := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 6)
-      ((SoS.isSumSq_sq A).mul (SoS.isSumSq_sq B))
+      ((IsSumSq.sq A).mul (IsSumSq.sq B))
     have h₃ := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 4)
-      (hA.mul (SoS.isSumSq_pow hB 3))
+      (hA.mul (hB.pow 3))
     convert (h₁.add h₂).add h₃ using 1
     simp only [map_ofNat]
     ring
-  have hmean := SoS.isSumSq_add_pow_le (liftV (nsq : RPoly d)) (liftU nsq) 2
+  have hmean := SoSKit.isSumSq_add_pow_le (liftV (nsq : RPoly d)) (liftU nsq) 2
   norm_num [map_ofNat] at hmean
   have hbase : IsSumSq (liftV (nsq : RPoly d) ^ 4 + liftU nsq ^ 4) := by
     exact (fourth_sos _).add (fourth_sos _)
@@ -94,12 +94,12 @@ theorem polarization_bound
   have _hp := hp
   let a : BiPoly d := aeval (fun i ↦ X (Sum.inr i) + X (Sum.inl i)) p
   let b : BiPoly d := aeval (fun i ↦ X (Sum.inr i) - X (Sum.inl i)) p
-  have ha := SoS.isSumSq_map
-    (aeval (fun i ↦ X (Sum.inr i) + X (Sum.inl i)) : RPoly d →ₐ[ℝ] BiPoly d) h
-  have hb := SoS.isSumSq_map
-    (aeval (fun i ↦ X (Sum.inr i) - X (Sum.inl i)) : RPoly d →ₐ[ℝ] BiPoly d) h
-  have hv := SoS.isSumSq_map (rename (R := ℝ) (Sum.inr : Fin d → Fin d ⊕ Fin d)) h
-  have hu := SoS.isSumSq_map (rename (R := ℝ) (Sum.inl : Fin d → Fin d ⊕ Fin d)) h
+  have ha := h.map
+    (aeval (fun i ↦ X (Sum.inr i) + X (Sum.inl i)) : RPoly d →ₐ[ℝ] BiPoly d)
+  have hb := h.map
+    (aeval (fun i ↦ X (Sum.inr i) - X (Sum.inl i)) : RPoly d →ₐ[ℝ] BiPoly d)
+  have hv := h.map (rename (R := ℝ) (Sum.inr : Fin d → Fin d ⊕ Fin d))
+  have hu := h.map (rename (R := ℝ) (Sum.inl : Fin d → Fin d ⊕ Fin d))
   simp only [map_sub, map_mul, map_pow, aeval_C, algebraMap_eq] at ha hb
   simp only [map_sub, map_mul, map_pow, rename_C] at hv hu
   have hn := SoS.isSumSq_C_mul hη (norm_polarization_bound (d := d))
@@ -140,7 +140,7 @@ theorem transfer
   constructor
   · have hslack := SoS.isSumSq_C_mul (sub_nonneg.mpr hεq) hN
     have herr := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 2 / 9) he
-    have hsquare := SoS.isSumSq_sq (C (1 / 3) * (2 * p - q))
+    have hsquare := IsSumSq.sq (C (1 / 3) * (2 * p - q))
     convert (hslack.add herr).add hsquare using 1
     simp only [qConstraint, C_sub, C_add, C_mul, C_pow, map_ofNat]
     have heq : (C (2 / 9) : RPoly d) = 2 * C (1 / 3) ^ 2 := by
@@ -150,7 +150,7 @@ theorem transfer
     ring
   · have hslack := SoS.isSumSq_C_mul (sub_nonneg.mpr hεh) hB
     have herr := SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 32) hpol
-    have hsquare := SoS.isSumSq_sq (4 * (2 * polarize p - polarize q))
+    have hsquare := IsSumSq.sq (4 * (2 * polarize p - polarize q))
     convert (hslack.add herr).add hsquare using 1
     simp only [hConstraint, C_sub, C_add, C_mul, map_ofNat]
     ring
@@ -191,8 +191,8 @@ theorem isotropy_transfer
   rw [hadd] at hplus
   have ht := SoSKit.prod (C (γ ^ 2) * nsq ^ 2) (C ((2 + γ) ^ 2) * nsq ^ 2)
     ((quad S - nsq) ^ 2) ((quad S + nsq) ^ 2)
-    (SoS.isSumSq_C_mul (sq_nonneg _) (SoS.isSumSq_sq nsq))
-    (SoS.isSumSq_sq _) hminus hplus
+    (SoS.isSumSq_C_mul (sq_nonneg _) (IsSumSq.sq nsq))
+    (IsSumSq.sq _) hminus hplus
   convert SoS.isSumSq_C_mul (by norm_num : (0 : ℝ) ≤ 9) ht using 1
   simp only [C_mul, C_pow, map_ofNat]
   ring
@@ -233,24 +233,24 @@ private theorem roundPoly_homogeneous (p : QPoly d) (prec r : ℕ)
 /-- Rounding a homogeneous quartic controls its coefficient and SoS error. -/
 theorem rounding_bound
     (p : QPoly d) (prec : ℕ) (hp : p.IsHomogeneous 4) :
-    SoS.coeffNorm1 (SoS.toReal (roundPoly prec p - p)) ≤
+    SoS.coeffNorm1 (toReal (roundPoly prec p - p)) ≤
       (d + 1 : ℝ) ^ 4 * (2 : ℝ) ^ (-(prec : ℤ)) ∧
-    IsSumSq (C (SoS.coeffNorm1 (SoS.toReal (roundPoly prec p - p)) ^ 2) *
-      nsq ^ 4 - SoS.toReal (roundPoly prec p - p) ^ 2) := by
-  have hhom : (SoS.toReal (roundPoly prec p - p)).IsHomogeneous 4 :=
+    IsSumSq (C (SoS.coeffNorm1 (toReal (roundPoly prec p - p)) ^ 2) *
+      nsq ^ 4 - toReal (roundPoly prec p - p) ^ 2) := by
+  have hhom : (toReal (roundPoly prec p - p)).IsHomogeneous 4 :=
     ((roundPoly_homogeneous p prec 4 hp).sub hp).map (algebraMap ℚ ℝ)
   refine ⟨?_, SoSKit.l1_square _ 4 hhom⟩
   have hc (α : Fin d →₀ ℕ) :
-      |(SoS.toReal (roundPoly prec p - p)).coeff α| ≤ (2 : ℝ) ^ (-(prec : ℤ)) := by
-    simpa [SoS.toReal, coeff_map, roundPoly_coeff]
+      |(toReal (roundPoly prec p - p)).coeff α| ≤ (2 : ℝ) ^ (-(prec : ℤ)) := by
+    simpa [toReal, coeff_map, roundPoly_coeff]
       using roundRat_error prec (p.coeff α)
-  have hcard : ((SoS.toReal (roundPoly prec p - p)).support.card : ℝ) ≤
+  have hcard : ((toReal (roundPoly prec p - p)).support.card : ℝ) ≤
       (d + 1 : ℝ) ^ 4 := by
-    have hs := SoS.card_support_le (SoS.toReal (roundPoly prec p - p))
+    have hs := MvPolynomial.card_support_le (toReal (roundPoly prec p - p))
     rw [Fintype.card_fin] at hs
     have ht := hs.trans (Nat.pow_le_pow_right (Nat.succ_pos d) hhom.totalDegree_le)
     exact_mod_cast ht
-  exact (SoS.coeffNorm1_le hc).trans
+  exact (SoSKit.coeffNorm1_le_card_mul hc).trans
     (mul_le_mul_of_nonneg_right hcard (by positivity))
 
 /-- Sampling, isotropy and coefficient rounding combine into one certificate. -/

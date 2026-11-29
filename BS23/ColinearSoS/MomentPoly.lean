@@ -3,7 +3,7 @@ module
 public import BS23.ColinearSoS.Poly
 public import BS23.ColinearSoS.Frame
 public import BS23.Separating.Setup
-public import Background.SumOfSquares.PseudoBounds
+public import BS23.Common.PseudoBounds
 
 /-!
 # Finite-sample transfer of the directional moment polynomials
@@ -964,7 +964,7 @@ theorem abs_eval_empPoly_sub_popPoly_le {M : Mixture k d} (hM : M.Valid)
           (Colinear.quad (SW M (Separating.Wr r ω)) v)| ≤
       errMP d m wmin η n * (∑ i, |v i|) ^ (2 * m) := by
   rw [← eval_empPoly, ← eval_popPoly, ← map_sub]
-  exact (SoS.abs_eval_le_of_isHomogeneous_sum_abs ((MP.isHomogeneous_empPoly _ _).sub
+  exact (abs_eval_le_of_isHomogeneous_sum_abs ((MP.isHomogeneous_empPoly _ _).sub
     (MP.isHomogeneous_popPoly _ _ _ _ _)) v).trans (mul_le_mul_of_nonneg_right
       (coeffNorm1_empPoly_sub_popPoly_le hM hu0 hμ hwmin hw hn hd hr hG hηw hcv hcov hm)
       (by positivity))
