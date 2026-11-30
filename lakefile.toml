@@ -26,6 +26,20 @@ git = "https://github.com/raresbuhai/sos-lean"
 rev = "adcddab5994a631edc46fddb60260e377b138bb5"
 subDir = "solver"
 
+# Remote caches of build outputs, which `scripts/get-cache.sh` reads, besides Mathlib's own.
+# cslib-frontier's keeps the library's former name, complexitylib.
+[[cache_service]]
+name = "complexitylib"
+kind = "s3"
+artifactEndpoint = "https://storage.googleapis.com/complexitylib-lake-cache/a0"
+revisionEndpoint = "https://storage.googleapis.com/complexitylib-lake-cache/r0"
+
+[[cache_service]]
+name = "tauceti"
+kind = "s3"
+artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://cache.taucetiproject.org/revisions"
+
 # Libraries copied from elsewhere live in `Imported/`, which is only a folder: `srcDir` keeps their
 # module names (`OAI.*`, not `Imported.OAI.*`).
 

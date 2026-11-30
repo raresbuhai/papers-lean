@@ -62,7 +62,7 @@ Install Lean with [elan](https://github.com/leanprover/elan); it reads the versi
 ```sh
 git clone https://github.com/raresbuhai/papers-lean.git
 cd papers-lean
-scripts/get-cache.sh  # download prebuilt Mathlib and cslib-frontier
+scripts/get-cache.sh  # download prebuilt Mathlib, cslib-frontier and Tau Ceti
 lake build            # everything, or `lake build BKS23` for one paper
 ```
 
